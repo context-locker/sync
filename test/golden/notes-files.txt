@@ -36,7 +36,7 @@ See the newer decision for what changed.
 == writing-voice.md
 ---
 title: "Writing voice"
-type: "profile"
+type: "guide"
 use_as: "source-of-truth"
 description: "How Nova writes: plain words, short sentences, dates with the year."
 labels: ["writing"]

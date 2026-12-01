@@ -12,12 +12,14 @@ import {
   OPENCLAW_HOOK_NAME,
   PROMPT_HOOK_EVENTS,
   SYNC_SCRIPT_PATTERN,
+  endHook,
   hermesHookYaml,
   installedScript,
   openclawHandler,
   openclawHookMd,
   promptHook,
   sessionStartHook,
+  type HookTarget,
   type SessionStartHook,
 } from "@internal/compilers";
 
@@ -53,7 +55,8 @@ function runsScript(text: string, installed: string): boolean {
 
 /**
  * Whether a SessionStart hook in a JSON settings file runs the script, or
- * with an event, that event's, such as the per-prompt hook's (G1-271)
+ * with an event, that event's, such as the per-prompt hook's (G1-271) or the
+ * session-end hook's (CLK-585)
  */
 function jsonHookIn(
   settings: Json,
@@ -105,8 +108,9 @@ function indentOf(text: string): string | number {
 
 /**
  * Adds hooks to a JSON settings file, each after any already there for its
- * event, keeping everything else in it: the session-start hook and the
- * per-prompt hook (G1-271), each only where it's missing. Says which it added.
+ * event, keeping everything else in it: the session-start hook, the
+ * per-prompt hook (G1-271) and the session-end hook (CLK-585), each only
+ * where it's missing. Says which it added.
  */
 function addJsonHook(
   place: Place,
@@ -162,19 +166,41 @@ function addJsonHook(
   return missing.map(({ event }) => event);
 }
 
+/** Each hook setup adds to a JSON settings file, by its event, as setup names it */
+const JSON_HOOK_NAMES: ReadonlyArray<readonly [string, string]> = [
+  ["SessionStart", "session-start"],
+  ["UserPromptSubmit", "per-prompt"],
+  ["SessionEnd", "session-end"],
+];
+
 /**
  * What setup says it added to a JSON settings file, or found there: the
- * session-start hook, the per-prompt hook (G1-271), or both
+ * session-start hook, the per-prompt hook (G1-271), the session-end hook
+ * (CLK-585), or more than one of them
  */
 function jsonHookWords(added: readonly string[]): string {
-  const prompt = added.includes("UserPromptSubmit");
-  const session = added.includes("SessionStart");
-  return session && prompt
-    ? "the session-start and per-prompt hooks"
-    : prompt
-      ? "the per-prompt hook"
-      : "the session-start hook";
+  const names = JSON_HOOK_NAMES.filter(([event]) => added.includes(event)).map(
+    ([, name]) => name,
+  );
+  return names.length > 1
+    ? `the ${names.slice(0, -1).join(", ")} and ${names.at(-1)} hooks`
+    : `the ${names[0] ?? "session-start"} hook`;
 }
+
+/** Every hook setup adds to Claude Code's or Codex's JSON settings file */
+function jsonHooks(
+  app: "claude-code" | "codex",
+  target: HookTarget,
+): { event: string; hook: SessionStartHook }[] {
+  return [
+    { event: "SessionStart", hook: sessionStartHook(app, target) },
+    { event: "UserPromptSubmit", hook: promptHook(app, target) },
+    { event: "SessionEnd", hook: endHook(app, target) },
+  ];
+}
+
+/** What setup says when every hook it adds is already there */
+const ALL_JSON_HOOKS = jsonHookWords(JSON_HOOK_NAMES.map(([event]) => event));
 
 /** Each of Hermes's events that its config.yaml runs the script on, as the doctor reads it */
 export function hermesEventsIn(text: string, installed: string): Set<string> {
@@ -415,21 +441,12 @@ export async function addHook(
   switch (app) {
     case "claude-code": {
       const file = join(appFolder(app, place), "settings.json");
-      const done = addJsonHook(
-        place,
-        app,
-        file,
-        [
-          { event: "SessionStart", hook: sessionStartHook(app, target) },
-          { event: "UserPromptSubmit", hook: promptHook(app, target) },
-        ],
-        when,
-      );
+      const done = addJsonHook(place, app, file, jsonHooks(app, target), when);
       if (!Array.isArray(done)) return manual(app, done.problem);
       if (done.length === 0) {
         return {
           state: "present",
-          said: `The session-start and per-prompt hooks are already in ${shown(place, file)}.`,
+          said: `${capitalised(ALL_JSON_HOOKS)} are already in ${shown(place, file)}.`,
         };
       }
       return {
@@ -442,8 +459,13 @@ export async function addHook(
       const toml = readTextSafely(join(dir, "config.toml"));
       if (toml !== null && tomlHookIn(toml, installedScript(target))) {
         // Hooks set up in config.toml stay as they are, so the per-prompt
-        // hook (G1-271) is the person's to add there
-        if (!tomlHookIn(toml, installedScript(target), "UserPromptSubmit")) {
+        // hook (G1-271) and the session-end hook (CLK-585) are the person's
+        // to add there
+        if (
+          !["UserPromptSubmit", "SessionEnd"].every((event) =>
+            tomlHookIn(toml, installedScript(target), event),
+          )
+        ) {
           return manual(
             app,
             `Codex's hooks are in ${shown(place, join(dir, "config.toml"))}, which setup leaves as it is`,
@@ -451,25 +473,16 @@ export async function addHook(
         }
         return {
           state: "present",
-          said: `The session-start and per-prompt hooks are already set up in ${shown(place, dir)}.`,
+          said: `${capitalised(ALL_JSON_HOOKS)} are already set up in ${shown(place, dir)}.`,
         };
       }
       const file = join(dir, "hooks.json");
-      const done = addJsonHook(
-        place,
-        app,
-        file,
-        [
-          { event: "SessionStart", hook: sessionStartHook(app, target) },
-          { event: "UserPromptSubmit", hook: promptHook(app, target) },
-        ],
-        when,
-      );
+      const done = addJsonHook(place, app, file, jsonHooks(app, target), when);
       if (!Array.isArray(done)) return manual(app, done.problem);
       if (done.length === 0) {
         return {
           state: "present",
-          said: `The session-start and per-prompt hooks are already in ${shown(place, file)}.`,
+          said: `${capitalised(ALL_JSON_HOOKS)} are already in ${shown(place, file)}.`,
         };
       }
       return {
@@ -497,6 +510,11 @@ export async function addHook(
     case "openclaw":
       return addOpenclawHook(place, when);
   }
+}
+
+/** Words that start a sentence */
+function capitalised(text: string): string {
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 }
 
 function readTextSafely(path: string): string | null {

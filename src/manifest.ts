@@ -53,7 +53,7 @@ export const MANIFEST_HEADER = "context-locker-sync 1";
  * The newest version of the sync scripts, as their SCRIPT_VERSION says. The
  * global manifest names it, so an older script can say a newer one is out.
  */
-export const SYNC_SCRIPT_VERSION = 60;
+export const SYNC_SCRIPT_VERSION = 63;
 
 /** The shell a sync script runs in: sh on macOS and Linux, PowerShell on Windows */
 export type ScriptShell = "sh" | "powershell";
@@ -75,13 +75,13 @@ export interface ScriptRelease {
 
 export const SYNC_SCRIPT_RELEASE: ScriptRelease = Object.freeze({
   version: SYNC_SCRIPT_VERSION,
-  setup: 73,
+  setup: 76,
   sha256: Object.freeze({
-    sh: "8547cba5efce93615029c7bb5f9cbd2b2e0e11263ad023c07d8facd210c7c8ad",
+    sh: "a17c3766eb98ea7646fd0cd86200870aa770fe39be4d380802113ad9b26e2cda",
     powershell:
-      "2ccaabc75d6e7ebcb655794279444eab5e9ae21442d15b606b54ae584c9fbb20",
+      "00e298a8f0cb52c74dfdf8ffd18bbf4527e0e3f9cf2582d26f8d9e4b72721867",
   }),
-  updatesFrom: 40,
+  updatesFrom: 62,
 });
 
 export type ManifestEntry =

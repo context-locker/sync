@@ -1,5 +1,5 @@
 #!/bin/sh
-# Context Locker sync, version 58. MIT licence.
+# Context Locker sync, version 62. MIT licence.
 #
 #   sh sync.sh <app> [--project <id>] [--now] [--hook] [--daily]
 #   sh sync.sh map <app> [--all]
@@ -14,6 +14,7 @@
 #   sh sync.sh signin <app> [--code <code>] [--environment computer|cloud]
 #   sh sync.sh plan|doctor|readback|daily-job <app>
 #   sh sync.sh prompt <app>
+#   sh sync.sh end <app>
 #   sh sync.sh update <app>
 #   sh sync.sh version
 #   sh sync.sh remove <app> [--yes]
@@ -23,6 +24,7 @@
 #   sh sync.sh files <app> write <request.json> [--file <path>] [--json]
 #   sh sync.sh files <app> upload <path>
 #   sh sync.sh table <app> <request.json> [--json]
+#   sh sync.sh automation <app> <request.json> [--json]
 #   sh sync.sh versions <app> list|read <request.json> [--json]
 #   sh sync.sh projects <app> manage|docs-home <request.json> [--json]
 #   sh sync.sh skills <app> source <request.json> [--json]
@@ -91,6 +93,13 @@
 # Locker at most once a minute, and never stops a prompt. The person can
 # switch it off for the connection on its page in Connections (G1-298):
 # then it asks nothing until a sync says it's on again.
+#
+# end is for the hook at a session's end (CLK-585): it tells Context Locker
+# the session stopped, so another session of the same agent can take over
+# its tasks at once. It gives up after a second, prints nothing and never
+# stops the app. Claude Code's session-start hook keeps the session's id for
+# the commands the session runs, which send it with every request, so a
+# task claimed there names its session.
 #
 # map prints the project's map: its docs home, its Start here entries, the
 # notes and pointers that matter in the current folder (every one with --all)
@@ -189,7 +198,7 @@ set -u
 UMASK_WAS=$(umask)
 umask 077
 
-SCRIPT_VERSION=60
+SCRIPT_VERSION=63
 # A newer script is started with version before it takes this one's place,
 # to show it runs here: it says its version and does nothing else (CLK-531)
 if [ "${1:-}" = version ]; then
@@ -200,7 +209,7 @@ FIX_OFFSET=0
 FIX_OFFSET_SET=0
 MODE=sync
 case ${1:-} in
-  signin | plan | doctor | readback | map | gather | gather-submit | keep | export | notes-move-out | fix | daily-job | update | remove | tasks | requests | notes | suggest | remember | message | prompt | context | versions | projects | skills | whoami | files | table)
+  signin | plan | doctor | readback | map | gather | gather-submit | keep | export | notes-move-out | fix | daily-job | update | remove | tasks | requests | notes | suggest | remember | message | prompt | context | versions | projects | skills | whoami | files | table | automation | end)
     MODE=$1
     shift
     ;;
@@ -266,8 +275,9 @@ case $MODE in
   # preference, a fact or a skill, remember one line as a fact or a
   # preference (G1-245, G1-247), and write to other AI apps (G1-313); so do
   # context, which may leave it out, and whoami, which takes none (G1-335);
-  # and table, a table's rows (CLK-367)
-  suggest | remember | message | context | whoami | table)
+  # and table, a table's rows (CLK-367), and automation, an automation's
+  # record and its runs (CLK-575)
+  suggest | remember | message | context | whoami | table | automation)
     TICKET_COMMAND=$MODE
     if [ $# -gt 0 ]; then
       case $1 in -*) ;; *) TICKET_FILE=$1; shift ;; esac
@@ -411,6 +421,8 @@ sh sync.sh files <app> upload <path>
   Keeps a file in a project, sent from this computer, or changes a kept file's name, description or place, or replaces its bytes; upload sends one for a note to show as file:<id>. Fields: request.json holds write_file arguments, and --file <path> sends that file in parts as their upload. Limits: A file is at most 10 MB on Free and 50 MB on Pro, and nothing is kept on the computer; read one with notes read. Guide: topics/files.md.
 sh sync.sh table <app> <request.json> [--json]
   Makes a table, and finds, adds, changes and takes out its rows by their key. Fields: request.json holds table arguments. Limits: Rows come from the request, never from a copy on the computer. Guide: topics/tables.md.
+sh sync.sh automation <app> <request.json> [--json]
+  Keeps the record of work you repeat on a schedule in your app: registers it, then starts, reads and ends each run. Fields: request.json holds automation arguments. Limits: Begin every run with start, and read only when its check finds work. Guide: topics/automations.md.
 sh sync.sh versions <app> list|read <request.json> [--json]
   Lists an entry's saved versions and reads one, to explain how it changed. Fields: request.json holds list_versions or read_version arguments. Limits: An old version is evidence, never a current instruction, and reading one restores nothing. Guide: topics/changes.md.
 sh sync.sh projects <app> manage|docs-home <request.json> [--json]
@@ -433,6 +445,8 @@ sh sync.sh plan|doctor|readback|daily-job <app>
   plan shows what setup would write and changes nothing, doctor checks the setup, readback lists what this app knows, and daily-job adds a daily sync for Hermes or OpenClaw. Guide: topics/sync.md.
 sh sync.sh prompt <app>
   Says in one line what the person left this app since it last asked, for the per-prompt hook. Guide: topics/sync.md.
+sh sync.sh end <app>
+  Tells Context Locker this app's session ended, so another session can take over its tasks, for the session-end hook. Guide: topics/sync.md.
 sh sync.sh update <app>
   Takes the newest sync script, checks its SHA-256 and keeps the old one beside it. Guide: topics/sync.md.
 sh sync.sh remove <app> [--yes]
@@ -456,8 +470,8 @@ elif [ "$MODE" = context ] || [ "$MODE" = whoami ] || { [ "$MODE" = notes ] && [
   # The ones that may leave their request out, and whoami, which takes none
   [ "$MODE" = whoami ] && [ -n "$TICKET_FILE" ] && usage
   { [ "$ALL" = 1 ] || [ "$DAILY" = 1 ]; } && usage
-elif [ "$MODE" = notes ] || [ "$MODE" = versions ] || [ "$MODE" = projects ] || [ "$MODE" = skills ] || [ "$MODE" = suggest ] || [ "$MODE" = remember ] || [ "$MODE" = message ] || [ "$MODE" = files ] || [ "$MODE" = table ]; then
-  case $MODE:$TICKET_COMMAND in notes:search | notes:read | notes:write | versions:list | versions:read | projects:manage | projects:docs-home | skills:get | skills:source | suggest:suggest | remember:remember | message:message | files:write | files:upload | table:table) ;; *) usage ;; esac
+elif [ "$MODE" = notes ] || [ "$MODE" = versions ] || [ "$MODE" = projects ] || [ "$MODE" = skills ] || [ "$MODE" = suggest ] || [ "$MODE" = remember ] || [ "$MODE" = message ] || [ "$MODE" = files ] || [ "$MODE" = table ] || [ "$MODE" = automation ]; then
+  case $MODE:$TICKET_COMMAND in notes:search | notes:read | notes:write | versions:list | versions:read | projects:manage | projects:docs-home | skills:get | skills:source | suggest:suggest | remember:remember | message:message | files:write | files:upload | table:table | automation:automation) ;; *) usage ;; esac
   [ -n "$TICKET_FILE" ] || usage
   { [ "$ALL" = 1 ] || [ "$DAILY" = 1 ]; } && usage
 elif [ "$TICKET_JSON" = 1 ]; then usage; fi
@@ -595,12 +609,12 @@ computer() {
 # Warnings go to the end of the run: stderr in a session, stdout for a daily job
 warn() { printf 'Context Locker: %s\n' "$*" >>"$TMP/warnings"; }
 
-# A session start or a prompt mustn't fail because of Context Locker; anything
-# else reports it
+# A session start, a prompt or a session's end mustn't fail because of
+# Context Locker; anything else reports it
 finish_early() {
   printf 'Context Locker: %s\n' "$1" >&2
   [ "$MODE" = sync ] && [ "$DAILY" = 0 ] && exit 0
-  [ "$MODE" = prompt ] && exit 0
+  { [ "$MODE" = prompt ] || [ "$MODE" = end ]; } && exit 0
   exit 1
 }
 
@@ -726,6 +740,14 @@ SITE=${CONTEXT_LOCKER_SITE:-$(read_setting site "$CL_HOME/config")}
 SITE=${SITE:-https://context.locker}
 SITE=${SITE%/}
 TOKEN=$(head -n 1 "$APP_DIR/token" 2>/dev/null | tr -d ' \r\n')
+# The app's own id for the session running this command, which Claude Code's
+# session-start hook keeps as CONTEXT_LOCKER_SESSION, sent with every request
+# so a task claimed here names its session (CLK-585)
+APP_SESSION=
+case ${CONTEXT_LOCKER_SESSION:-} in
+  '' | *[!A-Za-z0-9._:-]*) ;;
+  *) [ "${#CONTEXT_LOCKER_SESSION}" -gt 200 ] || APP_SESSION=$CONTEXT_LOCKER_SESSION ;;
+esac
 
 # Prints what's wrong with the saved token, or fails when nothing is
 token_problem() {
@@ -744,6 +766,57 @@ token_problem() {
   esac
   return 1
 }
+
+# The app's own id for its session, from the JSON it hands a hook on stdin:
+# one of at most $1 of the characters Context Locker takes, or nothing
+session_of() {
+  tr ',{' '\n\n' |
+    sed -n "s/^[[:space:]]*\"session_id\"[[:space:]]*:[[:space:]]*\"\([A-Za-z0-9._:-]\{1,$1\}\)\".*/\1/p" | head -n 1
+}
+
+# The project of the folder $1 from what's on the computer: a
+# .contextlocker.json naming this workspace, in it or a folder above it, or
+# else the longest folder linked on the computer that holds it
+detect_project() {
+  start=${1:-$START}
+  dir=$start
+  while :; do
+    if [ -f "$dir/.contextlocker.json" ]; then
+      linked_ws=$(sed -n "s/.*\"workspace\"[[:space:]]*:[[:space:]]*\"\\($UUID\\)\".*/\\1/p" "$dir/.contextlocker.json" | head -n 1)
+      linked=$(sed -n "s/.*\"project\"[[:space:]]*:[[:space:]]*\"\\($UUID\\)\".*/\\1/p" "$dir/.contextlocker.json" | head -n 1)
+      if [ -n "$linked" ] && [ -n "$WORKSPACE_ID" ] && [ "$linked_ws" = "$WORKSPACE_ID" ]; then
+        PROJECT_ID=$linked PROJECT_ROOT=$dir LAYER=repo
+        return 0
+      fi
+      break
+    fi
+    [ "$dir" = / ] || [ "$dir" = "$HOME" ] || [ -z "$dir" ] && break
+    dir=$(dirname "$dir")
+  done
+
+  # Folders linked on the computer only: "<project id> <folder>" per line
+  # for a checkout, and "plain <project id> <folder>" for a plain link.
+  # A folder matches by the path it was linked with or the one with no links.
+  PLAIN=0
+  [ -f "$CL_HOME/projects" ] || return 1
+  real=$(cd -P "$start" 2>/dev/null && pwd -P) || real=$start
+  best=
+  while IFS= read -r line; do
+    dp_plain=0
+    case $line in 'plain '*) line=${line#plain } dp_plain=1 ;; esac
+    id=${line%% *} folder=${line#* }
+    case $start/ in
+      "$folder"/*) ;;
+      *) case $real/ in "$folder"/*) ;; *) continue ;; esac ;;
+    esac
+    if [ "${#folder}" -gt "${#best}" ]; then
+      best=$folder PROJECT_ID=$id PLAIN=$dp_plain
+    fi
+  done <"$CL_HOME/projects"
+  [ -n "$best" ] || return 1
+  PROJECT_ROOT=$best LAYER=personal
+}
+
 # The per-prompt hook's line (G1-271), said the way each app reads a hook:
 # Claude Code its JSON, Hermes JSON with context, and Codex what it prints.
 # It asks Context Locker at most once a minute, keeping when it last asked in
@@ -754,9 +827,17 @@ token_problem() {
 # the line is on again.
 prompt_line() {
   [ -e "$APP_DIR/prompt-off" ] && return 0
-  pl_asked=$APP_DIR/prompt-asked
   pl_now=$(date +%s 2>/dev/null)
   case $pl_now in '' | *[!0-9]*) return 0 ;; esac
+  # The project of the folder the hook runs in, found on the computer with
+  # no call to Context Locker, so a session in a project hears its own news
+  # and what's outside projects (CLK-609); a folder linked to none sends none
+  pl_project=
+  WORKSPACE_ID=$(sed -n "s/^entry workspace \\($UUID\\)\$/\\1/p" "$APP_DIR/global.lock" 2>/dev/null | head -n 1)
+  detect_project "${CLAUDE_PROJECT_DIR:-$PWD}" 2>/dev/null && pl_project=$PROJECT_ID
+  # Each project's sessions keep a minute of their own, so one project's
+  # prompts never hold back another's news
+  pl_asked=$APP_DIR/prompt-asked${pl_project:+.$pl_project}
   pl_last=$(head -n 1 "$pl_asked" 2>/dev/null)
   case $pl_last in
     '' | *[!0-9]*) ;;
@@ -767,12 +848,13 @@ prompt_line() {
   # The app's own id for its session, from the JSON it hands its hook, which
   # a follow-up on an ask goes to (G1-273)
   pl_session=
-  [ -t 0 ] || pl_session=$(tr ',{' '\n\n' |
-    sed -n 's/^[[:space:]]*"session_id"[[:space:]]*:[[:space:]]*"\([A-Za-z0-9._:-]\{1,128\}\)".*/\1/p' | head -n 1)
+  [ -t 0 ] || pl_session=$(session_of 128)
+  pl_query=${pl_session:+session=$pl_session}
+  [ -n "$pl_project" ] && pl_query="${pl_query:+$pl_query&}project=$pl_project"
   pl_reply=$(printf 'header = "Authorization: Bearer %s"\n' "$TOKEN" |
     curl -K - -sS --connect-timeout 3 --max-time 5 -w '\n%{http_code}' \
       -A "context-locker-sync/$SCRIPT_VERSION ($HARNESS; sh)" \
-      "$API/v1/sync/prompt${pl_session:+?session=$pl_session}" 2>/dev/null) || return 0
+      "$API/v1/sync/prompt${pl_query:+?$pl_query}" 2>/dev/null) || return 0
   pl_code=$(printf '%s\n' "$pl_reply" | tail -n 1)
   pl_line=$(printf '%s\n' "$pl_reply" | sed '$d')
   if [ "$pl_code" = 403 ]; then
@@ -796,6 +878,46 @@ if [ "$MODE" = prompt ]; then
   prompt_line
   exit 0
 fi
+
+# The hook at a session's end (CLK-585): one short call that tells Context
+# Locker the session stopped, by the app's own id for it, so another session
+# of the same agent can take over its tasks at once. Codex gives the hook a
+# second at most, so it gives up after one. It prints nothing, and every way
+# out is exit 0, as an end Context Locker never hears changes nothing: the
+# claim running out still lets the task go to another session.
+end_session() {
+  token_problem >/dev/null && return 0
+  [ -t 0 ] && return 0
+  es_session=$(session_of 200)
+  [ -n "$es_session" ] || return 0
+  printf 'header = "Authorization: Bearer %s"\n' "$TOKEN" |
+    curl -K - -sS --connect-timeout 1 --max-time 1 -o /dev/null -X POST \
+      -A "context-locker-sync/$SCRIPT_VERSION ($HARNESS; sh)" \
+      -H 'Content-Type: application/json' --data-binary "{\"session\":\"$es_session\"}" \
+      "$API/v1/sync/session/end"
+}
+if [ "$MODE" = end ]; then
+  end_session >/dev/null 2>&1
+  exit 0
+fi
+
+# Claude Code's session-start hook keeps the app's own id for its session in
+# the file Claude Code hands it for that, so every command the session runs
+# later has it as CONTEXT_LOCKER_SESSION, the task commands among them
+# (CLK-585). It reads what the hook is handed only then, and keeps the id
+# once, after any line another hook left, never failing the sync.
+keep_session() {
+  [ "$HARNESS" = claude-code ] && [ "$DAILY" = 0 ] && [ -n "${CLAUDE_ENV_FILE:-}" ] && [ ! -t 0 ] || return 0
+  ks_session=$(session_of 200)
+  [ -n "$ks_session" ] || return 0
+  ks_line="export CONTEXT_LOCKER_SESSION=$ks_session"
+  [ "$(grep '^export CONTEXT_LOCKER_SESSION=' "$CLAUDE_ENV_FILE" 2>/dev/null | tail -n 1)" = "$ks_line" ] && return 0
+  if [ -s "$CLAUDE_ENV_FILE" ] && [ -n "$(tail -c 1 "$CLAUDE_ENV_FILE")" ]; then
+    printf '\n' >>"$CLAUDE_ENV_FILE"
+  fi
+  printf '%s\n' "$ks_line" >>"$CLAUDE_ENV_FILE"
+}
+[ "$MODE" = sync ] && { keep_session 2>/dev/null || :; }
 
 case $MODE in
   sync | plan | map | gather | gather-submit | export | notes-move-out | fix | daily-job | update)
@@ -2445,7 +2567,7 @@ memory_down() {
     mkdir "$TMP/mem-blobs"
     awk -v dir="$TMP" '{ file = dir "/mem-want." int((NR - 1) / 500); if (file != last && last != "") close(last); last = file; print > file }' "$TMP/mem-want"
     for mdn_chunk in "$TMP"/mem-want.*; do
-      mdn_code=$(status_of "$(http POST /v1/sync/blobs "$TMP/mem-blobs.tar" "$mdn_chunk" text/plain '' '' '')")
+      mdn_code=$(status_of "$(http POST "/v1/sync/blobs$GLOBAL_IN" "$TMP/mem-blobs.tar" "$mdn_chunk" text/plain '' '' '')")
       if [ "$mdn_code" != 200 ] || ! tar -xmof "$TMP/mem-blobs.tar" -C "$TMP/mem-blobs" 2>/dev/null ||
         [ -n "$(find "$TMP/mem-blobs" ! -type f ! -type d | head -n 1)" ]; then
         warn "couldn't fetch the latest of $APP_NAME's memory files, so it keeps the ones it has. The next sync tries again."
@@ -2676,6 +2798,7 @@ http() {
   [ -n "$base" ] && set -- "$@" -H "Context-Locker-Base: $base"
   [ -n "$accept" ] && set -- "$@" -H "Accept: $accept"
   [ -n "$upload" ] && set -- "$@" -H "Context-Locker-Upload: $upload"
+  [ -n "$APP_SESSION" ] && set -- "$@" -H "X-Context-Locker-Session: $APP_SESSION"
   case $path in
     /v1/sync*\?project=*)
       [ -z "${AGENTS_MD_BYTES:-}" ] || set -- "$@" -H "Context-Locker-Agents-Md-Bytes: $AGENTS_MD_BYTES"
@@ -2785,7 +2908,7 @@ send_edit() {
   else
     edit_index=
     if [ -n "$recorded" ]; then
-      edit_code=$(status_of "$(http GET "/v1/sync/skills/$recorded$query" "$TMP/edit-index")")
+      edit_code=$(status_of "$(http GET "/v1/sync/skills/$recorded${query:-$GLOBAL_IN}" "$TMP/edit-index")")
       if [ "$edit_code" = 200 ] && valid_skill_index "$TMP/edit-index"; then edit_index=$TMP/edit-index; fi
     fi
     # An older API or a changed base still takes the complete, bounded package.
@@ -2858,7 +2981,7 @@ context_only() {
   printf '%s\n' "$co_hash" >"$TMP/co-want"
   rm -rf "$TMP/co-blobs"
   mkdir "$TMP/co-blobs"
-  co_code=$(status_of "$(http POST /v1/sync/blobs "$TMP/co.tar" "$TMP/co-want" text/plain '' '' '')")
+  co_code=$(status_of "$(http POST "/v1/sync/blobs$GLOBAL_IN" "$TMP/co.tar" "$TMP/co-want" text/plain '' '' '')")
   if [ "$co_code" = 200 ] && tar -xmof "$TMP/co.tar" -C "$TMP/co-blobs" 2>/dev/null &&
     [ -f "$TMP/co-blobs/$co_hash" ] && [ ! -L "$TMP/co-blobs/$co_hash" ] &&
     [ "$(sha_file "$TMP/co-blobs/$co_hash")" = "$co_hash" ]; then
@@ -3099,7 +3222,8 @@ sync_scope() {
   # What the last check of the project's links found
   grep -E '^(repo-links|repo-remote|missing) ' "$lockfile" >"$TMP/links-before" 2>/dev/null
 
-  code=$(status_of "$(http GET "/v1/sync$query" "$TMP/manifest" '' '' "$old_etag" '' '')")
+  # The global scope asks with the project the session is in, if any
+  code=$(status_of "$(http GET "/v1/sync${query:-$GLOBAL_IN}" "$TMP/manifest" '' '' "$old_etag" '' '')")
   fresh=0
   case $code in
     200)
@@ -3487,7 +3611,7 @@ sync_scope() {
   while read -r action t kind hash item ver keep expect <&4; do
     [ "$action $kind" = 'write skill' ] || continue
     path=$(resolve "$t") || continue
-    code=$(status_of "$(http GET "/v1/sync/skills/$hash$query" "$TMP/skill-index")")
+    code=$(status_of "$(http GET "/v1/sync/skills/$hash${query:-$GLOBAL_IN}" "$TMP/skill-index")")
     if [ "$code" = 404 ]; then
       # Older API deployment: the existing whole-skill protocol still works.
       printf '%s\n' "$hash" >>"$TMP/want"
@@ -3515,7 +3639,7 @@ sync_scope() {
   if [ -s "$TMP/want" ]; then
     awk -v dir="$TMP" '{ file = dir "/want." int((NR - 1) / 500); if (file != last && last != "") close(last); last = file; print > file }' "$TMP/want"
     for chunk in "$TMP"/want.*; do
-      code=$(status_of "$(http POST "/v1/sync/blobs$query" "$TMP/blobs.tar" "$chunk" text/plain '' '' '')")
+      code=$(status_of "$(http POST "/v1/sync/blobs${query:-$GLOBAL_IN}" "$TMP/blobs.tar" "$chunk" text/plain '' '' '')")
       if [ "$code" != 200 ] || ! tar -xmof "$TMP/blobs.tar" -C "$TMP/blobs" 2>/dev/null ||
         [ -n "$(find "$TMP/blobs" ! -type f ! -type d | head -n 1)" ]; then
         warn "couldn't fetch the latest files, so $HARNESS keeps the ones it has. The next sync tries again."
@@ -3684,6 +3808,9 @@ sync_scope() {
 # --- Which project this session is in ---------------------------------------
 
 WORKSPACE_ID=
+# The project a session start is in, which every request of the global
+# scope names, for its manifest, its files and its skills alike (CLK-609)
+GLOBAL_IN=
 # How this session's project was found: flag, local or remote
 FOUND_BY=
 # The folder the session works in
@@ -3698,49 +3825,6 @@ git_top() {
     [ "$(git rev-parse --is-inside-work-tree 2>/dev/null)" = true ] || exit 1
     git rev-parse --show-toplevel 2>/dev/null
   )
-}
-
-# The project of the folder $1 from what's on the computer: a
-# .contextlocker.json naming this workspace, in it or a folder above it, or
-# else the longest folder linked on the computer that holds it
-detect_project() {
-  start=${1:-$START}
-  dir=$start
-  while :; do
-    if [ -f "$dir/.contextlocker.json" ]; then
-      linked_ws=$(sed -n "s/.*\"workspace\"[[:space:]]*:[[:space:]]*\"\\($UUID\\)\".*/\\1/p" "$dir/.contextlocker.json" | head -n 1)
-      linked=$(sed -n "s/.*\"project\"[[:space:]]*:[[:space:]]*\"\\($UUID\\)\".*/\\1/p" "$dir/.contextlocker.json" | head -n 1)
-      if [ -n "$linked" ] && [ -n "$WORKSPACE_ID" ] && [ "$linked_ws" = "$WORKSPACE_ID" ]; then
-        PROJECT_ID=$linked PROJECT_ROOT=$dir LAYER=repo
-        return 0
-      fi
-      break
-    fi
-    [ "$dir" = / ] || [ "$dir" = "$HOME" ] || [ -z "$dir" ] && break
-    dir=$(dirname "$dir")
-  done
-
-  # Folders linked on the computer only: "<project id> <folder>" per line
-  # for a checkout, and "plain <project id> <folder>" for a plain link.
-  # A folder matches by the path it was linked with or the one with no links.
-  PLAIN=0
-  [ -f "$CL_HOME/projects" ] || return 1
-  real=$(cd -P "$start" 2>/dev/null && pwd -P) || real=$start
-  best=
-  while IFS= read -r line; do
-    dp_plain=0
-    case $line in 'plain '*) line=${line#plain } dp_plain=1 ;; esac
-    id=${line%% *} folder=${line#* }
-    case $start/ in
-      "$folder"/*) ;;
-      *) case $real/ in "$folder"/*) ;; *) continue ;; esac ;;
-    esac
-    if [ "${#folder}" -gt "${#best}" ]; then
-      best=$folder PROJECT_ID=$id PLAIN=$dp_plain
-    fi
-  done <"$CL_HOME/projects"
-  [ -n "$best" ] || return 1
-  PROJECT_ROOT=$best LAYER=personal
 }
 
 # The project --project names, in the repo's top folder or the current one:
@@ -4348,9 +4432,10 @@ signin() {
 # Whether a settings file has a session-start hook that runs this script: a
 # command in the SessionStart part of a JSON settings file, or of Codex's
 # config.toml, or with a second word, that event's part, such as the
-# per-prompt hook's UserPromptSubmit (G1-271). Mentions elsewhere, such as a
-# permission rule that names the script, don't count. Another event's key
-# ("PreToolUse": [, or [[hooks.PreToolUse]]) ends the part.
+# per-prompt hook's UserPromptSubmit (G1-271) or the session-end hook's
+# SessionEnd (CLK-585). Mentions elsewhere, such as a permission rule that
+# names the script, don't count. Another event's key ("PreToolUse": [, or
+# [[hooks.PreToolUse]]) ends the part.
 hook_in() {
   [ -f "$1" ] || return 1
   awk -v installed="$INSTALLED" -v event="${2:-SessionStart}" '
@@ -4362,7 +4447,7 @@ hook_in() {
 }
 
 # A hook as a plan shows it, for the session start, or with an event and a
-# timeout, the per-prompt hook (G1-271)
+# timeout, the per-prompt hook (G1-271) or the session-end hook (CLK-585)
 hook_json() {
   cmd=$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g')
   printf '    {\n      "hooks": {\n        "%s": [\n          {\n            "hooks": [\n              { "type": "command", "command": "%s", "timeout": %s }\n            ]\n          }\n        ]\n      }\n    }\n' "${2:-SessionStart}" "$cmd" "${3:-60}"
@@ -4386,6 +4471,10 @@ hook_json() {
 # on each prompt, on Claude Code's and Codex's UserPromptSubmit and Hermes's
 # pre_llm_call, which runs before each turn. OpenClaw has no hook that hands
 # the model a line, only a plugin's, so it hears at its next session.
+#
+# A third tells Context Locker a session ended (CLK-585): end, on Claude
+# Code's and Codex's SessionEnd, so another session of the same agent can
+# take over its tasks at once. Hermes and OpenClaw have none.
 hook_events() {
   case $1 in
     claude-code | codex) printf 'startup resume clear compact' ;;
@@ -4479,6 +4568,12 @@ hook_plan() {
         printf '\nEach prompt: add this hook to %s as well, so a session that'"'"'s running hears of a new ask:\n\n' "$settings"
         hook_json "$RUN prompt claude-code" UserPromptSubmit 10
       fi
+      if hook_in "$settings" SessionEnd; then
+        printf 'Session end: the hook is already in %s.\n' "$settings"
+      else
+        printf '\nSession end: add this hook to %s as well, so another session can take over its tasks once it ends:\n\n' "$settings"
+        hook_json "$RUN end claude-code" SessionEnd 5
+      fi
       ;;
     codex)
       dir=${CODEX_HOME:-$HOME/.codex}
@@ -4493,6 +4588,12 @@ hook_plan() {
       else
         printf '\nEach prompt: add this hook to %s/hooks.json as well, so a session that'"'"'s running hears of a new ask. Codex skips it until you trust it in /hooks:\n\n' "$dir"
         hook_json "$RUN prompt codex" UserPromptSubmit 10
+      fi
+      if hook_in "$dir/hooks.json" SessionEnd || hook_in "$dir/config.toml" SessionEnd; then
+        printf 'Session end: the hook is already set up in %s.\n' "$dir"
+      else
+        printf '\nSession end: add this hook to %s/hooks.json as well, so another session can take over its tasks once it ends. Codex skips it until you trust it in /hooks:\n\n' "$dir"
+        hook_json "$RUN end codex" SessionEnd 1
       fi
       ;;
     hermes)
@@ -5572,6 +5673,13 @@ doctor() {
       else
         check_warn "The per-prompt hook isn't in $settings, so a session that's running hears of a new ask only when the next one starts. Run: $RUN plan $HARNESS, and add the hook it shows."
       fi
+      # Without it, another session takes over a task a finished one held
+      # only once its claim runs out (CLK-585)
+      if hook_in "$settings" SessionEnd; then
+        check_pass "The session-end hook is in $settings."
+      else
+        check_warn "The session-end hook isn't in $settings, so another session takes over a task a finished one held only once its claim runs out. Run: $RUN plan $HARNESS, and add the hook it shows."
+      fi
       ;;
     codex)
       dir=${CODEX_HOME:-$HOME/.codex}
@@ -5586,6 +5694,11 @@ doctor() {
         check_pass "The per-prompt hook is set up in $dir. Codex runs it once you've trusted it in /hooks."
       else
         check_warn "The per-prompt hook isn't in $dir/hooks.json, so a session that's running hears of a new ask only when the next one starts. Run: $RUN plan $HARNESS, and add the hook it shows."
+      fi
+      if hook_in "$dir/hooks.json" SessionEnd || hook_in "$dir/config.toml" SessionEnd; then
+        check_pass "The session-end hook is set up in $dir. Codex runs it once you've trusted it in /hooks."
+      else
+        check_warn "The session-end hook isn't in $dir/hooks.json, so another session takes over a task a finished one held only once its claim runs out. Run: $RUN plan $HARNESS, and add the hook it shows."
       fi
       ;;
     hermes)
@@ -5856,7 +5969,7 @@ tickets_mode() {
   # Tasks keep the API's own address for them, which every release knows
   case $MODE in
     tasks) tk_path=/v1/sync/tickets/$TICKET_COMMAND ;;
-    suggest | remember | message | context | whoami | table) tk_path=/v1/sync/$MODE ;;
+    suggest | remember | message | context | whoami | table | automation) tk_path=/v1/sync/$MODE ;;
   esac
   tk_code=$(status_of "$(http POST "$tk_path$tk_query" "$TMP/ticket-reply" "$TMP/ticket-body" application/json '' '' '' "$tk_accept")")
   case $tk_code in
@@ -7622,10 +7735,10 @@ update_mode() {
 
 # --- Taking Context Locker off the computer (G1-260) -------------------------
 
-# Takes the session-start and per-prompt hooks (G1-271) that run this script
-# out of a JSON settings file, as setup put them in, with node, keeping
-# everything else in it and its indent. Fails, changing nothing, when node isn't here or the file isn't as
-# setup leaves it.
+# Takes the session-start, per-prompt (G1-271) and session-end (CLK-585)
+# hooks that run this script out of a JSON settings file, as setup put them
+# in, with node, keeping everything else in it and its indent. Fails,
+# changing nothing, when node isn't here or the file isn't as setup leaves it.
 take_out_json_hook() {
   have node || return 1
   node -e '
@@ -7640,7 +7753,7 @@ const runs = (hook) =>
     .filter((word) => typeof word === "string")
     .some((word) => /contextlocker[\\/]+sync[.](sh|ps1)/.test(word) || word.includes(installed));
 const hooks = settings && settings.hooks;
-const events = ["SessionStart", "UserPromptSubmit"].filter((event) => hooks && Array.isArray(hooks[event]));
+const events = ["SessionStart", "UserPromptSubmit", "SessionEnd"].filter((event) => hooks && Array.isArray(hooks[event]));
 if (events.length === 0) process.exit(1);
 for (const event of events) {
   const kept = hooks[event]
@@ -7745,14 +7858,22 @@ rm_hook() {
       else
         rh_file=$(root_dir codex)/hooks.json
       fi
-      if hook_in "$rh_file" || hook_in "$rh_file" UserPromptSubmit; then
-        rh_what='session-start hook'
-        if hook_in "$rh_file" UserPromptSubmit; then
-          hook_in "$rh_file" || rh_what='per-prompt hook'
-          hook_in "$rh_file" && rh_what='hooks'
-        fi
-        hook_in "$rh_file" && printf 'the session-start hook in %s\n' "$rh_file" >>"$TMP/remove-taken"
-        hook_in "$rh_file" UserPromptSubmit && printf 'the per-prompt hook in %s\n' "$rh_file" >>"$TMP/remove-taken"
+      # The session-start, per-prompt (G1-271) and session-end (CLK-585)
+      # hooks, each named as it's there
+      rh_found=0
+      rh_what=
+      for rh_event in SessionStart UserPromptSubmit SessionEnd; do
+        hook_in "$rh_file" "$rh_event" || continue
+        case $rh_event in
+          SessionStart) rh_what='session-start hook' ;;
+          UserPromptSubmit) rh_what='per-prompt hook' ;;
+          SessionEnd) rh_what='session-end hook' ;;
+        esac
+        printf 'the %s in %s\n' "$rh_what" "$rh_file" >>"$TMP/remove-taken"
+        rh_found=$((rh_found + 1))
+      done
+      if [ "$rh_found" -gt 0 ]; then
+        [ "$rh_found" -gt 1 ] && rh_what=hooks
         if [ "$YES" = 1 ] && { ! backup "$rh_file" "hook-$(basename "$rh_file")" || ! take_out_json_hook "$rh_file"; }; then
           if [ "$rh_what" = hooks ]; then
             printf 'Take the hooks that run sync.sh out of %s.\n' "$rh_file" >>"$TMP/remove-manual"
@@ -7761,7 +7882,7 @@ rm_hook() {
           fi
         fi
       elif [ "$HARNESS" = codex ]; then
-        for rh_event in SessionStart UserPromptSubmit; do
+        for rh_event in SessionStart UserPromptSubmit SessionEnd; do
           hook_in "$(root_dir codex)/config.toml" "$rh_event" &&
             printf 'Take the [[hooks.%s]] entry that runs sync.sh out of %s.\n' "$rh_event" "$(root_dir codex)/config.toml" >>"$TMP/remove-manual"
         done
@@ -7888,11 +8009,21 @@ if [ "$MODE" != sync ]; then
     daily-job) daily_job_mode ;;
     update) update_mode ;;
     remove) remove_mode ;;
-    tasks | requests | notes | suggest | remember | message | context | versions | projects | skills | whoami | files | table) tickets_mode ;;
+    tasks | requests | notes | suggest | remember | message | context | versions | projects | skills | whoami | files | table | automation) tickets_mode ;;
   esac
   exit $?
 fi
 
+# The project --project names, or the one of the folder the session is in,
+# found on the computer from the last sync's workspace, so its session start
+# says that project's news and what's outside projects (CLK-609); a daily
+# run hears everything
+if [ "$DAILY" = 0 ] && [ -n "$PROJECT_FLAG" ]; then
+  printf '%s\n' "$PROJECT_FLAG" | grep -q "^$UUID\$" && GLOBAL_IN="?in=$PROJECT_FLAG"
+elif [ "$DAILY" = 0 ]; then
+  WORKSPACE_ID=$(sed -n "s/^entry workspace \\($UUID\\)\$/\\1/p" "$APP_DIR/global.lock" 2>/dev/null | head -n 1)
+  detect_project && GLOBAL_IN="?in=$PROJECT_ID"
+fi
 sync_scope '' "$APP_DIR/global"
 global_ok=$?
 # Whether it applied everything, as what an import moves waits until the

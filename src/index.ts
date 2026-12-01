@@ -124,11 +124,13 @@ export {
 } from "./tar.js";
 export type { TarEntry } from "./tar.js";
 export {
+  END_HOOKS,
   HOOK_EVENTS,
   OPENCLAW_HOOK_NAME,
   PROMPT_HOOK_EVENTS,
   PROMPT_HOOK_TIMEOUT,
   SYNC_SCRIPT_PATTERN,
+  endHook,
   hermesHookCommand,
   hermesHookYaml,
   hermesPromptCommand,
@@ -191,6 +193,8 @@ export type {
 } from "./writing.js";
 
 export {
+  CONNECTION_SLOTS,
+  MEMORY_HOME_LINE,
   RULE_FILLS,
   RULE_SLOTS,
   STANDING_RULES,

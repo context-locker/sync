@@ -8,7 +8,7 @@ This repository is a published copy of the code Context Locker runs. It's update
 
 ## Setting up an app
 
-Paste this line into the AI app you want to connect: `Set up Context Locker: download https://context.locker/setup/SKILL.md with curl and follow the steps in it`. That address always has the newest steps, now [`setup/v73`](setup/v73), which runs `context-locker@0.1.18`, bundling script 40, then takes script 60, the newest, with `update`. The setup command 0.1.20, on npm since 10 Nov 2026, bundles script 49, and takes script 60 the same way. Connect an AI app in Context Locker gives any app the same steps with a one-time code: `Connect to Context Locker: read https://context.locker/setup/SKILL.md and follow its steps for yourself, with this one-time code: <code>`. Since setup 37, their first step finds each app's own way in: device sync, as below, for an app that runs commands on a computer it keeps; a key it claims with the code, for an app in the cloud that adds an MCP server with a header; or the person's account connector, whose steps it gives them in the chat, for a chat app or any other app.
+Paste this line into the AI app you want to connect: `Set up Context Locker: download https://context.locker/setup/SKILL.md with curl and follow the steps in it`. That address always has the newest steps, now [`setup/v76`](setup/v76), which runs `context-locker@0.1.18`, bundling script 40, then saves script 63, the newest, over it, adds the session-end hook the plan shows and runs the doctor. The setup command 0.1.20, on npm since 10 Nov 2026, bundles script 49, and script 63 is saved over it the same way. Connect an AI app in Context Locker gives any app the same steps with a one-time code: `Connect to Context Locker: read https://context.locker/setup/SKILL.md and follow its steps for yourself, with this one-time code: <code>`. Since setup 37, their first step finds each app's own way in: device sync, as below, for an app that runs commands on a computer it keeps; a key it claims with the code, for an app in the cloud that adds an MCP server with a header; or the person's account connector, whose steps it gives them in the chat, for a chat app or any other app.
 
 Setup configures only the app running it, when reliable session markers identify it. Otherwise select one explicitly, for example `npx context-locker@0.1.20 setup --app codex`. Installed folders and commands never select other apps. Connection registration, credentials, pending approval, synced files and hooks all belong to the selected app; the shared sync script stays reusable. Run setup separately in another app to connect it. Repeating setup preserves existing connections and does not duplicate hooks.
 
@@ -182,6 +182,22 @@ Script 59, in setup 72, changes only the files command's help, which says a kept
 ## A script that updates itself
 
 Script 60, in setup 73, takes a newer sync script by itself once a sync's own work is done, a daily run's too, asking nobody and saying nothing, when the global manifest says it can take it in place. It checks what `update` checks, the SHA-256 Context Locker gives, the version and that it reads as a script, and that the new script starts on the computer: it runs it with `version`, a new command that says the script's version and does nothing else. It gives up after 15 seconds and never fails the sync: the script stays as it is, a later sync tries again, and one that failed other than for the network is said once at a session start, with why. Its session start no longer offers `update`, which stays a command to run by hand, and Context Locker's inbox no longer has a card for it. Earlier scripts take script 60 in place with `update`, after which each computer's script takes the next one by itself.
+
+## Automations from the script
+
+Script 61, in setup 74, adds one command, `automation <app> <request.json>`, the automation tool's twin, for work an agent repeats on a schedule in its own app. Its action is in the request: register, start, read, end or list. A new automation's register takes the folder's project when the request names none, and `"project": null` for Personal context. Nothing else the script reads or writes changes.
+
+## A session's end
+
+Script 62, in setup 75, tells Context Locker when an agent's session ends, so another session of the same agent can take over its tasks at once. Its new mode, `end <app>`, is the hook at a session's end: Claude Code and Codex run it on SessionEnd. It reads the session's id from the hook's JSON and posts it in one call that gives up after a second, prints nothing and always exits 0. Claude Code's session start keeps the session's id for the commands the session runs, so a task claimed from that session names it. The setup command adds the session-end hook from its next version; until then, the steps add the hook the plan shows.
+
+## Each agent hears its own project's news
+
+Script 63, in setup 76, has the per-prompt hook send the project of the folder it runs in, found on the computer with no call to Context Locker, and a session start send the project its folder is in, so an agent hears its own project's comments, requests and threads, with everything in Personal context and Team contexts.
+
+## Memory, lessons and the memory switch
+
+The compilers' standing rules say, while an agent's memory switch in Context Locker is on, that what it learns about the person that another agent would need goes in Context Locker, and only a detail of its app or its computer stays in the app's own memory. An agent keeps a lesson or a memory without asking: the guide's memory topic tells one from the other, and each line says whether the person said it or the agent worked it out. These came with Context Locker's releases of 1 Dec 2026, with no new script.
 
 ## Links checked only in the repo
 

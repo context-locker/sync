@@ -45,6 +45,12 @@ const CLAUDE_PROMPT_HOOK = {
   command: "sh ~/.contextlocker/sync.sh prompt claude-code",
   timeout: 10,
 };
+// The session-end hook, which tells Context Locker the session stopped (CLK-585)
+const CLAUDE_END_HOOK = {
+  type: "command",
+  command: "sh ~/.contextlocker/sync.sh end claude-code",
+  timeout: 5,
+};
 
 describe("adding Claude Code's and Codex's hooks", () => {
   it("makes the settings file when there's none", async () => {
@@ -53,12 +59,13 @@ describe("adding Claude Code's and Codex's hooks", () => {
     assert.equal(added.state, "added");
     assert.equal(
       added.said,
-      "Added the session-start and per-prompt hooks to ~/.claude/settings.json.",
+      "Added the session-start, per-prompt and session-end hooks to ~/.claude/settings.json.",
     );
     assert.deepEqual(JSON.parse(read(join(home, ".claude", "settings.json"))), {
       hooks: {
         SessionStart: [{ hooks: [CLAUDE_HOOK] }],
         UserPromptSubmit: [{ hooks: [CLAUDE_PROMPT_HOOK] }],
+        SessionEnd: [{ hooks: [CLAUDE_END_HOOK] }],
       },
     });
     // Nothing of the person's to back up
@@ -68,11 +75,11 @@ describe("adding Claude Code's and Codex's hooks", () => {
     assert.equal(again.state, "present");
     assert.equal(
       again.said,
-      "The session-start and per-prompt hooks are already in ~/.claude/settings.json.",
+      "The session-start, per-prompt and session-end hooks are already in ~/.claude/settings.json.",
     );
   });
 
-  it("adds only the per-prompt hook where the session-start hook is there (G1-271)", async () => {
+  it("adds only the hooks that are missing, such as the session-end hook (G1-271, CLK-585)", async () => {
     const { home, place } = computer();
     mkdirSync(join(home, ".claude"));
     const file = join(home, ".claude", "settings.json");
@@ -84,14 +91,34 @@ describe("adding Claude Code's and Codex's hooks", () => {
     assert.equal(added.state, "added");
     assert.equal(
       added.said,
-      "Added the per-prompt hook to ~/.claude/settings.json.",
+      "Added the per-prompt and session-end hooks to ~/.claude/settings.json.",
     );
     assert.deepEqual(JSON.parse(read(file)), {
       hooks: {
         SessionStart: [{ hooks: [CLAUDE_HOOK] }],
         UserPromptSubmit: [{ hooks: [CLAUDE_PROMPT_HOOK] }],
+        SessionEnd: [{ hooks: [CLAUDE_END_HOOK] }],
       },
     });
+
+    // A computer set up before the session-end hook gets that alone
+    writeFileSync(
+      file,
+      JSON.stringify({
+        hooks: {
+          SessionStart: [{ hooks: [CLAUDE_HOOK] }],
+          UserPromptSubmit: [{ hooks: [CLAUDE_PROMPT_HOOK] }],
+        },
+      }),
+    );
+    const ended = await addHook("claude-code", place, "t");
+    assert.equal(
+      ended.said,
+      "Added the session-end hook to ~/.claude/settings.json.",
+    );
+    assert.deepEqual(JSON.parse(read(file)).hooks.SessionEnd, [
+      { hooks: [CLAUDE_END_HOOK] },
+    ]);
   });
 
   it("keeps everything else, with a copy in the backups first", async () => {
@@ -123,6 +150,7 @@ describe("adding Claude Code's and Codex's hooks", () => {
     assert.deepEqual(now.hooks.UserPromptSubmit, [
       { hooks: [CLAUDE_PROMPT_HOOK] },
     ]);
+    assert.deepEqual(now.hooks.SessionEnd, [{ hooks: [CLAUDE_END_HOOK] }]);
     assert.match(read(file), /^\t"permissions"/m);
     assert.deepEqual(
       JSON.parse(
@@ -209,11 +237,24 @@ describe("adding Claude Code's and Codex's hooks", () => {
             ],
           },
         ],
+        // Codex gives a hook at a session's end a second at most (CLK-585)
+        SessionEnd: [
+          {
+            hooks: [
+              {
+                type: "command",
+                command: "sh ~/.contextlocker/sync.sh end codex",
+                timeout: 1,
+              },
+            ],
+          },
+        ],
       },
     });
 
-    // Hooks kept in config.toml stay as they are: the per-prompt hook there
-    // is the person's to add, and once it's there, both are
+    // Hooks kept in config.toml stay as they are: the per-prompt and
+    // session-end hooks there are the person's to add, and once they're
+    // there, all are
     const other = computer();
     mkdirSync(join(other.home, ".codex"));
     const toml = join(other.home, ".codex", "config.toml");
@@ -228,7 +269,17 @@ describe("adding Claude Code's and Codex's hooks", () => {
       toml,
       `${read(toml)}\n[[hooks.UserPromptSubmit]]\ncommand = "sh ~/.contextlocker/sync.sh prompt codex"\n`,
     );
-    assert.equal((await addHook("codex", other.place, "t")).state, "present");
+    assert.equal((await addHook("codex", other.place, "t")).state, "manual");
+    writeFileSync(
+      toml,
+      `${read(toml)}\n[[hooks.SessionEnd]]\ncommand = "sh ~/.contextlocker/sync.sh end codex"\n`,
+    );
+    const present = await addHook("codex", other.place, "t");
+    assert.equal(present.state, "present");
+    assert.equal(
+      present.said,
+      "The session-start, per-prompt and session-end hooks are already set up in ~/.codex.",
+    );
     assert.equal(existsSync(join(other.home, ".codex", "hooks.json")), false);
   });
 

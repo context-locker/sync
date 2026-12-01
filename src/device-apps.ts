@@ -39,6 +39,11 @@ export interface DeviceApp {
   hooks: readonly string[];
   /** The event its per-prompt hook runs on, where it has one (G1-271) */
   promptHook?: string;
+  /**
+   * Its hook at a session's end, where it has one (CLK-585): the event, and
+   * how long the app waits for it, in seconds
+   */
+  endHook?: { event: string; timeout: number };
 }
 
 export const DEVICE_APPS: Readonly<Record<CompiledHarness, DeviceApp>> =
@@ -57,6 +62,7 @@ export const DEVICE_APPS: Readonly<Record<CompiledHarness, DeviceApp>> =
       memory: [{ path: "{claude}/projects/*/memory", depth: 3 }],
       hooks: ["startup", "resume", "clear", "compact"],
       promptHook: "UserPromptSubmit",
+      endHook: { event: "SessionEnd", timeout: 5 },
     },
     codex: {
       name: "Codex",
@@ -71,6 +77,8 @@ export const DEVICE_APPS: Readonly<Record<CompiledHarness, DeviceApp>> =
       memory: [{ path: "{codex}/memories", depth: 3 }],
       hooks: ["startup", "resume", "clear", "compact"],
       promptHook: "UserPromptSubmit",
+      // Codex gives a hook at a session's end a second at most
+      endHook: { event: "SessionEnd", timeout: 1 },
     },
     hermes: {
       name: "Hermes",
