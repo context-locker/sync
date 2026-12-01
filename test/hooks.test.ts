@@ -5,8 +5,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  END_HOOKS,
   HOOK_EVENTS,
   PROMPT_HOOK_EVENTS,
+  endHook,
   hermesHookCommand,
   hermesHookYaml,
   hermesPromptCommand,
@@ -129,6 +131,48 @@ describe("hooks", () => {
       hermesHookYaml(windows, { prompt: true }),
       `'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${script}" prompt hermes'`,
     );
+  });
+
+  it("runs the session-end hook as the script's end mode, on Claude Code's and Codex's SessionEnd (CLK-585)", () => {
+    // Codex gives the hook a second at most; Hermes and OpenClaw have none
+    assert.deepEqual(END_HOOKS, {
+      "claude-code": { event: "SessionEnd", timeout: 5 },
+      codex: { event: "SessionEnd", timeout: 1 },
+    });
+    assert.deepEqual(endHook("claude-code", sh), {
+      type: "command",
+      command: "sh ~/.contextlocker/sync.sh end claude-code",
+      timeout: 5,
+    });
+    assert.deepEqual(endHook("codex", sh), {
+      type: "command",
+      command: "sh ~/.contextlocker/sync.sh end codex",
+      timeout: 1,
+    });
+
+    // On Windows, as sync.ps1 prints it there
+    const script = "C:\\Users\\Ada\\.contextlocker\\sync.ps1";
+    assert.deepEqual(endHook("claude-code", windows), {
+      type: "command",
+      command: "powershell.exe",
+      args: [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        script,
+        "end",
+        "claude-code",
+      ],
+      timeout: 5,
+    });
+    const codex = `powershell -NoProfile -ExecutionPolicy Bypass -File "${script}" end codex`;
+    assert.deepEqual(endHook("codex", windows), {
+      type: "command",
+      command: codex,
+      commandWindows: codex,
+      timeout: 1,
+    });
   });
 
   it("puts a value with a single quote in double quotes, in YAML", () => {

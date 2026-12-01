@@ -33,7 +33,7 @@ const PERSONAL_DETAILS =
  * sync script's tickets help; the standing rules say it in two sentences.
  */
 export const ASK_PROTOCOL =
-  "Assume first: if a reasonable assumption settles an uncertainty, the result wouldn't change much and no preference says to ask, decide, do the work and record it with write_ticket's assumed. One decision per ask; a task's asks wait together: split compound uncertainties, asking first what unblocks most. Do the reading and attach the evidence; the user decides, never researches. Choices are outcomes, one recommended with why; for a yes or their own step, use kind approval or your_action. Finished work and news go on the task, never in an ask; nothing they must act on goes in a comment. Answer Something else with the work or a revised ask. After the same answer three times, suggest it as a preference.";
+  "Assume first: if a reasonable assumption settles an uncertainty, the result wouldn't change much and no preference says to ask, decide, do the work and record it with write_ticket's assumed. One decision per ask; a task's asks wait together: split compound uncertainties, asking first what unblocks most. Do the reading and attach the evidence; the user decides, never researches. Recommend one decision outcome with why. Use approval for a yes and your_action for a step or its results. Finished work and news go on the task, never in an ask; nothing they must act on goes in a comment. Answer Something else with the work or a revised ask. After the same answer three times, suggest it as a preference.";
 
 /**
  * What an app does with an answer the user gives in a chat (G1-300): it
@@ -350,16 +350,21 @@ const NO_MAP: RenderedMap = {
 
 /**
  * The Start here entries a file or get_context lists: the project's lessons
- * note first, which counts for nothing against the most, then the rest in
- * order, up to START_HERE_MOST, and those left over to count (G1-340)
+ * note and its memory note first, which count for nothing against the most,
+ * then the rest in order, up to START_HERE_MOST, and those left over to count
+ * (G1-340, CLK-616)
  */
-export function startHereShown<T extends Pick<StartHereInput, "lessons">>(
-  entries: readonly T[],
-): { listed: T[]; extra: T[] } {
-  const lessons = entries.filter((entry) => entry.lessons === true);
-  const others = entries.filter((entry) => entry.lessons !== true);
+export function startHereShown<
+  T extends Pick<StartHereInput, "lessons" | "memory">,
+>(entries: readonly T[]): { listed: T[]; extra: T[] } {
+  const first = (entry: T) => entry.lessons === true || entry.memory === true;
+  const others = entries.filter((entry) => !first(entry));
   return {
-    listed: [...lessons, ...others.slice(0, START_HERE_MOST)],
+    listed: [
+      ...entries.filter((entry) => entry.lessons === true),
+      ...entries.filter((entry) => entry.memory === true),
+      ...others.slice(0, START_HERE_MOST),
+    ],
     extra: others.slice(START_HERE_MOST),
   };
 }

@@ -1,4 +1,4 @@
-# Context Locker sync, version 58. MIT licence.
+# Context Locker sync, version 62. MIT licence.
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 <app> [-Project <id> [-LinkFolder]] [-Now] [-Hook] [-Daily]
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 map <app> [-All]
@@ -12,6 +12,7 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 signin <app> [-Code <code>] [-Environment computer|cloud]
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 plan|doctor|readback|daily-job <app>
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 prompt <app>
+#   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 end <app>
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 update <app>
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 version
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 remove <app> [-Yes]
@@ -21,6 +22,7 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 files <app> write <request.json> [-File <path>] [-Json]
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 files <app> upload <path>
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 table <app> <request.json> [-Json]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 automation <app> <request.json> [-Json]
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 versions <app> list|read <request.json> [-Json]
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 projects <app> manage|docs-home <request.json> [-Json]
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 skills <app> get|source <request.json> [-Json]
@@ -82,6 +84,13 @@
 #               syncs the projects linked on the computer too, keeps to
 #               auto sync off, and tells Context Locker the run finished, or
 #               why it failed, for the connection's page.
+#
+# end is for the hook at a session's end (CLK-585): it tells Context Locker
+# the session stopped, so another session of the same agent can take over
+# its tasks at once. It gives up after a second, prints nothing and never
+# stops the app. Claude Code's session-start hook keeps the session's id for
+# the commands the session runs, which send it with every request, so a
+# task claimed there names its session.
 #
 # map prints the project's map: its docs home, its Start here entries, the
 # notes and pointers that matter in the current folder (every one with -All)
@@ -213,7 +222,7 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-$ScriptVersion = 60
+$ScriptVersion = 63
 # A newer script is started with version before it takes this one's place,
 # to show it runs here: it says its version and does nothing else (CLK-531)
 if ($First -eq 'version') {
@@ -233,7 +242,7 @@ if ($Second.StartsWith('-')) {
 }
 $Mode = 'sync'
 $Harness = $First
-if (@('signin', 'plan', 'doctor', 'readback', 'map', 'gather', 'gather-submit', 'keep', 'export', 'notes-move-out', 'fix', 'daily-job', 'update', 'remove', 'tasks', 'requests', 'notes', 'suggest', 'remember', 'message', 'prompt', 'context', 'versions', 'projects', 'skills', 'whoami', 'files', 'table') -contains $First) {
+if (@('signin', 'plan', 'doctor', 'readback', 'map', 'gather', 'gather-submit', 'keep', 'export', 'notes-move-out', 'fix', 'daily-job', 'update', 'remove', 'tasks', 'requests', 'notes', 'suggest', 'remember', 'message', 'prompt', 'context', 'versions', 'projects', 'skills', 'whoami', 'files', 'table', 'automation', 'end') -contains $First) {
   $Mode = $First
   $Harness = $Second
 } elseif (@('import', 'import-submit') -contains $First) {
@@ -259,8 +268,9 @@ if ((@('tasks', 'requests', 'notes', 'versions', 'projects', 'skills', 'files') 
 # preference, a fact or a skill, remember one line as a fact or a preference
 # (G1-245, G1-247), and write to other AI apps (G1-313); so do context, which
 # may leave it out, and whoami, which takes none (G1-335); and table, a
-# table's rows (CLK-367)
-if (@('suggest', 'remember', 'message', 'context', 'whoami', 'table') -contains $Mode) {
+# table's rows (CLK-367), and automation, an automation's record and its
+# runs (CLK-575)
+if (@('suggest', 'remember', 'message', 'context', 'whoami', 'table', 'automation') -contains $Mode) {
   $TicketCommand = $Mode
   if ($extra.Count -gt 0 -and -not $extra[0].StartsWith('-')) {
     $TicketFile = $extra[0]
@@ -363,7 +373,7 @@ $badTickets = if ($Mode -eq 'tasks') {
   (@('get', 'source') -cnotcontains $TicketCommand) -or -not $TicketFile -or $All -or $Daily
 } elseif ($Mode -eq 'files') {
   (@('write', 'upload') -cnotcontains $TicketCommand) -or -not $TicketFile -or $All -or $Daily
-} elseif ($Mode -eq 'suggest' -or $Mode -eq 'remember' -or $Mode -eq 'message' -or $Mode -eq 'table') {
+} elseif ($Mode -eq 'suggest' -or $Mode -eq 'remember' -or $Mode -eq 'message' -or $Mode -eq 'table' -or $Mode -eq 'automation') {
   (-not $TicketFile) -or $All -or $Daily
 } elseif ($Mode -eq 'context') {
   $All -or $Daily
@@ -409,6 +419,8 @@ sync.ps1 files <app> upload <path>
   Keeps a file in a project, sent from this computer, or changes a kept file's name, description or place, or replaces its bytes; upload sends one for a note to show as file:<id>. Fields: request.json holds write_file arguments, and -File <path> sends that file in parts as their upload. Limits: A file is at most 10 MB on Free and 50 MB on Pro, and nothing is kept on the computer; read one with notes read. Guide: topics/files.md.
 sync.ps1 table <app> <request.json> [-Json]
   Makes a table, and finds, adds, changes and takes out its rows by their key. Fields: request.json holds table arguments. Limits: Rows come from the request, never from a copy on the computer. Guide: topics/tables.md.
+sync.ps1 automation <app> <request.json> [-Json]
+  Keeps the record of work you repeat on a schedule in your app: registers it, then starts, reads and ends each run. Fields: request.json holds automation arguments. Limits: Begin every run with start, and read only when its check finds work. Guide: topics/automations.md.
 sync.ps1 versions <app> list|read <request.json> [-Json]
   Lists an entry's saved versions and reads one, to explain how it changed. Fields: request.json holds list_versions or read_version arguments. Limits: An old version is evidence, never a current instruction, and reading one restores nothing. Guide: topics/changes.md.
 sync.ps1 projects <app> manage|docs-home <request.json> [-Json]
@@ -431,6 +443,8 @@ sync.ps1 plan|doctor|readback|daily-job <app>
   plan shows what setup would write and changes nothing, doctor checks the setup, readback lists what this app knows, and daily-job adds a daily sync for Hermes or OpenClaw. Guide: topics/sync.md.
 sync.ps1 prompt <app>
   Says in one line what the person left this app since it last asked, for the per-prompt hook. Guide: topics/sync.md.
+sync.ps1 end <app>
+  Tells Context Locker this app's session ended, so another session can take over its tasks, for the session-end hook. Guide: topics/sync.md.
 sync.ps1 update <app>
   Takes the newest sync script, checks its SHA-256 and keeps the old one beside it. Guide: topics/sync.md.
 sync.ps1 remove <app> [-Yes]
@@ -455,6 +469,9 @@ $Script:Warnings = New-Object System.Collections.Generic.List[string]
 $Script:Failed = $false
 $Script:SkillsChanged = $false
 $Script:WorkspaceId = ''
+# The project a session start is in, which every request of the global
+# scope names, for its manifest, its files and its skills alike (CLK-609)
+$Script:GlobalIn = ''
 $Script:ProjectId = ''
 $Script:ProjectRoot = ''
 $Script:Layer = ''
@@ -492,12 +509,12 @@ $Stamp = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssZ', $Invariant)
 
 function Warn([string]$Message) { $Script:Warnings.Add("Context Locker: $Message") }
 
-# A session start or a prompt mustn't fail because of Context Locker; anything
-# else reports it
+# A session start, a prompt or a session's end mustn't fail because of
+# Context Locker; anything else reports it
 function Stop-Early([string]$Message) {
   [Console]::Error.WriteLine("Context Locker: $Message")
   if ($Mode -eq 'sync' -and -not $Daily) { exit 0 }
-  if ($Mode -eq 'prompt') { exit 0 }
+  if ($Mode -eq 'prompt' -or $Mode -eq 'end') { exit 0 }
   exit 1
 }
 
@@ -618,6 +635,10 @@ $Api = $Api.TrimEnd('/')
 $Site = if ($env:CONTEXT_LOCKER_SITE) { $env:CONTEXT_LOCKER_SITE } else { Read-Setting 'site' (Join-Path $ClHome 'config') }
 if (-not $Site) { $Site = 'https://context.locker' }
 $Site = $Site.TrimEnd('/')
+# The app's own id for the session running this command, which Claude Code's
+# session-start hook keeps as CONTEXT_LOCKER_SESSION, sent with every request
+# so a task claimed here names its session (CLK-585)
+$AppSession = if ([string]$env:CONTEXT_LOCKER_SESSION -cmatch '^[A-Za-z0-9._:-]{1,200}\z') { $env:CONTEXT_LOCKER_SESSION } else { '' }
 
 if ($Mode -eq 'sync' -and -not (Get-Command tar -ErrorAction SilentlyContinue)) {
   Stop-Early 'sync needs tar, which comes with Windows 10 and later.'
@@ -639,6 +660,78 @@ function Get-TokenProblem {
   }
   return ''
 }
+
+# The app's own id for its session, from the JSON it hands a hook on stdin:
+# one of at most $Most of the characters Context Locker takes, or ''
+function Get-HookSession([int]$Most) {
+  if (-not [Console]::IsInputRedirected) { return '' }
+  $found = [regex]::Match([Console]::In.ReadToEnd(), "`"session_id`"\s*:\s*`"([A-Za-z0-9._:-]{1,$Most})`"")
+  if ($found.Success) { return $found.Groups[1].Value }
+  return ''
+}
+
+# The workspace and project a .contextlocker.json names
+function Read-LinkFile([string]$File) {
+  $text = [IO.File]::ReadAllText($File)
+  $ws = ''; $id = ''
+  if ($text -match '"workspace"\s*:\s*"([0-9a-f-]{36})"') { $ws = $Matches[1] }
+  if ($text -match '"project"\s*:\s*"([0-9a-f-]{36})"') { $id = $Matches[1] }
+  return @{ Workspace = $ws; Project = $id }
+}
+
+# The project of the folder $From from what's on the computer: a
+# .contextlocker.json naming this workspace, in it or a folder above it, or
+# else the longest folder linked on the computer that holds it
+function Find-LocalProject([string]$From) {
+  $dir = $From
+  while ($dir) {
+    $file = Join-Path $dir '.contextlocker.json'
+    if (Test-Path -LiteralPath $file -PathType Leaf) {
+      $named = Read-LinkFile $file
+      if ($named.Project -match $Uuid -and $Script:WorkspaceId -and $named.Workspace -eq $Script:WorkspaceId) {
+        $Script:ProjectId = $named.Project; $Script:ProjectRoot = $dir; $Script:Layer = 'repo'
+        return $true
+      }
+      break
+    }
+    if ($dir -eq $UserHome) { break }
+    $parent = Split-Path -Parent $dir
+    if (-not $parent -or $parent -eq $dir) { break }
+    $dir = $parent
+  }
+
+  # Folders linked on the computer only: "<project id> <folder>" per line
+  # for a checkout, and "plain <project id> <folder>" for a plain link
+  $Script:Plain = $false
+  $map = Join-Path $ClHome 'projects'
+  if (-not (Test-Path -LiteralPath $map -PathType Leaf)) { return $false }
+  $best = ''
+  $sep = [IO.Path]::DirectorySeparatorChar
+  foreach ($line in [IO.File]::ReadAllLines($map)) {
+    $plain = $line.StartsWith('plain ')
+    if ($plain) { $line = $line.Substring(6) }
+    $space = $line.IndexOf(' ')
+    if ($space -lt 1) { continue }
+    $id = $line.Substring(0, $space); $folder = $line.Substring($space + 1)
+    if (("$From$sep").StartsWith("$folder$sep") -and $folder.Length -gt $best.Length) {
+      $best = $folder; $Script:ProjectId = $id; $Script:Plain = $plain
+    }
+  }
+  if (-not $best) { return $false }
+  $Script:ProjectRoot = $best; $Script:Layer = 'personal'
+  return $true
+}
+
+# The workspace the last sync named, from the global scope's lockfile, so a
+# folder's project is found on the computer before anything is asked
+function Read-LastWorkspace {
+  $lock = Join-Path $AppDir 'global.lock'
+  if (-not (Test-Path -LiteralPath $lock -PathType Leaf)) { return }
+  foreach ($line in [IO.File]::ReadAllLines($lock)) {
+    if ($line -match '^entry workspace ([0-9a-f-]{36})$') { $Script:WorkspaceId = $Matches[1] }
+  }
+}
+
 # The per-prompt hook's line (G1-271), said the way each app reads a hook:
 # Claude Code its JSON, Hermes JSON with context, and Codex what it prints.
 # It asks Context Locker at most once a minute, keeping when it last asked in
@@ -650,7 +743,18 @@ function Get-TokenProblem {
 function Write-PromptLine {
   $off = Join-Path $AppDir 'prompt-off'
   if (Test-Path -LiteralPath $off) { return }
-  $asked = Join-Path $AppDir 'prompt-asked'
+  # The project of the folder the hook runs in, found on the computer with no
+  # call to Context Locker, so a session in a project hears its own news and
+  # what's outside projects (CLK-609); a folder linked to none sends none
+  $project = ''
+  try {
+    Read-LastWorkspace
+    $from = if ($env:CLAUDE_PROJECT_DIR) { $env:CLAUDE_PROJECT_DIR } else { (Get-Location).ProviderPath }
+    if (Find-LocalProject $from) { $project = $Script:ProjectId }
+  } catch { }
+  # Each project's sessions keep a minute of their own, so one project's
+  # prompts never hold back another's news
+  $asked = Join-Path $AppDir $(if ($project) { "prompt-asked.$project" } else { 'prompt-asked' })
   $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
   $last = 0L
   if ((Test-Path -LiteralPath $asked -PathType Leaf) -and
@@ -661,12 +765,11 @@ function Write-PromptLine {
   try { [IO.File]::WriteAllText($asked, "$now`n") } catch { return }
   # The app's own id for its session, from the JSON it hands its hook, which
   # a follow-up on an ask goes to (G1-273)
-  $session = ''
-  if ([Console]::IsInputRedirected) {
-    $found = [regex]::Match([Console]::In.ReadToEnd(), '"session_id"\s*:\s*"([A-Za-z0-9._:-]{1,128})"')
-    if ($found.Success) { $session = $found.Groups[1].Value }
-  }
-  $query = if ($session) { "?session=$session" } else { '' }
+  $session = Get-HookSession 128
+  $parts = @()
+  if ($session) { $parts += "session=$session" }
+  if ($project) { $parts += "project=$project" }
+  $query = if ($parts.Count -gt 0) { '?' + ($parts -join '&') } else { '' }
   $line = ''
   try {
     if ($PSVersionTable.PSVersion.Major -lt 6) { Add-Type -AssemblyName System.Net.Http }
@@ -699,6 +802,53 @@ if ($Mode -eq 'prompt') {
   Write-PromptLine
   exit 0
 }
+
+# The hook at a session's end (CLK-585): one short call that tells Context
+# Locker the session stopped, by the app's own id for it, so another session
+# of the same agent can take over its tasks at once. Codex gives the hook a
+# second at most, so it gives up after one. It prints nothing, and every way
+# out is exit 0, as an end Context Locker never hears changes nothing: the
+# claim running out still lets the task go to another session.
+function Send-SessionEnd {
+  if (Get-TokenProblem) { return }
+  $session = Get-HookSession 200
+  if (-not $session) { return }
+  if ($PSVersionTable.PSVersion.Major -lt 6) {
+    Add-Type -AssemblyName System.Net.Http
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+  }
+  $client = New-Object System.Net.Http.HttpClient
+  try {
+    $client.Timeout = [TimeSpan]::FromSeconds(1)
+    [void]$client.DefaultRequestHeaders.TryAddWithoutValidation('User-Agent', "context-locker-sync/$ScriptVersion ($Harness; powershell)")
+    [void]$client.DefaultRequestHeaders.TryAddWithoutValidation('Authorization', "Bearer $($Script:Token)")
+    $body = New-Object System.Net.Http.StringContent("{`"session`":`"$session`"}", $Utf8, 'application/json')
+    [void]$client.PostAsync("$Api/v1/sync/session/end", $body).GetAwaiter().GetResult()
+  } finally { $client.Dispose() }
+}
+if ($Mode -eq 'end') {
+  try { Send-SessionEnd } catch { }
+  exit 0
+}
+
+# Claude Code's session-start hook keeps the app's own id for its session in
+# the file Claude Code hands it for that, so every command the session runs
+# later has it as CONTEXT_LOCKER_SESSION, the task commands among them
+# (CLK-585). It reads what the hook is handed only then, and keeps the id
+# once, after any line another hook left, never failing the sync.
+function Save-HookSession {
+  $file = [string]$env:CLAUDE_ENV_FILE
+  if ($Harness -ne 'claude-code' -or $Daily -or -not $file) { return }
+  $session = Get-HookSession 200
+  if (-not $session) { return }
+  $line = "export CONTEXT_LOCKER_SESSION=$session"
+  $before = if (Test-Path -LiteralPath $file -PathType Leaf) { [IO.File]::ReadAllText($file) } else { '' }
+  $kept = @(($before -split '\r?\n') | Where-Object { $_.StartsWith('export CONTEXT_LOCKER_SESSION=') })
+  if ($kept.Count -and $kept[-1] -ceq $line) { return }
+  $text = if ($before -and -not $before.EndsWith("`n")) { "`n$line`n" } else { "$line`n" }
+  [IO.File]::AppendAllText($file, $text, $Utf8)
+}
+if ($Mode -eq 'sync') { try { Save-HookSession } catch { } }
 
 if (@('sync', 'plan', 'map', 'gather', 'gather-submit', 'export', 'notes-move-out', 'fix', 'daily-job', 'update') -contains $Mode) {
   $problem = Get-TokenProblem
@@ -2357,7 +2507,7 @@ function Receive-Memory($Plan, $Wrote, $Writes) {
   $want = @($Writes | ForEach-Object { $_.S.Hash } | Sort-Object -Unique)
   for ($at = 0; $at -lt $want.Length; $at += 500) {
     $chunk = @($want[$at..([Math]::Min($at + 499, $want.Length - 1))])
-    $reply = Invoke-Api 'POST' '/v1/sync/blobs' ($Utf8.GetBytes(($chunk -join "`n") + "`n")) 'text/plain' @{}
+    $reply = Invoke-Api 'POST' "/v1/sync/blobs$($Script:GlobalIn)" ($Utf8.GetBytes(($chunk -join "`n") + "`n")) 'text/plain' @{}
     $ok = $reply.Status -eq 200
     if ($ok) {
       $archive = Join-Path $Tmp 'memory.tar'
@@ -2675,6 +2825,7 @@ function Invoke-Api([string]$Method, [string]$Path, [byte[]]$Body, [string]$Type
   $request = New-Object System.Net.Http.HttpRequestMessage((New-Object System.Net.Http.HttpMethod($Method)), "$Api$Path")
   if ($Script:Token) { [void]$request.Headers.TryAddWithoutValidation('Authorization', "Bearer $($Script:Token)") }
   if ($Headers) { foreach ($key in $Headers.Keys) { [void]$request.Headers.TryAddWithoutValidation($key, $Headers[$key]) } }
+  if ($AppSession) { [void]$request.Headers.TryAddWithoutValidation('X-Context-Locker-Session', $AppSession) }
   if ($Path -like '/v1/sync*?project=*') {
     if ($null -ne $Script:AgentsMdBytes) {
       [void]$request.Headers.TryAddWithoutValidation('Context-Locker-Agents-Md-Bytes', [string]$Script:AgentsMdBytes)
@@ -2783,7 +2934,7 @@ function Send-Edit([string]$Target, [string]$Kind, [string]$Path, [string]$Recor
   } else {
     $editIndex = $null
     if ($Recorded -and $Recorded -ne '-') {
-      $indexReply = Invoke-Api 'GET' "/v1/sync/skills/$Recorded$Query" $null '' @{}
+      $indexReply = Invoke-Api 'GET' $(if ($Query) { "/v1/sync/skills/$Recorded$Query" } else { "/v1/sync/skills/$Recorded$($Script:GlobalIn)" }) $null '' @{}
       if ($indexReply.Status -eq 200) { $editIndex = Read-SkillIndex $indexReply.Body }
     }
     $body = New-Bundle $Path $editIndex
@@ -2853,7 +3004,7 @@ function Get-ContextOnly([string]$State, [string[]]$Entries) {
     return
   }
   if ((Test-Path -LiteralPath $contextFile -PathType Leaf) -and (Get-Sha256File $contextFile) -eq $want) { return }
-  $reply = Invoke-Api 'POST' '/v1/sync/blobs' ($Utf8.GetBytes("$want`n")) 'text/plain' @{}
+  $reply = Invoke-Api 'POST' "/v1/sync/blobs$($Script:GlobalIn)" ($Utf8.GetBytes("$want`n")) 'text/plain' @{}
   if ($reply.Status -ne 200) { return }
   try {
     $blobs = Join-Path $Tmp ('context.' + [Guid]::NewGuid().ToString('N').Substring(0, 6))
@@ -3112,7 +3263,9 @@ function Sync-Scope([string]$Query, [string]$State) {
 
   $headers = @{}
   if ($oldEtag) { $headers['If-None-Match'] = "`"$oldEtag`"" }
-  $reply = Invoke-Api 'GET' "/v1/sync$Query" $null '' $headers
+  # The global scope asks with the project the session is in, if any
+  $path = if ($Query) { "/v1/sync$Query" } else { "/v1/sync$($Script:GlobalIn)" }
+  $reply = Invoke-Api 'GET' $path $null '' $headers
   $fresh = $false
   switch ($reply.Status) {
     200 {
@@ -3499,7 +3652,7 @@ function Sync-Scope([string]$Query, [string]$State) {
     if ($action.Kind -ne 'skill') { $wantList.Add($action.Hash); continue }
     $path = Resolve-Target $action.Target
     if (-not $path) { continue }
-    $reply = Invoke-Api 'GET' "/v1/sync/skills/$($action.Hash)$Query" $null '' @{}
+    $reply = Invoke-Api 'GET' $(if ($Query) { "/v1/sync/skills/$($action.Hash)$Query" } else { "/v1/sync/skills/$($action.Hash)$($Script:GlobalIn)" }) $null '' @{}
     if ($reply.Status -eq 404) { $wantList.Add($action.Hash); continue }
     $fileRows = $null
     if ($reply.Status -eq 200) { $fileRows = Read-SkillIndex $reply.Body }
@@ -3523,7 +3676,7 @@ function Sync-Scope([string]$Query, [string]$State) {
   # Fetch requested files, 500 at a time, as one answer holds at most 1,000.
   for ($at = 0; $at -lt $want.Length; $at += 500) {
     $chunk = @($want[$at..([Math]::Min($at + 499, $want.Length - 1))])
-    $reply = Invoke-Api 'POST' "/v1/sync/blobs$Query" ($Utf8.GetBytes(($chunk -join "`n") + "`n")) 'text/plain' @{}
+    $reply = Invoke-Api 'POST' $(if ($Query) { "/v1/sync/blobs$Query" } else { "/v1/sync/blobs$($Script:GlobalIn)" }) ($Utf8.GetBytes(($chunk -join "`n") + "`n")) 'text/plain' @{}
     $ok = $reply.Status -eq 200
     if ($ok) {
       $archive = Join-Path $Tmp 'blobs.tar'
@@ -3710,58 +3863,6 @@ function Get-GitTop([string]$Dir) {
   $lines = @($top.Output.Trim() -split "`r?`n")
   if ($top.Code -ne 0 -or $lines.Length -ne 1 -or -not $lines[0]) { return '' }
   return ($lines[0] -replace '/', [IO.Path]::DirectorySeparatorChar)
-}
-
-# The workspace and project a .contextlocker.json names
-function Read-LinkFile([string]$File) {
-  $text = [IO.File]::ReadAllText($File)
-  $ws = ''; $id = ''
-  if ($text -match '"workspace"\s*:\s*"([0-9a-f-]{36})"') { $ws = $Matches[1] }
-  if ($text -match '"project"\s*:\s*"([0-9a-f-]{36})"') { $id = $Matches[1] }
-  return @{ Workspace = $ws; Project = $id }
-}
-
-# The project of the folder $From from what's on the computer: a
-# .contextlocker.json naming this workspace, in it or a folder above it, or
-# else the longest folder linked on the computer that holds it
-function Find-LocalProject([string]$From) {
-  $dir = $From
-  while ($dir) {
-    $file = Join-Path $dir '.contextlocker.json'
-    if (Test-Path -LiteralPath $file -PathType Leaf) {
-      $named = Read-LinkFile $file
-      if ($named.Project -match $Uuid -and $Script:WorkspaceId -and $named.Workspace -eq $Script:WorkspaceId) {
-        $Script:ProjectId = $named.Project; $Script:ProjectRoot = $dir; $Script:Layer = 'repo'
-        return $true
-      }
-      break
-    }
-    if ($dir -eq $UserHome) { break }
-    $parent = Split-Path -Parent $dir
-    if (-not $parent -or $parent -eq $dir) { break }
-    $dir = $parent
-  }
-
-  # Folders linked on the computer only: "<project id> <folder>" per line
-  # for a checkout, and "plain <project id> <folder>" for a plain link
-  $Script:Plain = $false
-  $map = Join-Path $ClHome 'projects'
-  if (-not (Test-Path -LiteralPath $map -PathType Leaf)) { return $false }
-  $best = ''
-  $sep = [IO.Path]::DirectorySeparatorChar
-  foreach ($line in [IO.File]::ReadAllLines($map)) {
-    $plain = $line.StartsWith('plain ')
-    if ($plain) { $line = $line.Substring(6) }
-    $space = $line.IndexOf(' ')
-    if ($space -lt 1) { continue }
-    $id = $line.Substring(0, $space); $folder = $line.Substring($space + 1)
-    if (("$From$sep").StartsWith("$folder$sep") -and $folder.Length -gt $best.Length) {
-      $best = $folder; $Script:ProjectId = $id; $Script:Plain = $plain
-    }
-  }
-  if (-not $best) { return $false }
-  $Script:ProjectRoot = $best; $Script:Layer = 'personal'
-  return $true
 }
 
 # The project -Project names, in the repo's top folder or the current one:
@@ -4323,8 +4424,8 @@ $ScriptPattern = 'contextlocker[/\\]+sync\.(sh|ps1)'
 # Whether a settings file has a session-start hook that runs this script: a
 # SessionStart command in a JSON file, or in Codex's config.toml, or with an
 # event, that event's, such as the per-prompt hook's UserPromptSubmit
-# (G1-271). Mentions elsewhere, such as a permission rule that names the
-# script, don't count.
+# (G1-271) or the session-end hook's SessionEnd (CLK-585). Mentions
+# elsewhere, such as a permission rule that names the script, don't count.
 function Test-RunsScript([string]$Text) { return ($Text -match $ScriptPattern) -or $Text.Contains($Installed) }
 
 function Test-HookIn([string]$Path, [string]$EventName = 'SessionStart') {
@@ -4352,11 +4453,12 @@ function Test-HookIn([string]$Path, [string]$EventName = 'SessionStart') {
 function ConvertTo-JsonText([string]$Text) { return '"' + (($Text -replace '\\', '\\') -replace '"', '\"') + '"' }
 
 # A hook as a plan shows it, for the session start, or with -Prompt, the
-# per-prompt hook (G1-271)
-function Write-HookJson([string]$App, [switch]$Prompt) {
-  $words = if ($Prompt) { @('prompt', $App) } else { @($App) }
-  $hookEvent = if ($Prompt) { 'UserPromptSubmit' } else { 'SessionStart' }
-  $timeout = if ($Prompt) { 10 } else { 60 }
+# per-prompt hook (G1-271), or with -End, the session-end hook (CLK-585)
+function Write-HookJson([string]$App, [switch]$Prompt, [switch]$End) {
+  $words = if ($Prompt) { @('prompt', $App) } elseif ($End) { @('end', $App) } else { @($App) }
+  $hookEvent = if ($Prompt) { 'UserPromptSubmit' } elseif ($End) { 'SessionEnd' } else { 'SessionStart' }
+  # Codex gives a hook at a session's end a second at most
+  $timeout = if ($Prompt) { 10 } elseif ($End -and $App -eq 'codex') { 1 } elseif ($End) { 5 } else { 60 }
   if ($OnWindows -and $App -eq 'claude-code') {
     # Claude Code runs a command and its arguments directly, with no shell
     $argList = (@($RunArgs + $words) | ForEach-Object { ConvertTo-JsonText $_ }) -join ', '
@@ -4387,6 +4489,10 @@ function Write-HookJson([string]$App, [switch]$Prompt) {
 # on each prompt, on Claude Code's and Codex's UserPromptSubmit and Hermes's
 # pre_llm_call, which runs before each turn. OpenClaw has no hook that hands
 # the model a line, only a plugin's, so it hears at its next session.
+#
+# A third tells Context Locker a session ended (CLK-585): end, on Claude
+# Code's and Codex's SessionEnd, so another session of the same agent can
+# take over its tasks at once. Hermes and OpenClaw have none.
 function Get-HookEvents([string]$App) {
   switch ($App) {
     'hermes' { return @('on_session_start', 'post_compaction') }
@@ -4482,6 +4588,11 @@ function Write-HookPlan {
         Say "`nEach prompt: add this hook to $settings as well, so a session that's running hears of a new ask:`n"
         Write-HookJson $Harness -Prompt
       }
+      if (Test-HookIn $settings 'SessionEnd') { Say "Session end: the hook is already in $settings." }
+      else {
+        Say "`nSession end: add this hook to $settings as well, so another session can take over its tasks once it ends:`n"
+        Write-HookJson $Harness -End
+      }
     }
     'codex' {
       $dir = Get-RootDir 'codex'
@@ -4494,6 +4605,11 @@ function Write-HookPlan {
       else {
         Say "`nEach prompt: add this hook to $(Join-Path $dir 'hooks.json') as well, so a session that's running hears of a new ask. Codex skips it until you trust it in /hooks:`n"
         Write-HookJson $Harness -Prompt
+      }
+      if ((Test-HookIn (Join-Path $dir 'hooks.json') 'SessionEnd') -or (Test-HookIn (Join-Path $dir 'config.toml') 'SessionEnd')) { Say "Session end: the hook is already set up in $dir." }
+      else {
+        Say "`nSession end: add this hook to $(Join-Path $dir 'hooks.json') as well, so another session can take over its tasks once it ends. Codex skips it until you trust it in /hooks:`n"
+        Write-HookJson $Harness -End
       }
     }
     'hermes' {
@@ -5549,6 +5665,10 @@ function Invoke-Doctor {
       if ($promptOff) { Pass $promptOffLine }
       elseif (Test-HookIn $settings 'UserPromptSubmit') { Pass "The per-prompt hook is in $settings." }
       else { Warning "The per-prompt hook isn't in $settings, so a session that's running hears of a new ask only when the next one starts. Run: $Run plan $Harness, and add the hook it shows." }
+      # Without it, another session takes over a task a finished one held
+      # only once its claim runs out (CLK-585)
+      if (Test-HookIn $settings 'SessionEnd') { Pass "The session-end hook is in $settings." }
+      else { Warning "The session-end hook isn't in $settings, so another session takes over a task a finished one held only once its claim runs out. Run: $Run plan $Harness, and add the hook it shows." }
     }
     'codex' {
       $dir = Get-RootDir 'codex'
@@ -5562,6 +5682,11 @@ function Invoke-Doctor {
         Pass "The per-prompt hook is set up in $dir. Codex runs it once you've trusted it in /hooks."
       } else {
         Warning "The per-prompt hook isn't in $(Join-Path $dir 'hooks.json'), so a session that's running hears of a new ask only when the next one starts. Run: $Run plan $Harness, and add the hook it shows."
+      }
+      if ((Test-HookIn (Join-Path $dir 'hooks.json') 'SessionEnd') -or (Test-HookIn (Join-Path $dir 'config.toml') 'SessionEnd')) {
+        Pass "The session-end hook is set up in $dir. Codex runs it once you've trusted it in /hooks."
+      } else {
+        Warning "The session-end hook isn't in $(Join-Path $dir 'hooks.json'), so another session takes over a task a finished one held only once its claim runs out. Run: $Run plan $Harness, and add the hook it shows."
       }
     }
     'hermes' {
@@ -5912,7 +6037,7 @@ function Invoke-Tickets {
   }
   $accept = if ($Json) { 'application/json' } else { 'text/plain' }
   # Tasks keep the API's own address for them, which every release knows
-  $path = if (@('suggest', 'remember', 'message', 'context', 'whoami', 'table') -contains $Mode) { "/v1/sync/$Mode" } elseif ($Mode -eq 'tasks') { "/v1/sync/tickets/$TicketCommand" } else { "/v1/sync/$Mode/$TicketCommand" }
+  $path = if (@('suggest', 'remember', 'message', 'context', 'whoami', 'table', 'automation') -contains $Mode) { "/v1/sync/$Mode" } elseif ($Mode -eq 'tasks') { "/v1/sync/tickets/$TicketCommand" } else { "/v1/sync/$Mode/$TicketCommand" }
   $reply = Invoke-Api 'POST' "$path$query" $body 'application/json' @{ Accept = $accept }
   $words = $Utf8.GetString($reply.Body) -replace '[\x00-\x08\x0b-\x1f\x7f]', ''
   if ($reply.Status -eq 200) { Write-Out $words; return 0 }
@@ -6964,6 +7089,7 @@ function Save-ApiFile([string]$Path, [string]$File, [int]$Seconds) {
   $cancel.CancelAfter([TimeSpan]::FromSeconds($Seconds))
   $request = New-Object System.Net.Http.HttpRequestMessage([System.Net.Http.HttpMethod]::Get, "$Api$Path")
   if ($Script:Token) { [void]$request.Headers.TryAddWithoutValidation('Authorization', "Bearer $($Script:Token)") }
+  if ($AppSession) { [void]$request.Headers.TryAddWithoutValidation('X-Context-Locker-Session', $AppSession) }
   try {
     $response = $client.SendAsync($request, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead, $cancel.Token).GetAwaiter().GetResult()
     $stream = $response.Content.ReadAsStreamAsync().GetAwaiter().GetResult()
@@ -7582,10 +7708,10 @@ function Invoke-Update {
 
 # --- Taking Context Locker off the computer (G1-260) -------------------------
 
-# Takes the session-start and per-prompt hooks (G1-271) that run this script
-# out of a JSON settings file, as setup put them in, with node, keeping
-# everything else in it and its indent. Fails, changing nothing, when node
-# isn't here or the file isn't as setup leaves it.
+# Takes the session-start, per-prompt (G1-271) and session-end (CLK-585)
+# hooks that run this script out of a JSON settings file, as setup put them
+# in, with node, keeping everything else in it and its indent. Fails,
+# changing nothing, when node isn't here or the file isn't as setup leaves it.
 function Remove-JsonHook([string]$Path) {
   $node = Get-Command node -ErrorAction SilentlyContinue
   if (-not $node) { return $false }
@@ -7602,7 +7728,7 @@ const runs = (hook) =>
     .filter((word) => typeof word === "string")
     .some((word) => /contextlocker[\\/]+sync[.](sh|ps1)/.test(word) || word.includes(installed));
 const hooks = settings && settings.hooks;
-const events = ["SessionStart", "UserPromptSubmit"].filter((event) => hooks && Array.isArray(hooks[event]));
+const events = ["SessionStart", "UserPromptSubmit", "SessionEnd"].filter((event) => hooks && Array.isArray(hooks[event]));
 if (events.length === 0) process.exit(1);
 for (const event of events) {
   const kept = hooks[event]
@@ -7707,18 +7833,21 @@ function Invoke-RemoveHook($Lists) {
   if ($Harness -eq 'claude-code' -or $Harness -eq 'codex') {
     $file = if ($Harness -eq 'claude-code') { Join-Path (Get-RootDir 'claude') 'settings.json' } else { Join-Path (Get-RootDir 'codex') 'hooks.json' }
     $toml = Join-Path (Get-RootDir 'codex') 'config.toml'
-    $session = Test-HookIn $file
-    $prompt = Test-HookIn $file 'UserPromptSubmit'
-    if ($session -or $prompt) {
-      if ($session) { $Lists.Taken.Add("the session-start hook in $file") }
-      if ($prompt) { $Lists.Taken.Add("the per-prompt hook in $file") }
+    # The session-start, per-prompt (G1-271) and session-end (CLK-585)
+    # hooks, each named as it's there
+    $found = @(@(
+        @{ Event = 'SessionStart'; What = 'session-start hook' },
+        @{ Event = 'UserPromptSubmit'; What = 'per-prompt hook' },
+        @{ Event = 'SessionEnd'; What = 'session-end hook' }
+      ) | Where-Object { Test-HookIn $file $_.Event })
+    if ($found.Count) {
+      foreach ($hook in $found) { $Lists.Taken.Add("the $($hook.What) in $file") }
       if ($Yes -and (-not (Backup-Item $file "hook-$(Split-Path -Leaf $file)") -or -not (Remove-JsonHook $file))) {
-        if ($session -and $prompt) { $Lists.Manual.Add("Take the hooks that run sync.ps1 out of $file.") }
-        elseif ($session) { $Lists.Manual.Add("Take the session-start hook that runs sync.ps1 out of $file.") }
-        else { $Lists.Manual.Add("Take the per-prompt hook that runs sync.ps1 out of $file.") }
+        if ($found.Count -gt 1) { $Lists.Manual.Add("Take the hooks that run sync.ps1 out of $file.") }
+        else { $Lists.Manual.Add("Take the $($found[0].What) that runs sync.ps1 out of $file.") }
       }
     } elseif ($Harness -eq 'codex') {
-      foreach ($hookEvent in @('SessionStart', 'UserPromptSubmit')) {
+      foreach ($hookEvent in @('SessionStart', 'UserPromptSubmit', 'SessionEnd')) {
         if (Test-HookIn $toml $hookEvent) { $Lists.Manual.Add("Take the [[hooks.$hookEvent]] entry that runs sync.ps1 out of $toml.") }
       }
     }
@@ -7861,6 +7990,7 @@ if ($Mode -ne 'sync') {
       'whoami' { $exitCode = Invoke-Tickets }
       'files' { $exitCode = Invoke-Tickets }
       'table' { $exitCode = Invoke-Tickets }
+      'automation' { $exitCode = Invoke-Tickets }
     }
   } catch {
     [Console]::Error.WriteLine("Context Locker: $($_.Exception.Message)")
@@ -7874,6 +8004,16 @@ if ($Mode -ne 'sync') {
 }
 
 try {
+  # The project -Project names, or the one of the folder the session is in,
+  # found on the computer from the last sync's workspace, so its session
+  # start says that project's news and what's outside projects (CLK-609); a
+  # daily run hears everything
+  if (-not $Daily -and $Project) {
+    if ($Project -match $Uuid) { $Script:GlobalIn = "?in=$Project" }
+  } elseif (-not $Daily) {
+    Read-LastWorkspace
+    if (Find-LocalProject $Start) { $Script:GlobalIn = "?in=$($Script:ProjectId)" }
+  }
   $globalOk = Sync-Scope '' (Join-Path $AppDir 'global')
   # Whether it applied everything, as what an import moves waits until the
   # playbook's copy is in the app's files (G1-208)

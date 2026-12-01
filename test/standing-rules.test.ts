@@ -7,6 +7,8 @@ import { describe, it } from "node:test";
 import {
   AI_TEXT_BUDGETS,
   BUDGETS,
+  CONNECTION_SLOTS,
+  MEMORY_HOME_LINE,
   RULE_FILLS,
   RULE_SLOTS,
   STANDING_RULES,
@@ -25,25 +27,50 @@ describe("the standing rules (G1-309)", () => {
     const slots = [...STANDING_RULES.matchAll(/\{(\w+)\}/g)].map(
       ([, name]) => name,
     );
-    assert.deepEqual([...new Set(slots)].sort(), [...RULE_SLOTS].sort());
+    assert.deepEqual(
+      [...new Set(slots)].sort(),
+      [...RULE_SLOTS, ...CONNECTION_SLOTS].sort(),
+    );
     for (const environment of ENVIRONMENTS) {
       assert.deepEqual(
         Object.keys(RULE_FILLS[environment]).sort(),
         [...RULE_SLOTS].sort(),
       );
-      assert.doesNotMatch(standingRules(environment), /[{}]/, environment);
+      for (const memoryHome of [true, false])
+        assert.doesNotMatch(
+          standingRules(environment, { memoryHome }),
+          /[{}]/,
+          environment,
+        );
+    }
+  });
+
+  it("add the memory switch's line to the Default on where a fact goes, only while it's on (CLK-615)", () => {
+    for (const environment of ENVIRONMENTS) {
+      const off = standingRules(environment);
+      const on = standingRules(environment, { memoryHome: true });
+      assert.ok(!off.includes(MEMORY_HOME_LINE), environment);
+      assert.equal(on.split(MEMORY_HOME_LINE).length, 2, environment);
+      // The same rules otherwise, the line ending that Default
+      assert.equal(on.replace(` ${MEMORY_HOME_LINE}`, ""), off, environment);
+      // Right after the Default on where a fact goes, which it joins
+      assert.ok(
+        on.includes(`works in its own docs. ${MEMORY_HOME_LINE}\n`),
+        environment,
+      );
     }
   });
 
   it("keep within their own budget, filled for each environment", () => {
-    for (const environment of ENVIRONMENTS) {
-      const rules = standingRules(environment);
-      assert.ok(
-        rules.length <= AI_TEXT_BUDGETS.rules,
-        `${environment}: ${rules.length}`,
-      );
-      assert.deepEqual(injectionMatches(rules), [], environment);
-    }
+    for (const environment of ENVIRONMENTS)
+      for (const memoryHome of [true, false]) {
+        const rules = standingRules(environment, { memoryHome });
+        assert.ok(
+          rules.length <= AI_TEXT_BUDGETS.rules,
+          `${environment}: ${rules.length}`,
+        );
+        assert.deepEqual(injectionMatches(rules), [], environment);
+      }
   });
 
   it("mark the two kinds of rule, and say which is which first", () => {

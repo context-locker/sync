@@ -301,7 +301,8 @@ describe("the sync scripts' tools", () => {
             url.pathname === "/v1/sync/remember" ||
             url.pathname === "/v1/sync/message" ||
             url.pathname === "/v1/sync/context" ||
-            url.pathname === "/v1/sync/whoami")
+            url.pathname === "/v1/sync/whoami" ||
+            url.pathname === "/v1/sync/automation")
         ) {
           fake.ticketCalls.push({
             command: url.pathname.split("/").at(-1)!,
@@ -487,8 +488,8 @@ describe("the sync scripts' tools", () => {
   const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
   /**
-   * The hooks Codex runs at session start and on each prompt (G1-271), as
-   * setup adds them
+   * The hooks Codex runs at session start, on each prompt (G1-271) and at a
+   * session's end (CLK-585), as setup adds them
    */
   function addHook(home: string, shell: string) {
     writeFileSync(
@@ -510,6 +511,17 @@ describe("the sync scripts' tools", () => {
                     type: "command",
                     command: `${runLine(shell)} prompt codex`,
                     timeout: 10,
+                  },
+                ],
+              },
+            ],
+            SessionEnd: [
+              {
+                hooks: [
+                  {
+                    type: "command",
+                    command: `${runLine(shell)} end codex`,
+                    timeout: 1,
                   },
                 ],
               },
@@ -819,6 +831,8 @@ describe("the sync scripts' tools", () => {
           sent("skills", ["source", file], "skills/source"),
           sent("requests", ["decide", file], "requests/decide"),
           sent("whoami", [], "whoami"),
+          // An automation's record and its runs, from script 61 (CLK-575)
+          sent("automation", [file], "automation"),
         ]) {
           const result = await run(shell, machine, { mode, cwd, args });
           assert.equal(result.status, 0, `${mode} ${args}: ${result.stderr}`);
@@ -854,6 +868,7 @@ describe("the sync scripts' tools", () => {
           ["requests", ["decide"]],
           ["context", [file, "--all"]],
           ["whoami", [file]],
+          ["automation", []],
         ] as const) {
           const invalid = await run(shell, machine, {
             mode,
@@ -936,8 +951,10 @@ describe("the sync scripts' tools", () => {
           described++;
         }
         assert.equal(commands, 0, "the last command has no description");
-        // files and table came with script 55 (CLK-368, CLK-367)
-        assert.equal(described, 26);
+        // files and table came with script 55 (CLK-368, CLK-367),
+        // automation with script 61 (CLK-575), and end with script 62
+        // (CLK-585)
+        assert.equal(described, 28);
       });
 
       it("prints Tidy-up with fix, for the project, and marks an item done or skipped", async () => {
@@ -1785,10 +1802,12 @@ describe("the sync scripts' tools", () => {
           /^WARN {2}A newer version of the sync script is out\./m,
         );
         assert.match(late.stdout, /^FAIL {2}The session-start hook isn't in /m);
-        // Without the per-prompt hook too, which only warns (G1-271)
+        // Without the per-prompt and session-end hooks too, which only warn
+        // (G1-271, CLK-585)
         assert.match(late.stdout, /^WARN {2}The per-prompt hook isn't in /m);
+        assert.match(late.stdout, /^WARN {2}The session-end hook isn't in /m);
         assert.ok(
-          late.stdout.endsWith("\n1 problem to fix, and 5 warnings.\n"),
+          late.stdout.endsWith("\n1 problem to fix, and 6 warnings.\n"),
           late.stdout,
         );
       });

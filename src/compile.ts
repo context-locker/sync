@@ -215,10 +215,12 @@ function globalPlan(
   budget: number,
   docsLocations?: DocsLocation[],
   memory: PreferenceInput[] = [],
+  /** Whether the app's memory switch is on (CLK-615) */
+  memoryHome = false,
 ): BlockPlan {
   return {
     title: TEXT.globalTitle,
-    intro: `${TEXT.globalIntro}\n\n${TEXT.rulesHeading}\n\n${standingRules("sync")}`,
+    intro: `${TEXT.globalIntro}\n\n${TEXT.rulesHeading}\n\n${standingRules("sync", { memoryHome })}`,
     headed: true,
     preferences,
     memory,
@@ -237,6 +239,8 @@ function compileGlobal(
   memory: PreferenceInput[] = [],
   /** The room the sync script measured in the app's global file (G1-309) */
   globalBytes?: number,
+  /** Whether the app's memory switch is on (CLK-615) */
+  memoryHome = false,
 ): Compiled {
   const targets = TARGETS[harness];
   const { skills: skillList, notes: skillNotes } = globalSkills(
@@ -251,7 +255,7 @@ function compileGlobal(
       )
     : DEVICE_APPS[harness].budget;
   const rendered = renderBlock(
-    globalPlan(preferences, budget, docsLocations, memory),
+    globalPlan(preferences, budget, docsLocations, memory, memoryHome),
   );
   return {
     outputs: [
@@ -419,6 +423,7 @@ export function compile(input: CompileInput): Compiled {
         input.docsLocations,
         [...(input.memory ?? [])],
         input.globalBytes,
+        input.memoryHome === true,
       );
 }
 
@@ -490,8 +495,10 @@ export function allProjectsSize(
     )
     .map((harness) => DEVICE_APPS[harness].budget);
   if (rooms.length === 0) return null;
+  // Measured with the memory switch's line in, as most apps have it on and
+  // it takes room (CLK-615)
   const rendered = renderBlock(
-    globalPlan(preferences, Number.POSITIVE_INFINITY, docsLocations),
+    globalPlan(preferences, Number.POSITIVE_INFINITY, docsLocations, [], true),
   );
   return { used: sizeOf(rendered.text), room: Math.min(...rooms) };
 }

@@ -9,16 +9,22 @@
 
 /** Length budgets, in characters, for each kind of text an AI app reads */
 export const AI_TEXT_BUDGETS = Object.freeze({
-  /** The standing rules, before their slots are filled */
-  rules: 2_500,
+  /**
+   * The standing rules, each environment's filled version, with the memory
+   * switch's built-in line in for an app whose switch is on (CLK-615)
+   */
+  rules: 2_700,
   /** The MCP server's instructions */
   serverInstructions: 3_000,
   /** One tool's description, without its fields */
   toolDescription: 800,
   /** One field's description */
   fieldDescription: 300,
-  /** get_context's text before the playbook's own content */
-  contextHead: 3_000,
+  /**
+   * get_context's text before the playbook's own content, the memory
+   * switch's line in its rules included (CLK-615)
+   */
+  contextHead: 3_200,
   /** One topic of the guide */
   guideTopic: 4_000,
   /** One line of the session start, such as what waits for the app */
@@ -197,7 +203,9 @@ export const RETIRED_WORDS = Object.freeze([
     reader: "people",
   },
   { word: "AI inbox", say: "an agent's inbox" },
-  { word: "Inboxes", say: "Inbox, the page's name" },
+  { word: "Inboxes", say: "Home, or Agent inboxes" },
+  // Home took the person's inbox's place (CLK-558)
+  { word: "My inbox", say: "Home, or Needs you on Home" },
   { word: "Agents' inboxes", say: "Agent inboxes" },
   { word: "connection", say: "an agent" },
   { word: "workspace", say: "a team, or nothing" },
@@ -205,6 +213,10 @@ export const RETIRED_WORDS = Object.freeze([
   { word: "persona", say: "nothing, as it was never built" },
   // A doc's one line is its description, as a skill's is (CLK-524)
   { word: "summary", say: "a description, for a doc's one line" },
+  // Add's one + took the bolt's place (CLK-577), and what it sends is a
+  // request to the person's agents (CLK-589)
+  { word: "Capture", say: "New request, or a request" },
+  { word: "quick note", say: "a request" },
 ] as const);
 
 /**
@@ -229,9 +241,11 @@ const TEAM_OWNER = [
  * Everywhere and All projects count as the place, with their capitals;
  * everywhere and all projects as plain words stay (CLK-474). Inboxes counts
  * as the inbox page's old name, with its capital; inboxes as a plain word
- * stays (CLK-362). AI app counts for agents, and a bare app for people
+ * stays (CLK-362), and My inbox, with its capital, as the name of what
+ * Home took the place of (CLK-558). AI app counts for agents, and a bare app for people
  * (CLK-411). Summary counts as a doc's one line, never as a summary of
- * something or a diff's (CLK-524).
+ * something or a diff's (CLK-524), nor as the summary email, daily or weekly
+ * (CLK-537).
  */
 export function retiredWords(
   prose: string,
@@ -260,14 +274,21 @@ export function retiredWords(
   else count("app", BARE_APP);
   count("AI inbox", /\bAI\s+inbox(?:es|'s)?\b/gi);
   count("Inboxes", /\bInboxes\b/g);
+  count("My inbox", /\bMy inbox\b/g);
   count("Agents' inboxes", /\bagents['’]\s+inbox(?:es)?\b/gi);
   count("connection", /\bconnections?(?:'s|s')?\b/gi);
   count("workspace", /\bworkspaces?(?:'s|s')?\b/gi);
   count("suggestion", /\bsuggestions?\b/gi);
   count("persona", /\bpersonas?\b/gi);
+  // What the + sends is a request to the person's agents (CLK-589)
+  count("quick note", /\bquick\s+notes?\b/gi);
   // A doc's one line, never a summary of something, such as of changes, a
-  // diff's or HTML's summary element (CLK-524)
-  count("summary", /(?<!\bdiff\s|<\/?)\bsummar(?:y|ies)\b(?!\s+of\b)/gi);
+  // diff's or HTML's summary element (CLK-524), nor the summary email, daily
+  // or weekly (CLK-537)
+  count(
+    "summary",
+    /(?<!\bdiff\s|<\/?|\b(?:daily|weekly)\s)\bsummar(?:y|ies)\b(?!\s+(?:of|emails?)\b)/gi,
+  );
   return counts;
 }
 

@@ -248,7 +248,7 @@ export const projectNotes: Array<NoteInput & { name: string }> = [
     version: 2,
     name: "writing-voice",
     title: "Writing voice",
-    kind: "profile",
+    kind: "guide",
     useAs: "source-of-truth",
     summary:
       "How Nova writes: plain words, short sentences, dates with the year.",

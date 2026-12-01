@@ -122,6 +122,12 @@ describe("the checks of Writing for AI apps (G1-310)", () => {
       ),
       [],
     );
+    // My inbox, which Home took the place of, is retired too, and Agent
+    // inboxes and an inbox as a plain word stay (CLK-558)
+    assert.deepEqual(
+      found("My inbox holds what waits in your inbox and Agent inboxes."),
+      ["My inbox:1"],
+    );
     // All projects, the place's third name, is retired too (CLK-474)
     assert.deepEqual(found("All projects holds your preferences."), [
       "All projects:1",
@@ -152,6 +158,12 @@ describe("the checks of Writing for AI apps (G1-310)", () => {
       ),
       [],
     );
+    // What the + sends is a request, never a quick note (CLK-589)
+    assert.deepEqual(
+      found("File the quick note, as Quick notes and two quick  notes say."),
+      ["quick note:3"],
+    );
+    assert.deepEqual(found("File the request the person sent."), []);
   });
 
   it("finds a bare app in what people read, and AI app only in what agents read (CLK-411)", () => {

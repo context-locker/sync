@@ -81,6 +81,11 @@ export interface StartHereInput extends ItemRef {
    * counts for nothing against Start here's most (G1-340)
    */
   lessons?: boolean;
+  /**
+   * A project's memory note, which every agent reads first too and which
+   * counts for nothing against Start here's most (CLK-616)
+   */
+  memory?: boolean;
 }
 
 /**
@@ -91,7 +96,7 @@ export interface StartHereInput extends ItemRef {
 export interface NoteInput extends ItemRef {
   title: string;
   /**
-   * plan, spec, decision, research, guide, record or profile, or null while
+   * plan, spec, decision, research, guide or record, or null while
    * it's unfinished, as its description is (CLK-525)
    */
   kind: string | null;
@@ -179,6 +184,12 @@ export interface CompileInput {
    * back as the memory's (G1-299). OpenClaw's come with its block's move.
    */
   memory?: PreferenceInput[];
+  /**
+   * For the global sync: whether the app's memory switch is on, which adds
+   * the built-in line on keeping what it learns in Context Locker to the
+   * block's rules (CLK-615)
+   */
+  memoryHome?: boolean;
   /**
    * For a project sync: its Start here entries, notes and pointers, in the
    * order they're listed. A block lists 10 at most.

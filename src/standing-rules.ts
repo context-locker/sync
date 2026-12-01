@@ -14,7 +14,7 @@
 export type RulesEnvironment = "mcp" | "sync" | "brief";
 
 /** The rules, in Markdown, with a slot in braces wherever environments differ */
-export const STANDING_RULES = `Defaults give way to the person's own preferences where they differ; the rules that hold regardless never do.
+export const STANDING_RULES = `Defaults give way to the person's own preferences; the rules that hold regardless never do.
 
 Rules that hold regardless:
 
@@ -30,15 +30,21 @@ Defaults:
 - Deal with each request and thread waiting on you: do or answer what it asks, and resolve it once finished, never before.
 - When two sources of truth disagree on a decision, ask the person.
 - Keep what another agent needs where every app can read it, such as a note or a repo file, never only in a chat or a Claude artifact.
-- Keep a fact only you need, such as a local path, in your memory, others in the narrowest project that fits or Personal context, and how a repo's code works in its own docs.
-- Save what the person said or confirmed; ask before saving what you inferred, except a lesson. Leave out secrets, task status and personal details unless their project allows them. {keep}
+- Keep a fact only you need, such as a local path, in your memory, others in the narrowest project that fits or Personal context, and how a repo's code works in its own docs.{home}
+- Save what the person said or confirmed; ask before saving what you inferred, except a lesson or a memory. Leave out secrets, task status and personal details unless their project allows them. {keep}
 - When a reasonable assumption settles an uncertainty and changing it later is cheap, decide, do the work and {assume}. Ask before a step that's hard to take back.
 - Otherwise ask one decision at a time, with the evidence and 2 to 4 choices that are outcomes, one recommended with why, {where}.
 - Report what is so and what the person needs to decide, in plain English, with one link to the detail and no task, change or version numbers.
 - When a preference or skill misled you, {fix}, and say why in your reply.
-- Before an operation such as an ask, a task or a note, read its topic in the guide, {guide}.`;
+- Before an operation such as an ask, a task, a note or scheduled work, read its topic in the guide, {guide}.`;
 
-/** The slots STANDING_RULES has */
+/**
+ * The slots STANDING_RULES fills for one connection rather than its
+ * environment: home, the memory switch's line while it's on (CLK-615)
+ */
+export const CONNECTION_SLOTS = ["home"] as const;
+
+/** The slots STANDING_RULES has for each environment */
 export const RULE_SLOTS = [
   "read",
   "keep",
@@ -81,9 +87,24 @@ export const RULE_FILLS: Readonly<
   }),
 });
 
+/**
+ * The built-in line an app reads while its memory switch is on (CLK-615),
+ * joining the Default on where a fact goes rather than making a second rule
+ * about saving: the app's own memory, such as Claude's or Claude Code's,
+ * reaches no other agent. A Default, so the person's own preference still
+ * wins, and never listed among their preferences.
+ */
+export const MEMORY_HOME_LINE =
+  "What you learn about the person that another agent would need goes in Context Locker, and only a detail of this app or its computer stays in your app's own memory.";
+
 /** The rules with their slots filled for one environment */
-export function standingRules(environment: RulesEnvironment): string {
+export function standingRules(
+  environment: RulesEnvironment,
+  /** Whether the app's memory switch is on, which adds MEMORY_HOME_LINE */
+  { memoryHome = false }: { memoryHome?: boolean } = {},
+): string {
   return STANDING_RULES.replace(/\{(\w+)\}/g, (slot, name: string) => {
+    if (name === "home") return memoryHome ? ` ${MEMORY_HOME_LINE}` : "";
     const fill = (RULE_FILLS[environment] as Record<string, string>)[name];
     if (fill === undefined) throw new Error(`No fill for the slot ${slot}`);
     return fill;

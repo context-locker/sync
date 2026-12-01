@@ -658,6 +658,23 @@ describe("a project's map in its block", () => {
       ["Lessons", ...short.slice(0, 10).map(({ title }) => title)],
     );
     assert.equal(shown.extra.length, 2);
+    // A project's memory note comes next, counting for nothing either (CLK-616)
+    const memory = {
+      id: "c0de0000-6a7e-4e00-8000-0000000004e6",
+      version: 1,
+      name: "memory",
+      title: "Memory",
+      kind: "record",
+      summary: "What agents learned about the person and the work.",
+      address: null,
+      memory: true,
+    };
+    const both = startHereShown([memory, ...short, lessons]);
+    assert.deepEqual(
+      both.listed.map(({ title }) => title),
+      ["Lessons", "Memory", ...short.slice(0, 10).map(({ title }) => title)],
+    );
+    assert.equal(both.extra.length, 2);
     const text = projectText(
       compile({ ...mapped("codex", "repo"), startHere: [...short, lessons] }),
     );

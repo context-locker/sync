@@ -28,6 +28,8 @@ export const TOOL_COMMANDS: Readonly<Record<string, ToolCommand>> =
     read_task: { command: "tasks read" },
     write_task: { command: "tasks write" },
     record_work_places: { command: "tasks places" },
+    // An automation's record and its runs, from script 61 (CLK-575)
+    automation: { command: "automation" },
     remember: { command: "remember" },
     suggest: { command: "suggest" },
     submit_import: { command: "import-submit" },

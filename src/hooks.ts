@@ -15,6 +15,10 @@
 // script's prompt mode, on Claude Code's and Codex's UserPromptSubmit and
 // Hermes's pre_llm_call, which runs before each turn. OpenClaw has no hook
 // that hands the model a line, only a plugin's, so it has none.
+//
+// A third tells Context Locker a session ended (CLK-585): the script's end
+// mode, on Claude Code's and Codex's SessionEnd, so another session of the
+// same agent can take over its tasks at once. Hermes and OpenClaw have none.
 import { posix, win32 } from "node:path";
 
 import type { CompiledHarness } from "./types.js";
@@ -53,6 +57,21 @@ export const PROMPT_HOOK_EVENTS: Readonly<
   ),
 );
 export const PROMPT_HOOK_TIMEOUT = 10;
+
+/**
+ * Each app's hook at a session's end (CLK-585), where it has one, from its
+ * entry in DEVICE_APPS: the event, and how long the app waits for it, in
+ * seconds
+ */
+export const END_HOOKS: Readonly<
+  Partial<Record<CompiledHarness, { event: string; timeout: number }>>
+> = Object.freeze(
+  Object.fromEntries(
+    Object.entries(DEVICE_APPS).flatMap(([id, app]) =>
+      app.endHook ? [[id, app.endHook]] : [],
+    ),
+  ),
+);
 
 /** Text that runs a sync script, as the doctor looks for it in a hook */
 export const SYNC_SCRIPT_PATTERN = /contextlocker[/\\]+sync\.(sh|ps1)/;
@@ -127,7 +146,7 @@ function hookOption(target: HookTarget): string {
   return target.shell === "sh" ? "--hook" : "-Hook";
 }
 
-/** One command in Claude Code's or Codex's SessionStart or UserPromptSubmit hooks */
+/** One command in Claude Code's or Codex's SessionStart, UserPromptSubmit or SessionEnd hooks */
 export interface SessionStartHook {
   type: "command";
   command: string;
@@ -157,6 +176,28 @@ export function sessionStartHook(
     : { type: "command", command, timeout: 60 };
 }
 
+/** A hook for Claude Code or Codex that runs one of the script's modes */
+function modeHook(
+  harness: "claude-code" | "codex",
+  target: HookTarget,
+  mode: "prompt" | "end",
+  timeout: number,
+): SessionStartHook {
+  if (target.shell === "windows" && harness === "claude-code") {
+    const [program, ...args] = hookArgs(target) as [string, ...string[]];
+    return {
+      type: "command",
+      command: program,
+      args: [...args, mode, harness],
+      timeout,
+    };
+  }
+  const command = `${hookRun(target)} ${mode} ${harness}`;
+  return target.shell === "windows"
+    ? { type: "command", command, commandWindows: command, timeout }
+    : { type: "command", command, timeout };
+}
+
 /**
  * The per-prompt hook for Claude Code or Codex (G1-271): the script's prompt
  * mode, which prints a line only when someone left the app something new
@@ -165,24 +206,19 @@ export function promptHook(
   harness: "claude-code" | "codex",
   target: HookTarget,
 ): SessionStartHook {
-  if (target.shell === "windows" && harness === "claude-code") {
-    const [program, ...args] = hookArgs(target) as [string, ...string[]];
-    return {
-      type: "command",
-      command: program,
-      args: [...args, "prompt", harness],
-      timeout: PROMPT_HOOK_TIMEOUT,
-    };
-  }
-  const command = `${hookRun(target)} prompt ${harness}`;
-  return target.shell === "windows"
-    ? {
-        type: "command",
-        command,
-        commandWindows: command,
-        timeout: PROMPT_HOOK_TIMEOUT,
-      }
-    : { type: "command", command, timeout: PROMPT_HOOK_TIMEOUT };
+  return modeHook(harness, target, "prompt", PROMPT_HOOK_TIMEOUT);
+}
+
+/**
+ * The hook at a session's end for Claude Code or Codex (CLK-585): the
+ * script's end mode, which tells Context Locker the session stopped and
+ * prints nothing
+ */
+export function endHook(
+  harness: "claude-code" | "codex",
+  target: HookTarget,
+): SessionStartHook {
+  return modeHook(harness, target, "end", END_HOOKS[harness]?.timeout ?? 1);
 }
 
 /** How Hermes's hooks run the script, with no shell */
