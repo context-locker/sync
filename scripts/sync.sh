@@ -1,5 +1,5 @@
 #!/bin/sh
-# Context Locker sync, version 62. MIT licence.
+# Context Locker sync, version 64. MIT licence.
 #
 #   sh sync.sh <app> [--project <id>] [--now] [--hook] [--daily]
 #   sh sync.sh map <app> [--all]
@@ -198,7 +198,7 @@ set -u
 UMASK_WAS=$(umask)
 umask 077
 
-SCRIPT_VERSION=63
+SCRIPT_VERSION=64
 # A newer script is started with version before it takes this one's place,
 # to show it runs here: it says its version and does nothing else (CLK-531)
 if [ "${1:-}" = version ]; then
@@ -2651,11 +2651,129 @@ memory_records_write() {
   return 1
 }
 
+# What the sync last told Context Locker of the app's memory folders: a
+# header with the workspace and the agent, then a line for each memory
+# folder, the folder and its working folder's git remote (CLK-616)
+MEMORY_FOLDERS=$APP_DIR/memory-folders
+# The most memory folders one report names, as Context Locker takes them
+MEMORY_FOLDERS_MOST=200
+
+# The working folders of every git worktree of the repo the folder $1 is in,
+# as git lists them, a line each: none outside a repo
+worktrees_of() {
+  have git || return 0
+  (
+    unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE
+    cd "$1" 2>/dev/null || exit 0
+    git worktree list --porcelain </dev/null 2>/dev/null | sed -n 's/^worktree \(\/.*\)$/\1/p'
+  )
+}
+
+# Which repository each of the app's memory folders belongs to (CLK-616).
+# Claude Code keeps a memory folder for each working folder, named after the
+# folder's path with every character outside A to Z, a to z and 0 to 9 as -.
+# The folders the computer knows are the ones linked to a project here, the
+# session's project's folder and every git worktree of those, each by the
+# path it's listed with and the one with no links; a path with a character
+# outside printable ASCII is left out, as the shells can't name it alike. A
+# memory folder that holds a memory file and has one of their names belongs
+# to that folder's git remote. One with no remote, or with folders of
+# different remotes, is left out. Context Locker hears of them, sorted,
+# whenever they differ from what it last heard, none too, so a folder no
+# longer matched drops out. No session's transcript, and no file in a
+# memory folder, is read for this.
+memory_folders() {
+  awk '$1 ~ /^[0-9]+$/ && $2 ~ /\*/ { print $2 }' "$TMP/mem-places" >"$TMP/mf-places"
+  [ -s "$TMP/mf-places" ] || return 0
+  # Each memory folder that holds a memory file, as "<name> <folder>", the
+  # name being what its * stands for
+  LC_ALL=C awk '
+    FILENAME == ARGV[1] {
+      places++
+      parts[places] = split($0, p, "/")
+      for (i = 1; i <= parts[places]; i++) at[places, i] = p[i]
+      next
+    }
+    {
+      n = split($2, q, "/")
+      for (k = 1; k <= places; k++) {
+        if (n <= parts[k]) continue
+        name = ""
+        folder = q[1]
+        ok = 1
+        for (i = 1; i <= parts[k]; i++) {
+          if (at[k, i] == "*") name = q[i]
+          else if (at[k, i] != q[i]) ok = 0
+          if (i > 1) folder = folder "/" q[i]
+        }
+        if (ok && name != "") print name, folder
+      }
+    }' "$TMP/mf-places" "$TMP/mem-local" | LC_ALL=C sort -u >"$TMP/mf-found"
+  : >"$TMP/mf-lines"
+  if [ -s "$TMP/mf-found" ]; then
+    {
+      [ -f "$CL_HOME/projects" ] && sed -n 's/^plain //; s/^[^ ]* //p' "$CL_HOME/projects"
+      [ -n "$PROJECT_ROOT" ] && printf '%s\n' "$PROJECT_ROOT"
+    } | LC_ALL=C awk '/^\// && !/[^ -~]/' | LC_ALL=C sort -u >"$TMP/mf-known"
+    while IFS= read -r mf_dir <&4; do
+      printf '%s\n' "$mf_dir"
+      worktrees_of "$mf_dir"
+    done 4<"$TMP/mf-known" | LC_ALL=C awk '/^\// && !/[^ -~]/' | LC_ALL=C sort -u >"$TMP/mf-dirs"
+    # Each folder by its path as listed and the one with no links, as
+    # "<path><tab><folder>"
+    while IFS= read -r mf_dir; do
+      printf '%s\t%s\n' "$mf_dir" "$mf_dir"
+      mf_real=$(cd -P "$mf_dir" 2>/dev/null && pwd -P) && [ "$mf_real" != "$mf_dir" ] &&
+        printf '%s\t%s\n' "$mf_real" "$mf_dir"
+    done <"$TMP/mf-dirs" >"$TMP/mf-paths"
+    # Each memory folder with a folder whose name it has, as "<memory
+    # folder><tab><folder>"
+    LC_ALL=C awk -F '\t' '
+      FILENAME == ARGV[1] { split($0, f, " "); folders[f[1]] = folders[f[1]] " " f[2]; next }
+      $1 ~ /[^ -~]/ { next }
+      {
+        name = $1
+        gsub(/[^A-Za-z0-9]/, "-", name)
+        if (!(name in folders)) next
+        n = split(substr(folders[name], 2), list, " ")
+        for (i = 1; i <= n; i++) print list[i] "\t" $2
+      }' "$TMP/mf-found" "$TMP/mf-paths" | LC_ALL=C sort -u >"$TMP/mf-matched"
+    # Then each with its folder's git remote, unless its folders have
+    # different ones
+    while IFS="$(printf '\t')" read -r mf_folder mf_dir <&4; do
+      mf_remote=$(origin_remote "$mf_dir") || continue
+      printf '%s\t%s\n' "$mf_folder" "$mf_remote"
+    done 4<"$TMP/mf-matched" | LC_ALL=C sort -u |
+      awk -F '\t' '{ seen[$1]++; line[$1] = $0; order[++n] = $1 }
+        END { for (i = 1; i <= n; i++) if (seen[order[i]] == 1) print line[order[i]] }' |
+      head -n "$MEMORY_FOLDERS_MOST" >"$TMP/mf-lines"
+  fi
+  {
+    printf 'context-locker-memory-folders 1 %s %s\n' "$WORKSPACE_ID" "$MEMORY_CONNECTION"
+    cat "$TMP/mf-lines"
+  } >"$TMP/mf-list"
+  if [ -L "$MEMORY_FOLDERS" ] || { [ -e "$MEMORY_FOLDERS" ] && [ ! -f "$MEMORY_FOLDERS" ]; }; then
+    warn "left out which repository each of $APP_NAME's memory folders belongs to: $(home_path "$MEMORY_FOLDERS") isn't a file of Context Locker's. Take it away, and the next sync sends them."
+    return 0
+  fi
+  [ -f "$MEMORY_FOLDERS" ] && [ "$(sha_file "$MEMORY_FOLDERS")" = "$(sha_file "$TMP/mf-list")" ] && return 0
+  mf_code=$(status_of "$(http POST /v1/sync/memory/folders "$TMP/mf-reply" "$TMP/mf-lines" text/plain '' '' '')")
+  if [ "$mf_code" != 200 ]; then
+    warn "couldn't send which repository each of $APP_NAME's memory folders belongs to. The next sync tries again."
+    return 0
+  fi
+  write_file "$MEMORY_FOLDERS" "$TMP/mf-list" ||
+    warn "couldn't write $MEMORY_FOLDERS, the list of which repository each of $APP_NAME's memory folders belongs to."
+  return 0
+}
+
 # The global sync's step for the app's own memory files, after its block, as
 # one file can hold both. While the manifest says none, it tells Context
 # Locker what it found; while it says on, they sync both ways; and while
 # they wait on the person, or are kept on the computer, they stay as they
-# are. A Context Locker from before G1-299 says nothing of them.
+# are. A Context Locker from before G1-299 says nothing of them. While it
+# says none or on, the sync also says which repository each memory folder
+# belongs to (CLK-616).
 memory_sync() {
   set -- $(awk '$1 == "memory-files" && NF == 3 { print $2, $3; exit }' "$TMP/entries")
   ms_state=${1:-} MEMORY_CONNECTION=${2:-}
@@ -2663,6 +2781,7 @@ memory_sync() {
   printf '%s\n' "$MEMORY_CONNECTION" | grep -q "^$UUID\$" || return 0
   [ -n "$WORKSPACE_ID" ] || return 0
   memory_scan || return 0
+  memory_folders
   if [ "$ms_state" = none ]; then
     memory_found
     return 0

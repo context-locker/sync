@@ -1,4 +1,4 @@
-# Context Locker sync, version 62. MIT licence.
+# Context Locker sync, version 64. MIT licence.
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 <app> [-Project <id> [-LinkFolder]] [-Now] [-Hook] [-Daily]
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 map <app> [-All]
@@ -222,7 +222,7 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-$ScriptVersion = 63
+$ScriptVersion = 64
 # A newer script is started with version before it takes this one's place,
 # to show it runs here: it says its version and does nothing else (CLK-531)
 if ($First -eq 'version') {
@@ -2625,11 +2625,153 @@ function Write-MemoryRecords($Wrote, $Refused, $Clash) {
   }
 }
 
+# What the sync last told Context Locker of the app's memory folders: a
+# header with the workspace and the agent, then a line for each memory
+# folder, the folder and its working folder's git remote (CLK-616)
+$MemoryFolders = Join-Path $AppDir 'memory-folders'
+# The most memory folders one report names, as Context Locker takes them
+$MemoryFoldersMost = 200
+
+# The working folders of every git worktree of the repo the folder $Dir is
+# in, as git lists them: none outside a repo
+function Get-Worktrees([string]$Dir) {
+  $listed = Invoke-Git @('-C', $Dir, 'worktree', 'list', '--porcelain')
+  if ($listed.Code -ne 0) { return , @() }
+  [string[]]$found = @(foreach ($line in (Get-Lines ($listed.Output -replace "`r", ''))) {
+      if ($line -cmatch '^worktree (.+)\z' -and [IO.Path]::IsPathRooted($Matches[1])) { $Matches[1] }
+    })
+  return , $found
+}
+
+# The folder $Dir with no link on the way, as cd -P and pwd -P give it, or ''
+# when it isn't there. Each part of the path that's a symbolic link or a
+# junction is followed, wherever it is, as Windows keeps a junction's path in
+# the current folder rather than its target's
+function Get-PhysicalPath([string]$Dir, [int]$Hops = 0) {
+  if ($Hops -gt 40) { return '' }
+  try {
+    $full = [IO.Path]::GetFullPath($Dir)
+    $root = [IO.Path]::GetPathRoot($full)
+    $current = $root
+    foreach ($part in $full.Substring($root.Length).Split([char[]]@('\', '/'), [StringSplitOptions]::RemoveEmptyEntries)) {
+      $next = Join-Path $current $part
+      $item = Get-Item -LiteralPath $next -Force -ErrorAction Stop
+      if (-not $item.PSIsContainer) { return '' }
+      $target = @($item.Target | Where-Object { $_ })
+      if ($item.LinkType -and $target.Count -gt 0) {
+        $to = [string]$target[0]
+        if (-not [IO.Path]::IsPathRooted($to)) { $to = Join-Path $current $to }
+        $next = Get-PhysicalPath $to ($Hops + 1)
+        if (-not $next) { return '' }
+      }
+      $current = $next
+    }
+    return $current
+  } catch { return '' }
+}
+
+# Which repository each of the app's memory folders belongs to (CLK-616).
+# Claude Code keeps a memory folder for each working folder, named after the
+# folder's path with every character outside A to Z, a to z and 0 to 9 as -.
+# The folders the computer knows are the ones linked to a project here, the
+# session's project's folder and every git worktree of those, each by the
+# path it's listed with and the one with no links; a path with a character
+# outside printable ASCII is left out, as the shells can't name it alike. A
+# memory folder that holds a memory file and has one of their names belongs
+# to that folder's git remote. One with no remote, or with folders of
+# different remotes, is left out. Context Locker hears of them, sorted,
+# whenever they differ from what it last heard, none too, so a folder no
+# longer matched drops out. No session's transcript, and no file in a
+# memory folder, is read for this.
+function Send-MemoryFolders {
+  $starred = New-Object 'System.Collections.Generic.List[hashtable]'
+  foreach ($place in (Get-MemoryPlaces)) {
+    if ($place.How -cmatch '^[0-9]+\z' -and $place.Where.Split('/') -ccontains '*') { $starred.Add($place) }
+  }
+  if ($starred.Count -eq 0) { return }
+  # Each memory folder that holds a memory file, by the name its * stands for
+  $found = New-TargetMap
+  foreach ($target in $Script:MemoryLocal.Keys) {
+    $parts = $target.Split('/')
+    foreach ($place in $starred) {
+      $where = $place.Where.Split('/')
+      if ($parts.Length -le $where.Length) { continue }
+      $name = ''
+      $same = $true
+      for ($i = 0; $i -lt $where.Length; $i++) {
+        if ($where[$i] -ceq '*') { $name = $parts[$i] }
+        elseif ($where[$i] -cne $parts[$i]) { $same = $false }
+      }
+      if (-not $same -or -not $name) { continue }
+      if (-not $found.ContainsKey($name)) { $found[$name] = New-Object 'System.Collections.Generic.SortedSet[string]' ([StringComparer]::Ordinal) }
+      [void]$found[$name].Add(($parts[0..($where.Length - 1)] -join '/'))
+    }
+  }
+  $lines = New-Object 'System.Collections.Generic.List[string]'
+  if ($found.Count -gt 0) {
+    $ascii = { param([string]$Path) [IO.Path]::IsPathRooted($Path) -and $Path -cnotmatch '[^ -~]' }
+    $known = New-Object 'System.Collections.Generic.SortedSet[string]' ([StringComparer]::Ordinal)
+    $map = Join-Path $ClHome 'projects'
+    if (Test-Path -LiteralPath $map -PathType Leaf) {
+      foreach ($line in [IO.File]::ReadAllLines($map)) {
+        if ($line.StartsWith('plain ')) { $line = $line.Substring(6) }
+        $space = $line.IndexOf(' ')
+        if ($space -ge 0 -and (& $ascii $line.Substring($space + 1))) { [void]$known.Add($line.Substring($space + 1)) }
+      }
+    }
+    if ($Script:ProjectRoot -and (& $ascii $Script:ProjectRoot)) { [void]$known.Add($Script:ProjectRoot) }
+    $dirs = New-Object 'System.Collections.Generic.SortedSet[string]' ([StringComparer]::Ordinal)
+    foreach ($dir in $known) {
+      [void]$dirs.Add($dir)
+      foreach ($tree in (Get-Worktrees $dir)) { if (& $ascii $tree) { [void]$dirs.Add($tree) } }
+    }
+    # Each memory folder with a folder whose name it has, by its path as
+    # listed or the one with no links, and that folder's git remote, unless
+    # its folders have different ones
+    $remotes = New-TargetMap
+    $pairs = New-Object 'System.Collections.Generic.SortedSet[string]' ([StringComparer]::Ordinal)
+    foreach ($dir in $dirs) {
+      foreach ($path in @($dir, (Get-PhysicalPath $dir))) {
+        if (-not $path -or $path -cmatch '[^ -~]') { continue }
+        $name = $path -creplace '[^A-Za-z0-9]', '-'
+        if (-not $found.ContainsKey($name)) { continue }
+        if (-not $remotes.ContainsKey($dir)) { $remotes[$dir] = Get-OriginRemote $dir }
+        if (-not $remotes[$dir]) { continue }
+        foreach ($folder in $found[$name]) { [void]$pairs.Add("$folder`t$($remotes[$dir])") }
+      }
+    }
+    $seen = New-TargetMap
+    foreach ($pair in $pairs) {
+      $folder = $pair.Split("`t")[0]
+      $seen[$folder] = if ($seen.ContainsKey($folder)) { $seen[$folder] + 1 } else { 1 }
+    }
+    foreach ($pair in $pairs) {
+      if ($lines.Count -lt $MemoryFoldersMost -and $seen[$pair.Split("`t")[0]] -eq 1) { $lines.Add($pair) }
+    }
+  }
+  $body = (($lines | ForEach-Object { "$_`n" }) -join '')
+  $list = $Utf8.GetBytes("context-locker-memory-folders 1 $($Script:WorkspaceId) $($Script:MemoryConnection)`n$body")
+  if ((Test-Link $MemoryFolders) -or ((Test-Path -LiteralPath $MemoryFolders) -and -not (Test-Path -LiteralPath $MemoryFolders -PathType Leaf))) {
+    Warn "left out which repository each of $AppName's memory folders belongs to: $(ConvertTo-HomePath $MemoryFolders) isn't a file of Context Locker's. Take it away, and the next sync sends them."
+    return
+  }
+  if ((Test-Path -LiteralPath $MemoryFolders -PathType Leaf) -and (Get-Sha256File $MemoryFolders) -eq (Get-Sha256Bytes $list)) { return }
+  $reply = Invoke-Api 'POST' '/v1/sync/memory/folders' ($Utf8.GetBytes($body)) 'text/plain' @{}
+  if ($reply.Status -ne 200) {
+    Warn "couldn't send which repository each of $AppName's memory folders belongs to. The next sync tries again."
+    return
+  }
+  try { Write-WholeFile $MemoryFolders $list }
+  catch { Warn "couldn't write $MemoryFolders, the list of which repository each of $AppName's memory folders belongs to." }
+}
+
 # The global sync's step for the app's own memory files, after its block, as
 # one file can hold both. While the manifest says none, it tells Context
 # Locker what it found; while it says on, they sync both ways; and while
 # they wait on the person, or are kept on the computer, they stay as they
-# are. A Context Locker from before G1-299 says nothing of them.
+# are. A Context Locker from before G1-299 says nothing of them. While it
+# says none or on, the sync also says which repository each memory folder
+# belongs to (CLK-616).
 function Sync-Memory([string[]]$Entries) {
   $state = ''
   $Script:MemoryConnection = ''
@@ -2638,6 +2780,7 @@ function Sync-Memory([string[]]$Entries) {
   }
   if (@('none', 'on') -cnotcontains $state -or $Script:MemoryConnection -cnotmatch $Uuid -or -not $Script:WorkspaceId) { return }
   Get-MemoryLocal
+  Send-MemoryFolders
   if ($state -eq 'none') { Send-MemoryFound; return }
   foreach ($target in $Script:MemoryLong) {
     Warn "left $(Get-MemoryShown $target) as it is: its path is longer than a memory file's can be, $MemoryTargetMax characters, so it doesn't sync."

@@ -24,6 +24,7 @@ import {
   BLOCK_START,
   MEMORY_FILE_ENDINGS,
   MEMORY_PLACES,
+  memoryFolderPlace,
   memoryPlaceOf,
 } from "../src/index.js";
 import type { CompiledHarness } from "../src/types.js";
@@ -179,6 +180,34 @@ describe("an app's own memory places in the sync scripts (G1-299)", () => {
     assert.equal(PS_PLACES.replace(/\r/g, ""), placesText());
     assert.equal(SH_ENDINGS, MEMORY_FILE_ENDINGS.join(" "));
     assert.equal(PS_ENDINGS, MEMORY_FILE_ENDINGS.join(" "));
+  });
+
+  it("takes the folder of each memory file in a place with a * as one of the app's memory folders, and nothing else (CLK-616)", () => {
+    let folders = 0;
+    for (const harness of HARNESSES)
+      for (const target of TARGETS) {
+        const place = memoryPlaceOf(harness, target);
+        if (!place?.path.includes("*")) continue;
+        const folder = target
+          .split("/")
+          .slice(0, place.path.split("/").length)
+          .join("/");
+        assert.equal(memoryFolderPlace(harness, folder), place, folder);
+        folders++;
+      }
+    assert.ok(folders > 0);
+    for (const [harness, folder] of [
+      ["claude-code", "{claude}/projects/-home-mia-site/memory/MEMORY.md"],
+      ["claude-code", "{claude}/projects/-home-mia-site"],
+      ["claude-code", "{claude}/projects/.hidden/memory"],
+      ["claude-code", "{claude}/projects/*/memory"],
+      ["claude-code", "{claude}/projects/x/notes"],
+      ["claude-code", `{claude}/projects/${"a".repeat(500)}/memory`],
+      ["codex", "{claude}/projects/-home-mia-site/memory"],
+      ["codex", "{codex}/memories"],
+      ["hermes", "{hermes}/memories"],
+    ] as const)
+      assert.equal(memoryFolderPlace(harness, folder), null, folder);
   });
 
   it("finds the same targets in them as memoryPlaceOf, in awk", () => {
