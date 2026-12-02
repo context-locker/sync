@@ -218,10 +218,14 @@ export const RETIRED_WORDS = Object.freeze([
   // request to the person's agents (CLK-589)
   { word: "Capture", say: "New request, or a request" },
   { word: "quick note", say: "a request" },
-  // The tab of facts and preferences is About, which was Preferences, and
-  // its two parts are Facts and Preferences, where About named the facts'
-  // (CLK-616)
-  { word: "Preferences tab", say: "About" },
+  // The tab of facts and preferences is Instructions, which was About and
+  // Preferences before it, and its two parts are Facts and Preferences, where
+  // About named the facts' (CLK-616, CLK-629)
+  { word: "Preferences tab", say: "Instructions" },
+  { word: "About tab", say: "Instructions" },
+  // A file's or a link's longer text is its readme, which was its About
+  // (CLK-629)
+  { word: "About this file", say: "a readme" },
   {
     word: "About me",
     say: "Facts, or whose facts: mine, the team's or this project's",
@@ -256,10 +260,10 @@ const TEAM_OWNER = [
  * (CLK-411). Summary counts as a doc's one line, never as a summary of
  * something or a diff's (CLK-524), nor as the summary email, daily or weekly
  * (CLK-537). Preferences counts as the tab's old name only beside tab or in
- * the list of tabs, as Preferences names one of About's parts, and About as
- * the facts' old name only as About me, About this project, About the team,
- * About the person or an About fact, as About names the tab and a file's or
- * a link's About text (CLK-616).
+ * the list of tabs, as Preferences names one of Instructions' parts. About
+ * counts only where it named the tab, a file's or a link's readme or the
+ * facts, so About in its everyday sense stays, such as what a decision is
+ * about (CLK-616, CLK-629).
  */
 export function retiredWords(
   prose: string,
@@ -303,8 +307,18 @@ export function retiredWords(
     "summary",
     /(?<!\bdiff\s|<\/?|\b(?:daily|weekly)\s)\bsummar(?:y|ies)\b(?!\s+(?:of|emails?)\b)/gi,
   );
-  // About took the tab's place, and Facts the facts' part's (CLK-616)
+  // Instructions took the tab's place, which About had taken, and Facts the
+  // facts' part's (CLK-616, CLK-629)
   count("Preferences tab", /\bPreferences tabs?\b|\bDocs, Preferences\b/g);
+  count(
+    "About tab",
+    /\bAbout(?:'s)? tabs?\b|\b(?:parts? of|in|on|under|Open) About\b|\bAbout's (?:two|first|second|other) parts?\b|\bDocs, About\b/g,
+  );
+  // A file's or a link's readme, which was its About (CLK-629)
+  count(
+    "About this file",
+    /\bAbout this (?:file|link)\b|\b(?:its|a link's|a file's|Proposed) About\b/g,
+  );
   count("About me", /\bAbout (?:me|this project|the (?:team|person))\b/g);
   count("About fact", /\bAbout facts?\b/g);
   return counts;

@@ -72,7 +72,7 @@ export const TEXT = {
   noPreferences: "No preferences saved yet.",
   /**
    * The heading over the facts, used only when some preferences are facts:
-   * Facts and Preferences are the two parts of About, under the block's own
+   * Facts and Preferences are the two parts of Instructions, under the block's own
    * place, as the web app names them (CLK-616)
    */
   factsHeading: "### Facts",

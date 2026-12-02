@@ -48,6 +48,55 @@ describe("Context Locker's guide (G1-309)", () => {
     }
   });
 
+  it("sends a file to its one-time address and never as text, and on a computer says so for a project only MCP reaches (CLK-622)", () => {
+    const topic = (environment: GuideEnvironment, file: string) =>
+      guideTopics(environment).find((candidate) => candidate.file === file)!
+        .text;
+    const files = topic("mcp", "topics/files.md");
+    assert.match(files, /one-time address the reply gives/);
+    assert.match(
+      files,
+      /Never send it as text: when you can't send it, give its web address, or ask the person to let your shell reach the address or to add the file\./,
+    );
+    for (const environment of ENVIRONMENTS)
+      for (const file of ["files", "tasks", "ask-parts"])
+        assert.doesNotMatch(
+          topic(environment, `topics/${file}.md`),
+          /as text in parts/,
+          `${environment} ${file}`,
+        );
+    // On a computer, the files topic says it in a line of its own, and the
+    // tasks and ask-parts topics where they say how to send each file
+    assert.ok(
+      topic("sync", "topics/files.md").includes(
+        "\n- In a project only your MCP tools reach, send files to upload's one-time address.\n",
+      ),
+    );
+    for (const file of ["tasks", "ask-parts"])
+      assert.ok(
+        topic("sync", `topics/${file}.md`).includes(
+          "Send each with `files <app> upload <path>`, or to upload's one-time address in a project only your MCP tools reach, ",
+        ),
+        file,
+      );
+    for (const file of ["files", "tasks", "ask-parts"])
+      assert.doesNotMatch(
+        topic("mcp", `topics/${file}.md`),
+        /only your MCP tools reach/,
+        file,
+      );
+  });
+
+  it("tells an agent in ChatGPT to pass the file to upload, in the chat apps' files topic alone (CLK-625)", () => {
+    const line = "In ChatGPT, pass the file to upload as file.";
+    const files = (environment: GuideEnvironment) =>
+      guideTopics(environment).find(
+        (topic) => topic.file === "topics/files.md",
+      )!.text;
+    assert.ok(files("mcp").includes(line));
+    assert.ok(!files("sync").includes(line));
+  });
+
   it("lists each topic in its index, in one line, and nothing else", () => {
     for (const environment of ENVIRONMENTS) {
       const files = guideSkillFiles(environment);

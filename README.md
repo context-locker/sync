@@ -203,9 +203,9 @@ Script 64, in setup 77, tells Context Locker which repository each of Claude Cod
 
 The compilers' standing rules say, while an agent's memory switch in Context Locker is on, that what it learns about the person that another agent would need goes in Context Locker, and only a detail of its app or its computer stays in the app's own memory. An agent keeps a lesson or a memory without asking: the guide's memory topic tells one from the other, and each line says whether the person said it or the agent worked it out. These came with Context Locker's releases of 1 Dec 2026, with no new script.
 
-## Facts, a project's memory files and who an agent works for
+## Instructions, a project's memory files and who an agent works for
 
-Context Locker's releases of 2 Dec 2026 bring no new script. The standing rules start with who the agent works for, and ask it to write to you as you and about you by your first name. Facts go under `### Facts`, as About, the tab that holds facts and preferences, names its two parts. The guide, now version 78, says a project folder's memory files sync as notes in that project, read by everyone who may use it, a team's whole team too, and a private memory, even about a project, goes in Personal context. On a computer, a memory that names no place goes to the project whose folder the agent works in, and `"project": null` keeps it in Personal context. The Import skill, version 28, says fact where it said About fact.
+Context Locker's releases of 2 Dec 2026 bring no new script. The standing rules start with who the agent works for, and ask it to write to you as you and about you by your first name. Facts go under `### Facts`, as Instructions, the tab that holds facts and preferences, names its two parts, and a file's or a link's longer text is its readme, which write_file and write_note take as `readme`. The guide, now version 81, says a project folder's memory files sync as notes in that project, read by everyone who may use it, a team's whole team too, and a private memory, even about a project, goes in Personal context. On a computer, a memory that names no place goes to the project whose folder the agent works in, and `"project": null` keeps it in Personal context. The Import skill, version 28, says fact where it said About fact. The guide also says to send a file to upload's one-time address, never as text, and in ChatGPT to pass the file to upload.
 
 ## Links checked only in the repo
 
@@ -358,7 +358,7 @@ Roots in braces are worked out on the computer: `{claude}` is `CLAUDE_CONFIG_DIR
 
 Project files go into a repo only when it holds a `.contextlocker.json` naming the same workspace. Otherwise the session-start output carries the project's preferences, and only the notes folder, which git leaves out, is written there.
 
-Facts come first, under `### Facts`, then the rest under `### Preferences`: the two parts of About, as Context Locker names the tab that holds them. A block an app edited under the old headings, `### About the person` or `### About this project`, still reads back. A preference can run over several lines, each further line indented under its first, and an edit to it reads back the same way.
+Facts come first, under `### Facts`, then the rest under `### Preferences`: the two parts of Instructions, as Context Locker names the tab that holds them. A block an app edited under the old headings, `### About the person` or `### About this project`, still reads back. A preference can run over several lines, each further line indented under its first, and an edit to it reads back the same way.
 
 Since setup 44, each app's own file, after its intro, asks it to speak to you in plain English: to say what is so and what you need to decide, in the present tense, with the main points only, and to leave ticket, change, version, requirement and section numbers out unless you ask or need one to act, giving one link to the detail. OpenClaw's whole block is in its workspace's `AGENTS.md`, where there's room, and `USER.md` is yours.
 
