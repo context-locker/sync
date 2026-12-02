@@ -54,6 +54,7 @@ export {
   MEMORY_FILE_ENDINGS,
   MEMORY_PLACES,
   MEMORY_TARGET_CHARACTERS,
+  memoryFolderPlace,
   memoryPlaceOf,
 } from "./memory-places.js";
 export type { MemoryPlace } from "./memory-places.js";

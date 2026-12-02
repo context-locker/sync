@@ -33,6 +33,31 @@ const TARGET = /^\{[a-z-]+\}(\/[A-Za-z0-9_-][A-Za-z0-9._-]*)+$/;
 /** The longest target a memory note keeps, as items_memory_path_check has it */
 export const MEMORY_TARGET_CHARACTERS = 512;
 
+/**
+ * The memory place with a * that a folder is one of, such as
+ * {claude}/projects/<name>/memory, one of Claude Code's memory folders, each
+ * named after the working folder it belongs to (CLK-616)
+ */
+export function memoryFolderPlace(
+  harness: CompiledHarness,
+  folder: string,
+): MemoryPlace | null {
+  if (folder.length > MEMORY_TARGET_CHARACTERS || !TARGET.test(folder))
+    return null;
+  const parts = folder.split("/");
+  return (
+    MEMORY_PLACES[harness].find((place) => {
+      const where = place.path.split("/");
+      return (
+        place.depth !== undefined &&
+        where.includes("*") &&
+        where.length === parts.length &&
+        where.every((part, at) => part === "*" || part === parts[at])
+      );
+    }) ?? null
+  );
+}
+
 /** The memory place a target is in, if its app keeps memory there */
 export function memoryPlaceOf(
   harness: CompiledHarness,
