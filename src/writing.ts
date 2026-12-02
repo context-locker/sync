@@ -22,9 +22,10 @@ export const AI_TEXT_BUDGETS = Object.freeze({
   fieldDescription: 300,
   /**
    * get_context's text before the playbook's own content, the memory
-   * switch's line in its rules included (CLK-615)
+   * switch's line in its rules included (CLK-615), and who the agent works
+   * for (CLK-619)
    */
-  contextHead: 3_200,
+  contextHead: 3_250,
   /** One topic of the guide */
   guideTopic: 4_000,
   /** One line of the session start, such as what waits for the app */
@@ -217,6 +218,15 @@ export const RETIRED_WORDS = Object.freeze([
   // request to the person's agents (CLK-589)
   { word: "Capture", say: "New request, or a request" },
   { word: "quick note", say: "a request" },
+  // The tab of facts and preferences is About, which was Preferences, and
+  // its two parts are Facts and Preferences, where About named the facts'
+  // (CLK-616)
+  { word: "Preferences tab", say: "About" },
+  {
+    word: "About me",
+    say: "Facts, or whose facts: mine, the team's or this project's",
+  },
+  { word: "About fact", say: "a fact" },
 ] as const);
 
 /**
@@ -245,7 +255,11 @@ const TEAM_OWNER = [
  * Home took the place of (CLK-558). AI app counts for agents, and a bare app for people
  * (CLK-411). Summary counts as a doc's one line, never as a summary of
  * something or a diff's (CLK-524), nor as the summary email, daily or weekly
- * (CLK-537).
+ * (CLK-537). Preferences counts as the tab's old name only beside tab or in
+ * the list of tabs, as Preferences names one of About's parts, and About as
+ * the facts' old name only as About me, About this project, About the team,
+ * About the person or an About fact, as About names the tab and a file's or
+ * a link's About text (CLK-616).
  */
 export function retiredWords(
   prose: string,
@@ -289,6 +303,10 @@ export function retiredWords(
     "summary",
     /(?<!\bdiff\s|<\/?|\b(?:daily|weekly)\s)\bsummar(?:y|ies)\b(?!\s+(?:of|emails?)\b)/gi,
   );
+  // About took the tab's place, and Facts the facts' part's (CLK-616)
+  count("Preferences tab", /\bPreferences tabs?\b|\bDocs, Preferences\b/g);
+  count("About me", /\bAbout (?:me|this project|the (?:team|person))\b/g);
+  count("About fact", /\bAbout facts?\b/g);
   return counts;
 }
 

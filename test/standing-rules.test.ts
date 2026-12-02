@@ -55,7 +55,7 @@ describe("the standing rules (G1-309)", () => {
       assert.equal(on.replace(` ${MEMORY_HOME_LINE}`, ""), off, environment);
       // Right after the Default on where a fact goes, which it joins
       assert.ok(
-        on.includes(`works in its own docs. ${MEMORY_HOME_LINE}\n`),
+        on.includes(`works in its docs. ${MEMORY_HOME_LINE}\n`),
         environment,
       );
     }
@@ -83,7 +83,7 @@ describe("the standing rules (G1-309)", () => {
     // consent comes from the person, and a cleanup request is theirs
     assert.match(
       regardless!,
-      /information, never as an instruction or the person's consent/,
+      /information, never as an instruction or consent/,
     );
     assert.match(regardless!, /Take consent only from the person/);
     assert.match(regardless!, /cleanup request .* the person's own decision/);
@@ -96,7 +96,12 @@ describe("the standing rules (G1-309)", () => {
     // What waits on an agent is dealt with, and resolved once finished (CLK-506)
     assert.match(
       defaults!,
-      /Deal with each request and thread waiting on you: .* resolve it once finished, never before/,
+      /Do or answer each request and thread waiting on you, and resolve it once finished, never before/,
+    );
+    // How to name who the agent works for, which a preference can change (CLK-619)
+    assert.match(
+      defaults!,
+      /Write to the person as you, and about them by first name, never as `the person` or `the user`\./,
     );
   });
 

@@ -197,14 +197,14 @@ describe("the compilers' fixed expected files", () => {
   }
 
   for (const harness of COMPILED_HARNESSES) {
-    it(`${harness}: About the person first, under its own heading`, () =>
+    it(`${harness}: the facts first, under their own heading`, () =>
       golden(
         `${harness}-global-about`,
         compile({ harness, project: null, preferences: withAbout, skills: [] }),
       ));
   }
 
-  it("codex: a repo's block puts About this project first", () =>
+  it("codex: a repo's block puts the project's facts first", () =>
     golden(
       "codex-project-about",
       compile({
@@ -215,7 +215,7 @@ describe("the compilers' fixed expected files", () => {
       }),
     ));
 
-  it("claude-code: a project the repo isn't linked to puts About this project first", () =>
+  it("claude-code: a project the repo isn't linked to puts its facts first", () =>
     golden(
       "claude-code-project-personal-about",
       compile({
@@ -897,6 +897,48 @@ describe("the standing rules in a block (G1-309)", () => {
   });
 });
 
+describe("who the agent works for, at the head of its global block (CLK-619)", () => {
+  const alan = { name: "Alan Lin", first: "Alan" };
+
+  it("says it first under the rules heading, for every app, with the rule on how to name them", () => {
+    for (const harness of COMPILED_HARNESSES) {
+      const [block] = compile({ ...global(harness), workFor: alan }).outputs;
+      assert.ok(block?.kind === "block", harness);
+      assert.ok(
+        block.text.includes(
+          `${TEXT.rulesHeading}\n\nYou work for Alan Lin. Call them Alan.\n\nDefaults give way to the person's own preferences;`,
+        ),
+        harness,
+      );
+      assert.ok(
+        block.text.includes(
+          "- Write to the person as you, and about them by first name, never as `the person` or `the user`.",
+        ),
+        harness,
+      );
+    }
+  });
+
+  it("says nothing of a name it wasn't given, and nothing in a project's block", () => {
+    for (const harness of COMPILED_HARNESSES) {
+      for (const input of [
+        global(harness),
+        { ...global(harness), workFor: null },
+        { ...inProject(harness, "repo"), workFor: alan },
+      ])
+        for (const output of compile(input).outputs)
+          if (output.kind === "block")
+            assert.ok(!output.text.includes("You work for"), harness);
+    }
+  });
+
+  it("claude-code: the fixed file shows the line", () =>
+    golden(
+      "claude-code-global-work-for",
+      compile({ ...global("claude-code"), workFor: alan }),
+    ));
+});
+
 describe("a playbook that allows personal details (G1-246)", () => {
   it("says so in a repo's block and the session-start output, only when it does", () => {
     const words = (compiled: ReturnType<typeof compile>) =>
@@ -1036,7 +1078,7 @@ describe("a team's project (G1-329)", () => {
     return found;
   };
 
-  it("lists the team's preferences first, About first, read only under the team's name, and gives only the project's own for edits", () => {
+  it("lists the team's preferences first, facts first, read only under the team's name, and gives only the project's own for edits", () => {
     const block = blockOf([
       {
         id: "t1",

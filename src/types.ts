@@ -37,7 +37,7 @@ export interface PreferenceInput extends ItemRef {
   name: string;
   /** One or more lines, with no empty ones */
   text: string;
-  /** In About: a fact about the person or their work, which goes first */
+  /** A fact about the person or their work, in Facts, which goes first */
   about?: boolean;
   /**
    * The team's, from its playbook, which a team project's block lists first,
@@ -184,6 +184,12 @@ export interface CompileInput {
    * back as the memory's (G1-299). OpenClaw's come with its block's move.
    */
   memory?: PreferenceInput[];
+  /**
+   * For the global sync: who the agent works for and their first name, from
+   * the name in the profile of the person who connected it, first under the
+   * block's rules heading, or nothing when that name isn't plain (CLK-619)
+   */
+  workFor?: { name: string; first: string } | null;
   /**
    * For the global sync: whether the app's memory switch is on, which adds
    * the built-in line on keeping what it learns in Context Locker to the

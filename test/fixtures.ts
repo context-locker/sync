@@ -79,7 +79,7 @@ export const projectSkills: SkillInput[] = [
   },
 ];
 
-/** Facts in About, then preferences, one of them over several lines. */
+/** Facts, then preferences, one of them over several lines. */
 export const withAbout: PreferenceInput[] = [
   {
     id: "a1111111-1111-4111-8111-111111111111",

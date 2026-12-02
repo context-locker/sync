@@ -217,10 +217,13 @@ function globalPlan(
   memory: PreferenceInput[] = [],
   /** Whether the app's memory switch is on (CLK-615) */
   memoryHome = false,
+  /** Who the agent works for, first under the rules heading (CLK-619) */
+  workFor: { name: string; first: string } | null = null,
 ): BlockPlan {
+  const head = workFor ? `${TEXT.workFor(workFor)}\n\n` : "";
   return {
     title: TEXT.globalTitle,
-    intro: `${TEXT.globalIntro}\n\n${TEXT.rulesHeading}\n\n${standingRules("sync", { memoryHome })}`,
+    intro: `${TEXT.globalIntro}\n\n${TEXT.rulesHeading}\n\n${head}${standingRules("sync", { memoryHome })}`,
     headed: true,
     preferences,
     memory,
@@ -241,6 +244,8 @@ function compileGlobal(
   globalBytes?: number,
   /** Whether the app's memory switch is on (CLK-615) */
   memoryHome = false,
+  /** Who the agent works for (CLK-619) */
+  workFor: { name: string; first: string } | null = null,
 ): Compiled {
   const targets = TARGETS[harness];
   const { skills: skillList, notes: skillNotes } = globalSkills(
@@ -255,7 +260,7 @@ function compileGlobal(
       )
     : DEVICE_APPS[harness].budget;
   const rendered = renderBlock(
-    globalPlan(preferences, budget, docsLocations, memory, memoryHome),
+    globalPlan(preferences, budget, docsLocations, memory, memoryHome, workFor),
   );
   return {
     outputs: [
@@ -354,7 +359,6 @@ function compileProject(
       intro: project.personal
         ? `${TEXT.projectIntro} ${TEXT.personalDetails}`
         : TEXT.projectIntro,
-      aboutHeading: TEXT.aboutProject,
       // A team's project lists the team's preferences first (G1-329)
       team: project.team,
       preferences,
@@ -424,6 +428,7 @@ export function compile(input: CompileInput): Compiled {
         [...(input.memory ?? [])],
         input.globalBytes,
         input.memoryHome === true,
+        input.workFor ?? null,
       );
 }
 

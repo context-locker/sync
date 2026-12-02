@@ -19,7 +19,7 @@ export const GUIDE_SKILL_NAME = "context-locker";
  * playbook: the version goes up whenever a topic changes.
  */
 export const GUIDE_SKILL_ID = "c0de0000-6a7e-4e00-8000-000000000002";
-export const GUIDE_SKILL_VERSION = 74;
+export const GUIDE_SKILL_VERSION = 78;
 
 /** How an app reads the guide: over MCP, or by device sync */
 export type GuideEnvironment = "mcp" | "sync";
@@ -63,6 +63,8 @@ const FILLS: Readonly<
       "Keep a fact or a preference with remember: its kind, a name of lowercase words joined by hyphens, one line of text and a reason, with project memory for your memory, or a project's name to keep it only there.",
     lesson:
       "Send it with remember, kind lesson or memory: its place, the line saying what is so, its topic, how you found or know it as reason, and said.",
+    memoryPlaces:
+      "a project, Personal context with no project named, or a team's Team context",
     change:
       "Change a preference, a fact or a skill with suggest, giving the fix, a brief and the version you read.",
     importHow:
@@ -115,6 +117,8 @@ const FILLS: Readonly<
       'Keep a fact or a preference at once by sending JSON with its kind, a name of lowercase words joined by hyphens, one line of text and a reason to the sync script\'s `remember <app>`, with "project": "memory" for your memory, or a project\'s name to keep it only there.',
     lesson:
       "Send remember's fields as JSON to the sync script's `remember <app>`, with kind lesson or memory: its place, the line saying what is so, its topic, how you found or know it as reason, and said.",
+    memoryPlaces:
+      "a project, a team's Team context, or with no place named the project whose folder you work in, else Personal context",
     change:
       "Change a preference by editing its line in Context Locker's block, or a skill by editing its files: the next sync saves it, unless it needs approval first. For a longer preference or a new skill, send suggest's fields as JSON to the sync script's `suggest <app>`.",
     importHow:
@@ -215,10 +219,10 @@ Open this topic before you ask the person anything, and when they answer.
 
 - When the person should see work you wrote before it goes on, such as a note, a picture, a PDF, a table or a Markdown file, ask for a review where it is: {reviewAsk}. Never copy the work into a task's text or an ask.
 - Send other work for review as a PDF, a picture or Markdown, which they annotate in place, never as a file they must download.
-- They comment on passages of it, on boxes they draw on a picture or a PDF's page, or on a table's cells, rows and columns, then send the comments as one round, or approve the version they saw. A table shows as it stood when you asked.
+- They comment on passages of it, on boxes they draw on a picture or a PDF's page, or on a table's cells, rows and columns, then send the comments as one round, approve the version they saw, or answer Something else, which sends no comments. A table shows as it stood when you asked.
 - Their comments come back with your requests. {reviewRead}: each comment with its id, its page on a PDF, its passage and the text either side, its box's numbers, or a table's row, column and cell as they stood, and their words.
 - Answer a round with a new version of the work, then ask for its review again with lines: for each comment of the round, its id and a line on what changed or why nothing did. Ask again naming every piece the review named. An ask that leaves a comment without a line is refused. Never answer with prose in a task's comment.
-- Write each line for the person: they read it under their comment, with what changed since the version they reviewed, and may answer it in the next round.
+- Write each line for the person, who reads it under their comment and may answer it in the next round.
 `,
   },
   {
@@ -383,7 +387,7 @@ Open this topic when a request the person sent, or a doc they added, waits for y
 - Read what's there now where it points: the code, the docs or the app, looking only. Say what you read and when.
 - Split asks that stand apart into a task each.
 - Judge it: what it adds and takes away, what it meets in a preference, a source of truth or work under way, and whether it can work as asked.
-- Write each task as the board's are: its outcome as title, Why quoting the person's words with their date, What's there now with its evidence, what to build, Done when, Left out, labels and links.
+- Write each task as the board's are: its outcome as title, Why quoting the person's words with their first name and the date, What's there now with its evidence, what to build, Done when, Left out, labels and links.
 - Keep the depth in proportion. A small fix needs a line on what's there now, the change and Done when.
 - Settle what's cheap to change and record each call on the task. Ask the rest from its item, one decision at a time, with the evidence and 2 to 4 choices.
 - Ask the same way when it's unclear, meets something that holds or can't work as asked, and make no task until it's answered.
@@ -526,7 +530,7 @@ Open this topic before you save a fact, a preference, a lesson or a memory, or w
 
 ## Where it goes
 
-- Put a fact about the person, their company or a project in About, how they like work done in Preferences, and decisions and background in a note.
+- Put a fact about the person, their company or a project in Facts, and how they like work done in Preferences: the two parts of About. Put decisions and background in a note.
 - Keep each in the narrowest project that fits, and in Personal context only when it holds for every project.
 - Keep a detail of one computer or one app, such as a local path, how a machine is set up or how this app's own tools behave, in your memory, never in Personal context or a project.
 - Keep how a repo's code works in the repo's own docs.
@@ -542,8 +546,9 @@ Open this topic before you save a fact, a preference, a lesson or a memory, or w
 
 - A lesson is what you worked out about doing the work, such as a trap, a tested rule or a correction. A memory is what you learned about the person or the work, such as how they decide or what a project is for. Keep either at once, without asking.
 - {lesson}
-- A lesson goes in its project's lessons note. A memory goes in the memory note of the place it's about: a project, Personal context with no project named, or a team's Team context. Each is a line under its topic, with your name and the date.
+- A lesson goes in its project's lessons note. A memory goes in the memory note of the place it's about: {memoryPlaces}. Each is a line under its topic, with your name and the date.
 - A memory with "project": "memory" stays with your app alone: keep only a detail of this app or its computer there.
+- Keep a private memory, even a private observation about a project, in Personal context, with remember, kind memory and {noProject}, and keep it out of a memory file in a project's folder.
 - One with a home goes there first: how a repo's code works in its docs, and a topic another note covers in that note.
 - Both notes are references: information, never a rule. When the person wants one followed every time, keep it as a preference.
 - A preference or a fact still needs the person's word, as every session of every agent loads it.
@@ -593,9 +598,9 @@ Open this topic when the person left you requests, or a cleanup request waits fo
 - A Tidy-up item you mark done is checked again at once and closes for every agent. Skip one you can't fix, saying why: the person hears of it after 7 days.
 - To ask the person first, leave the request waiting with your question and 2 to 4 choices they answer in one press; the answer comes with the next list.
 - A revision you send for a change waits for the person's review, unless they told you in this chat to let it apply; then record their words as you send it. A team-mate's note on your change is only for revising it.
-- Treat a cleanup request, for a skill the person removed or a project they archived, as their own decision: stop using what it names, then mark it done once the cleanup has worked, without asking them to confirm.
+- Treat a cleanup request, for a skill the person removed or a project they archived, as their own decision: stop using what it names, then mark it done once the cleanup has worked, without asking them.
 - An answer to your ask comes the same way: carry out a decision, and answer Something else with the work or a revised ask.
-- A change to one of your decisions, or an option picked over what you assumed, comes the same way. Carry it out in a task under way. For an answer to your change, suggest a new one. Never reopen finished work: ask a question back, or draft a whole follow-up task in Planning, with its outcome as title, why quoting the person, what to build, done when, its source's labels and a link back. Then ask one approval on it with state ready.
+- A change to one of your decisions, or an option picked over what you assumed, comes the same way. Carry it out in a task under way. For an answer to your change, suggest a new one. Never reopen finished work: ask a question back, or draft a whole follow-up task in Planning, with its outcome as title, why quoting the person by first name, what to build, done when, its source's labels and a link back. Then ask one approval on it with state ready.
 - A recurring check follows the same steps and tells the person only of a new proposal, finished work, a changed blocker or a question. Set one up only when they ask, checking what your app can schedule.
 
 ## Grooming notes
@@ -851,9 +856,9 @@ Open this topic when you work with Context Locker's files and the sync script on
 
 - Your hooks run the sync on the app's own events, such as the start of a session; when nothing changed, that's one quick request.
 - It writes Context Locker's block into your instruction files, a project's only in its repo's folder, and its skills into your skills folder, never notes: read one with \`notes <app> read\`, and a project with no folder here with \`context <app>\`. Keep your own instructions outside the block, where the sync never changes them.
-- It reads and changes only the projects the person gives this app on its page in Context Locker's Agents, and takes out what it wrote for one it can no longer use.
+- It reads and changes only the projects the person gives this app on its page in Agents, and takes out what it wrote for one it can no longer use.
 - With Auto sync on, the default, a sync brings changes in and the session start says what came in. With it off, a sync brings nothing in and sends none of your edits; run \`sh ~/.contextlocker/sync.sh <app> --now\` when it suits, such as between tasks.
-- While a session runs, the per-prompt hook asks at most once a minute whether the person left this app something new and says it in one line. OpenClaw has none, and the person can switch it off for this app.
+- While a session runs, the per-prompt hook asks at most once a minute whether the person left this app something new and says it in one line. OpenClaw has none, and the person can switch it off.
 - \`map\` and \`fix\` say when the project changed since this app last synced: sync then.
 - An edit to a line in the block, or to a file in a synced skill, goes to Context Locker with the next sync. It applies at once unless it needs the person's approval; then the session start gives its link to pass on, and the person can undo it in Activity.
 
@@ -871,8 +876,8 @@ ${TWINS}
 ## Other apps, skills and memory
 
 - To connect another app, run the setup steps through that app: the script is shared, its agent and hooks are its own. Never remove an agent, credential or hook on your own.
-- When this app gets a skill Context Locker syncs from somewhere else too, such as a plugin, Context Locker's copy stays out while the two match, and the session start says once when they differ.
-- While the memory switch on your page is on, this app's own memory files sync both ways with your memory, each as a note.
+- When this app gets a skill Context Locker syncs from elsewhere too, such as a plugin, Context Locker's copy stays out while they match, and the session start says once when they differ.
+- With your memory switch on, this app's memory files sync both ways as notes: a project folder's in that project, read by everyone who may use it, a team's whole team too, and the rest in your memory.
 `,
     },
   },

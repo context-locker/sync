@@ -181,7 +181,7 @@ describe("a request for work is shaped into a task fit for Ready (CLK-614)", () 
         /Read what's there now where it points: the code, the docs or the app, looking only\. Say what you read and when\./,
         /Split asks that stand apart into a task each\./,
         /Judge it: what it adds and takes away, what it meets in a preference, a source of truth or work under way, and whether it can work as asked\./,
-        /its outcome as title, Why quoting the person's words with their date, What's there now with its evidence, what to build, Done when, Left out, labels and links\./,
+        /its outcome as title, Why quoting the person's words with their first name and the date, What's there now with its evidence, what to build, Done when, Left out, labels and links\./,
         /Keep the depth in proportion\. A small fix needs a line on what's there now, the change and Done when\./,
         /Settle what's cheap to change and record each call on the task\. Ask the rest from its item, one decision at a time, with the evidence and 2 to 4 choices\./,
         /when it's unclear, meets something that holds or can't work as asked, and make no task until it's answered\./,
@@ -224,6 +224,44 @@ describe("an agent hears its project's news, by the call or the folder (CLK-609)
     assert.match(
       topic("sync"),
       /In a project's folder, the session start and the line at a prompt say that project's news with what's outside projects\. Another project's waits for a session there, and `fix <app> --all` lists every one\./,
+    );
+  });
+});
+
+// Alan, 2 Dec 2026: a member's project memory is the whole project's, and a
+// private memory, even about a project, goes in Personal context
+describe("memory files from a project's folder are the project's (CLK-616)", () => {
+  it("says so in the sync topic, and where a private memory goes in every setting", () => {
+    const topic = (setting: GuideEnvironment, file: string) =>
+      guideTopics(setting).find((one) => one.file === file)!.text;
+    assert.match(
+      topic("sync", "topics/sync.md"),
+      /this app's memory files sync both ways as notes: a project folder's in that project, read by everyone who may use it, a team's whole team too, and the rest in your memory\./,
+    );
+    // On a computer, a memory naming no place goes to the folder's project,
+    // so "project": null names Personal context there
+    for (const [setting, none] of [
+      ["mcp", "no project"],
+      ["sync", '"project": null'],
+    ] as const)
+      assert.match(
+        topic(setting, "topics/memory.md"),
+        new RegExp(
+          `\\n- Keep a private memory, even a private observation about a project, in Personal context, with remember, kind memory and ${none}, and keep it out of a memory file in a project's folder\\.\\n`,
+        ),
+      );
+  });
+
+  it("says where a memory naming no place goes: on a computer the folder's project, else Personal context (CLK-616)", () => {
+    const memory = (setting: GuideEnvironment) =>
+      guideTopics(setting).find((one) => one.file === "topics/memory.md")!.text;
+    assert.match(
+      memory("mcp"),
+      /A memory goes in the memory note of the place it's about: a project, Personal context with no project named, or a team's Team context\./,
+    );
+    assert.match(
+      memory("sync"),
+      /A memory goes in the memory note of the place it's about: a project, a team's Team context, or with no place named the project whose folder you work in, else Personal context\./,
     );
   });
 });

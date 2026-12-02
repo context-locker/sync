@@ -115,7 +115,7 @@ describe("a file too small for every preference whole (G1-336)", () => {
         `- ${each.name}: ${firstSentence(each.text).first} ${TEXT.shortenedMark}`,
       );
       assert.ok(whole !== short, each.name);
-      // Whole ones first, in the person's order, About first
+      // Whole ones first, in the person's order, facts first
       if (short) shortenedYet = true;
       else
         assert.ok(!shortenedYet, `${each.name} is whole after a shortened one`);

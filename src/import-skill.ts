@@ -34,7 +34,7 @@ export const RESERVED_SKILL_PREFIX = "context-locker-";
  * playbook: the version goes up whenever the steps change.
  */
 export const IMPORT_SKILL_ID = "c0de0000-6a7e-4e00-8000-000000000001";
-export const IMPORT_SKILL_VERSION = 27;
+export const IMPORT_SKILL_VERSION = 28;
 
 /**
  * What the skill may take. The Agent Skills format and Hermes allow a
@@ -404,7 +404,7 @@ function skillMd(harness: CompiledHarness | "mcp"): string {
     "  3. A project's own beats the general one.",
     '- When the rules can\'t pick, keep the likelier one and give it an `ask`: one short question that picking it answers yes to, such as "Indent Python with spaces? Another rule says tabs." The inbox shows the question beside it.',
     '- Give every item, including notes and links, a required `brief`: what it brings in, then why it belongs in the project, in two or three sentences of at most 280 characters, such as "Asks for the year in every date. Two of Claude Code\'s instruction files say so." Present tense, with no task, change, line or section numbers. The inbox shows it.',
-    `- For a preference, About fact or skill the project already has, set \`base_version\` to the version ${harness === "mcp" ? "`get_context` shows" : "`context-locker.md` shows, if it shows one"}. The inbox shows the person what the project has beside it.`,
+    `- For a preference, fact or skill the project already has, set \`base_version\` to the version ${harness === "mcp" ? "`get_context` shows" : "`context-locker.md` shows, if it shows one"}. The inbox shows the person what the project has beside it.`,
     "- For an item from one of your files in the working set, give each of those sources `lines`: the exact lines the item came from in that file, as its copy holds them. Copy them with a command that prints them, such as `sed -n '12,14p'` on the copy, never by retyping. Give only the lines that say this item, never a heading or a line it shares with another item. When it came from two places in one file, name the file once for each place, each with its lines. Leave `lines` out for a skill, which the sync replaces whole, and for any source that isn't one of your files.",
     "",
     "## 4. Submit",
