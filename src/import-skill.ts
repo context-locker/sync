@@ -34,7 +34,7 @@ export const RESERVED_SKILL_PREFIX = "context-locker-";
  * playbook: the version goes up whenever the steps change.
  */
 export const IMPORT_SKILL_ID = "c0de0000-6a7e-4e00-8000-000000000001";
-export const IMPORT_SKILL_VERSION = 28;
+export const IMPORT_SKILL_VERSION = 29;
 
 /**
  * What the skill may take. The Agent Skills format and Hermes allow a
@@ -74,7 +74,7 @@ export const IMPORT_PLAN_EXAMPLE = Object.freeze({
   ],
   items: [
     {
-      type: "about",
+      type: "fact",
       name: "role",
       text: "Nova runs Scrollport, a design studio, and decides on design.",
       applies_to: "personal context",
@@ -380,7 +380,7 @@ function skillMd(harness: CompiledHarness | "mcp"): string {
     "| What you found | It becomes |",
     "| --- | --- |",
     '| How the person likes work done, such as "write dates with the year" | A `preference` |',
-    "| A fact about the person or their company, such as their role | An `about` fact |",
+    "| A fact about the person or their company, such as their role | A `fact` |",
     "| A procedure they repeat | A `skill`, with all its files |",
     "| Where something lives, such as a repo, doc, runbook or channel | A link, the `pointer` type, one for each document |",
     "| A person, company or competitor | A `note` of kind `research` |",
@@ -435,10 +435,10 @@ function planMd(): string {
     "- `plan_id`: keep the one the sync script wrote. Send the same one if you send the plan again, so nothing comes in twice. A chat app makes a random UUID once.",
     "- `new_projects`: projects to make, each with a `name` and `why`, one line on what it's for. One is made only when the person brings something into it. Leave it out when there are none.",
     "- `items`: up to 300. Each has a `type`, `applies_to` (`personal context`, or a project's name or id, a new one's included) and `sources`: every source it came from, each with `app`, `path` and `date` as `sources.tsv` gives them, and `kind` if you like (`session` for work written in the conversation). A source that's one of your files has `lines` too: the exact lines the item came from there, with line breaks between them, as its copy holds them. Once the person picks the item, your next sync takes them out of the file, if they're still exactly as given. A required `brief` says what it brings in and why, in two or three sentences of at most 280 characters, and the inbox shows it. When you can't tell where it belongs, `could_apply_to` names up to 5 other places it could go, for the person to pick.",
-    "  - `preference` and `about`: `name` (lowercase words joined by hyphens) and `text`, up to 800 characters, with no empty lines, whose first sentence carries the whole rule on its own, in at most 200 characters, as a plan with a longer one is refused.",
+    "  - `preference` and `fact`: `name` (lowercase words joined by hyphens) and `text`, up to 800 characters, with no empty lines, whose first sentence carries the whole rule on its own, in at most 200 characters, as a plan with a longer one is refused.",
     "  - `skill`: `name` and `files`, each with `path`, `content` and optional `encoding` (`utf8` by default, or `base64` for binary bytes). Preserve file bytes and paths, including empty files. A new skill needs SKILL.md, with front matter whose name matches. For a skill the project already has, send only the files to add or replace. Its sources have no `lines`, as the sync replaces a skill whole.",
-    "  - A `preference`, `about` or `skill` the rules couldn't settle has an `ask`: one question of up to 200 characters that picking it answers yes to. The inbox shows it.",
-    "  - For a `preference`, `about` or `skill` the project already has: `base_version`, the version you read.",
+    "  - A `preference`, `fact` or `skill` the rules couldn't settle has an `ask`: one question of up to 200 characters that picking it answers yes to. The inbox shows it.",
+    "  - For a `preference`, `fact` or `skill` the project already has: `base_version`, the version you read.",
     "  - `pointer`, for a link: `title`, `kind` (plan, spec, decision, research, idea, log, design, runbook, onboarding, code, run-test or channel), `address` (an http or https address, or a path in the repo: a document's own file or page, never its folder) and `description` (one line of up to 200 characters on what it holds and when to open it). It can also have `use_as` (source-of-truth or reference), `area`, `start_here` and `labels`.",
     `  - \`note\`: \`title\`, \`kind\` (plan, spec, decision, research, idea, log, design, runbook or onboarding), \`description\` (one line), \`text\` (Markdown, up to ${NOTE_FILE_RULES.bytes / 1024} KB) and 1 to 20 \`labels\`. Draw a diagram in the text as a \`mermaid\` code block, which Context Locker draws, rather than a line saying where it was. Use labels the project already has where one fits. It can also have \`use_as\` (source-of-truth or reference), \`area\` and \`start_here\`.`,
     "- `left_out`: up to 300 entries, each with `summary`, `reason` and `sources`, without `lines`, as what's left out stays where it is. Its `summary` says what it was in a few words that don't repeat it, such as \"A personal detail about family\": never the detail itself, and never a secret. The reason is personal, secret, transcript, stale, memory, memory_files, local, duplicate, conflict, over_cap, unreachable, declined or other, and other needs a `detail`. Put alike drops in one entry, with all their sources.",
