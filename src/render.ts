@@ -57,15 +57,25 @@ export const TEXT = {
    * own, so an edit there is never read back
    */
   rulesHeading: "### Standing rules",
+  /**
+   * Who the agent works for and what to call them (CLK-619), from the name
+   * in the profile of the person who connected it, first under the global
+   * block's rules heading and at the head of get_context and a brief
+   */
+  workFor: (who: { name: string; first: string }) =>
+    `You work for ${who.name}. Call them ${who.first}.`,
   /** The heading over this connection's own preferences, from its memory (G1-299) */
   memoryHeading: "### Your memory",
   /** The intro of OpenClaw's second file, for preferences that didn't fit in USER.md. */
   moreIntro:
     "More of your preferences, kept in sync by Context Locker. To change one, edit its line here. The next sync saves your edit in Context Locker, unless it needs approval first.",
   noPreferences: "No preferences saved yet.",
-  /** Headings, used only when some preferences are in About */
-  aboutUser: "### About the person",
-  aboutProject: "### About this project",
+  /**
+   * The heading over the facts, used only when some preferences are facts:
+   * Facts and Preferences are the two parts of Instructions, under the block's own
+   * place, as the web app names them (CLK-616)
+   */
+  factsHeading: "### Facts",
   /**
    * The heading over a team's preferences in its project's block, read only
    * there (G1-329), and what it says under it
@@ -506,9 +516,9 @@ function shortenedNote(
   return [TEXT.shortened(shortened.size - names, names)];
 }
 
-/** About first, then the rest, each in the order given. */
+/** Facts first, then the rest, each in the order given. */
 function aboutFirst(preferences: PreferenceInput[]): PreferenceInput[] {
-  // A team's come first, About first among them too (G1-329)
+  // A team's come first, facts first among them too (G1-329)
   const theirs = preferences.filter((preference) => preference.team);
   const own = preferences.filter((preference) => !preference.team);
   return [
@@ -539,13 +549,12 @@ function editable(list: readonly PreferenceInput[]): ItemRef[] {
 }
 
 /**
- * The preference lines, under About and Preferences headings when some are
- * in About or a section comes before them, and as a plain list otherwise, as
- * before About existed.
+ * The preference lines, under Facts and Preferences headings when some are
+ * facts or a section comes before them, and as a plain list otherwise, as
+ * before facts existed.
  */
 function preferenceSections(
   preferences: PreferenceInput[],
-  aboutHeading: string,
   headed = false,
   shortened: ReadonlyMap<PreferenceInput, Shortened> = new Map(),
   /** The team's name, for a team's project (G1-329) */
@@ -571,7 +580,7 @@ function preferenceSections(
   return [
     ...teamSection,
     ...(about.length > 0
-      ? [`${aboutHeading}\n\n${about.map(line).join("\n")}`]
+      ? [`${TEXT.factsHeading}\n\n${about.map(line).join("\n")}`]
       : []),
     ...(rest.length > 0
       ? [`${TEXT.preferencesHeading}\n\n${rest.map(line).join("\n")}`]
@@ -594,8 +603,6 @@ export interface BlockPlan {
   /** Leave out preferences whose wording looks like prompt injection. */
   shared?: boolean;
   footer?: string;
-  /** The heading over About, when some preferences are in it. About the user, unless set. */
-  aboutHeading?: string;
   /** A project's map, whose Start here entries and docs home join its block */
   map?: MapPlan;
   /** Always put the preferences under their headings, as after the standing rules (G1-309) */
@@ -646,7 +653,6 @@ function assemble(
     sections.push(
       ...preferenceSections(
         kept,
-        plan.aboutHeading ?? TEXT.aboutUser,
         plan.headed === true || map.startHere.length > 0,
         shortened,
         plan.team,
@@ -728,7 +734,7 @@ function chooseShown(
 
 /**
  * Builds a managed block within its byte budget. A project's Start here
- * entries and docs home go in first, then preferences in order, About first,
+ * entries and docs home go in first, then preferences in order, facts first,
  * until the next one wouldn't fit; the rest are counted in a line that says
  * where they are, so nothing is cut without saying so.
  */
@@ -851,7 +857,7 @@ export function renderContext(
         intro,
         ...map.startHere,
         ...(list.length > 0
-          ? preferenceSections(list, TEXT.aboutProject, headed, shortened, team)
+          ? preferenceSections(list, headed, shortened, team)
           : mapped && overflowCount === 0
             ? [TEXT.noPreferences]
             : []),

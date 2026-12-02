@@ -48,6 +48,55 @@ describe("Context Locker's guide (G1-309)", () => {
     }
   });
 
+  it("sends a file to its one-time address and never as text, and on a computer says so for a project only MCP reaches (CLK-622)", () => {
+    const topic = (environment: GuideEnvironment, file: string) =>
+      guideTopics(environment).find((candidate) => candidate.file === file)!
+        .text;
+    const files = topic("mcp", "topics/files.md");
+    assert.match(files, /one-time address the reply gives/);
+    assert.match(
+      files,
+      /Never send it as text: when you can't send it, give its web address, or ask the person to let your shell reach the address or to add the file\./,
+    );
+    for (const environment of ENVIRONMENTS)
+      for (const file of ["files", "tasks", "ask-parts"])
+        assert.doesNotMatch(
+          topic(environment, `topics/${file}.md`),
+          /as text in parts/,
+          `${environment} ${file}`,
+        );
+    // On a computer, the files topic says it in a line of its own, and the
+    // tasks and ask-parts topics where they say how to send each file
+    assert.ok(
+      topic("sync", "topics/files.md").includes(
+        "\n- In a project only your MCP tools reach, send files to upload's one-time address.\n",
+      ),
+    );
+    for (const file of ["tasks", "ask-parts"])
+      assert.ok(
+        topic("sync", `topics/${file}.md`).includes(
+          "Send each with `files <app> upload <path>`, or to upload's one-time address in a project only your MCP tools reach, ",
+        ),
+        file,
+      );
+    for (const file of ["files", "tasks", "ask-parts"])
+      assert.doesNotMatch(
+        topic("mcp", `topics/${file}.md`),
+        /only your MCP tools reach/,
+        file,
+      );
+  });
+
+  it("tells an agent in ChatGPT to pass the file to upload, in the chat apps' files topic alone (CLK-625)", () => {
+    const line = "In ChatGPT, pass the file to upload as file.";
+    const files = (environment: GuideEnvironment) =>
+      guideTopics(environment).find(
+        (topic) => topic.file === "topics/files.md",
+      )!.text;
+    assert.ok(files("mcp").includes(line));
+    assert.ok(!files("sync").includes(line));
+  });
+
   it("lists each topic in its index, in one line, and nothing else", () => {
     for (const environment of ENVIRONMENTS) {
       const files = guideSkillFiles(environment);
@@ -181,7 +230,7 @@ describe("a request for work is shaped into a task fit for Ready (CLK-614)", () 
         /Read what's there now where it points: the code, the docs or the app, looking only\. Say what you read and when\./,
         /Split asks that stand apart into a task each\./,
         /Judge it: what it adds and takes away, what it meets in a preference, a source of truth or work under way, and whether it can work as asked\./,
-        /its outcome as title, Why quoting the person's words with their date, What's there now with its evidence, what to build, Done when, Left out, labels and links\./,
+        /its outcome as title, Why quoting the person's words with their first name and the date, What's there now with its evidence, what to build, Done when, Left out, labels and links\./,
         /Keep the depth in proportion\. A small fix needs a line on what's there now, the change and Done when\./,
         /Settle what's cheap to change and record each call on the task\. Ask the rest from its item, one decision at a time, with the evidence and 2 to 4 choices\./,
         /when it's unclear, meets something that holds or can't work as asked, and make no task until it's answered\./,
@@ -224,6 +273,44 @@ describe("an agent hears its project's news, by the call or the folder (CLK-609)
     assert.match(
       topic("sync"),
       /In a project's folder, the session start and the line at a prompt say that project's news with what's outside projects\. Another project's waits for a session there, and `fix <app> --all` lists every one\./,
+    );
+  });
+});
+
+// Alan, 2 Dec 2026: a member's project memory is the whole project's, and a
+// private memory, even about a project, goes in Personal context
+describe("memory files from a project's folder are the project's (CLK-616)", () => {
+  it("says so in the sync topic, and where a private memory goes in every setting", () => {
+    const topic = (setting: GuideEnvironment, file: string) =>
+      guideTopics(setting).find((one) => one.file === file)!.text;
+    assert.match(
+      topic("sync", "topics/sync.md"),
+      /this app's memory files sync both ways as notes: a project folder's in that project, read by everyone who may use it, a team's whole team too, and the rest in your memory\./,
+    );
+    // On a computer, a memory naming no place goes to the folder's project,
+    // so "project": null names Personal context there
+    for (const [setting, none] of [
+      ["mcp", "no project"],
+      ["sync", '"project": null'],
+    ] as const)
+      assert.match(
+        topic(setting, "topics/memory.md"),
+        new RegExp(
+          `\\n- Keep a private memory, even a private observation about a project, in Personal context, with remember, kind memory and ${none}, and keep it out of a memory file in a project's folder\\.\\n`,
+        ),
+      );
+  });
+
+  it("says where a memory naming no place goes: on a computer the folder's project, else Personal context (CLK-616)", () => {
+    const memory = (setting: GuideEnvironment) =>
+      guideTopics(setting).find((one) => one.file === "topics/memory.md")!.text;
+    assert.match(
+      memory("mcp"),
+      /A memory goes in the memory note of the place it's about: a project, Personal context with no project named, or a team's Team context\./,
+    );
+    assert.match(
+      memory("sync"),
+      /A memory goes in the memory note of the place it's about: a project, a team's Team context, or with no place named the project whose folder you work in, else Personal context\./,
     );
   });
 });
