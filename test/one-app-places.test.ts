@@ -95,10 +95,9 @@ test("a Start here link or a documentation location says when only one app can o
       is_default: true,
     },
   ]);
-  assert.match(
-    rule,
-    /Keep anything another agent needs where every app can read it: a place only one app can open, such as a Claude artifact, a chat, a session's own files or a page on localhost, is fine as a view or a working copy, never as its only home\./,
-  );
+  // The standing rules say where what another agent needs is kept, once
+  // (CLK-640), and the rule here doesn't repeat it
+  assert.doesNotMatch(rule, /only one app can open/);
   assert.match(
     rule,
     /- Dashboard: http:\/\/localhost:3000\/ \(only the computer that serves it can open it\)/,

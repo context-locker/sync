@@ -86,6 +86,8 @@ export interface StartHereInput extends ItemRef {
    * counts for nothing against Start here's most (CLK-616)
    */
   memory?: boolean;
+  /** A table, whose rows an agent finds rather than reads whole (CLK-636) */
+  table?: boolean;
 }
 
 /**

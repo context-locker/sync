@@ -8,9 +8,9 @@ This repository is a published copy of the code Context Locker runs. It's update
 
 ## Setting up an app
 
-Paste this line into the AI app you want to connect: `Set up Context Locker: download https://context.locker/setup/SKILL.md with curl and follow the steps in it`. That address always has the newest steps, now [`setup/v77`](setup/v77), which runs `context-locker@0.1.18`, bundling script 40, then saves script 64, the newest, over it, adds the session-end hook the plan shows and runs the doctor. The setup command 0.1.20, on npm since 10 Nov 2026, bundles script 49, and script 64 is saved over it the same way. Connect an AI app in Context Locker gives any app the same steps with a one-time code: `Connect to Context Locker: read https://context.locker/setup/SKILL.md and follow its steps for yourself, with this one-time code: <code>`. Since setup 37, their first step finds each app's own way in: device sync, as below, for an app that runs commands on a computer it keeps; a key it claims with the code, for an app in the cloud that adds an MCP server with a header; or the person's account connector, whose steps it gives them in the chat, for a chat app or any other app.
+Paste this line into the AI app you want to connect: `Set up Context Locker: download https://context.locker/setup/SKILL.md with curl and follow the steps in it`. That address always has the newest steps, now [`setup/v80`](setup/v80), which runs `context-locker@0.1.21`, on npm since 8 Dec 2026. It bundles script 66, the newest, keeps a newer one, and adds the session-start, per-prompt and session-end hooks itself, so nothing is saved over it or added by hand. Connect an AI app in Context Locker gives any app the same steps with a one-time code: `Connect to Context Locker: read https://context.locker/setup/SKILL.md and follow its steps for yourself, with this one-time code: <code>`. Since setup 37, their first step finds each app's own way in: device sync, as below, for an app that runs commands on a computer it keeps; a key it claims with the code, for an app in the cloud that adds an MCP server with a header; or the person's account connector, whose steps it gives them in the chat, for a chat app or any other app.
 
-Setup configures only the app running it, when reliable session markers identify it. Otherwise select one explicitly, for example `npx context-locker@0.1.20 setup --app codex`. Installed folders and commands never select other apps. Connection registration, credentials, pending approval, synced files and hooks all belong to the selected app; the shared sync script stays reusable. Run setup separately in another app to connect it. Repeating setup preserves existing connections and does not duplicate hooks.
+Setup configures only the app running it, when reliable session markers identify it. Otherwise select one explicitly, for example `npx context-locker@0.1.21 setup --app codex`. Installed folders and commands never select other apps. Connection registration, credentials, pending approval, synced files and hooks all belong to the selected app; the shared sync script stays reusable. Run setup separately in another app to connect it. Repeating setup preserves existing connections and does not duplicate hooks.
 
 The browser approval names that app and lets you name the connection. The command takes a cloud session it recognises to run in the Cloud, and any other app to run on its computer, unless you pass `--environment computer` or `--environment cloud`. It writes the selected app's files, adds its sync hook and runs the doctor. Import is separate, with an agreed scope and approval: an app imports only its own files, and reading them doesn't connect or configure anything. When you tick Bring in as you approve the connection, or as you make its one-time code, setup's last line tells the app to import now, and a Claude Code or Codex session start says so once. The import waits in your inbox, where you pick what comes in. Existing connections and hooks are never removed automatically.
 
@@ -189,7 +189,7 @@ Script 61, in setup 74, adds one command, `automation <app> <request.json>`, the
 
 ## A session's end
 
-Script 62, in setup 75, tells Context Locker when an agent's session ends, so another session of the same agent can take over its tasks at once. Its new mode, `end <app>`, is the hook at a session's end: Claude Code and Codex run it on SessionEnd. It reads the session's id from the hook's JSON and posts it in one call that gives up after a second, prints nothing and always exits 0. Claude Code's session start keeps the session's id for the commands the session runs, so a task claimed from that session names it. The setup command adds the session-end hook from its next version; until then, the steps add the hook the plan shows.
+Script 62, in setup 75, tells Context Locker when an agent's session ends, so another session of the same agent can take over its tasks at once. Its new mode, `end <app>`, is the hook at a session's end: Claude Code and Codex run it on SessionEnd. It reads the session's id from the hook's JSON and posts it in one call that gives up after a second, prints nothing and always exits 0. Claude Code's session start keeps the session's id for the commands the session runs, so a task claimed from that session names it. The setup command adds the session-end hook from 0.1.21, which setup 80 runs; until then, the steps added the hook the plan shows.
 
 ## Each agent hears its own project's news
 
@@ -198,6 +198,18 @@ Script 63, in setup 76, has the per-prompt hook send the project of the folder i
 ## Which repository a memory folder belongs to
 
 Script 64, in setup 77, tells Context Locker which repository each of Claude Code's memory folders belongs to. Claude Code names a memory folder after its working folder's path, so the script names the folders the computer knows the same way: those linked to a project, the session's project's folder and the git worktrees of each, by their listed paths and their paths with no links. For each memory folder that holds a memory file and has one of those names, it sends the folder with its working folder's git remote, only when the list changes, and stays quiet unless sending fails. It never reads a transcript or a memory file for this, and nothing moves: a later release shares a project folder's memory files with that project.
+
+## Each choice of a question back says what it does
+
+Script 65, in setup 78, has `fix <app> --waiting <id> --reason "<question>"` take 2 to 4 `--choice "<label>"`, each followed by `--does "<line>"`, in sh and PowerShell alike, so every choice on an agent's question back says what picking it does, as its card shows. A choice without its line, or a line without `--waiting`, is a usage error. The help says the limits: a label of at most 60 characters and a line of at most 100.
+
+## Leaving a card as it is
+
+Script 66, in setup 79, lets an agent on a computer leave a Tidy-up card the person sent it with their own words as it is, saying why: `fix <app> --leave <id> --reason "<why>"` in sh, and `-Leave <id> -Reason "<why>"` or `--leave` in PowerShell. Context Locker takes it only on a card the person sent with their own words, and puts it away under Recently finished with Bring it back.
+
+## Setup in one command
+
+Setup 80 runs the setup command 0.1.21, published on 8 Dec 2026, which bundles script 66, the same scripts as setup 79, byte for byte, and adds the session-end hook with the session start's and the per-prompt hook. So setup 80's steps drop setup 79's three that saved script 66 over the setup command's, added the session-end hook by hand and ran the doctor again, and `npx context-locker setup` with no version leaves script 66, where 0.1.20 left script 49, which a session start then asked to set Context Locker up again.
 
 ## Memory, lessons and the memory switch
 

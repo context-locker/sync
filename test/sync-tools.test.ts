@@ -424,6 +424,7 @@ describe("the sync scripts' tools", () => {
               "--to": "-To",
               "--done": "-Done",
               "--skip": "-Skip",
+              "--leave": "-Leave",
               "--waiting": "-Waiting",
               "--working": "-Working",
               "--recap": "-Recap",
@@ -1026,6 +1027,18 @@ describe("the sync scripts' tools", () => {
             `${outcome}\nThe person's exact words.\n`,
           );
         }
+        // A card the person sent with their words is left as it is, with
+        // why (CLK-678)
+        const left = await run(shell, machine, {
+          mode: "fix",
+          args: ["--leave", id, "--reason", "They'll trim it themselves."],
+        });
+        assert.equal(left.status, 0, left.stderr);
+        assert.equal(
+          fake.marks.at(-1)?.body,
+          "left\nThey'll trim it themselves.\n",
+        );
+        assert.match(fake.marks.at(-1)?.type ?? "", /^text\/plain/);
         // An app says it has started on one (G1-269), saying what it's
         // doing only if it likes
         const started = await run(shell, machine, {
@@ -1067,7 +1080,8 @@ describe("the sync scripts' tools", () => {
         });
         assert.equal(reading.status, 2);
         // A question back with 2 to 4 choices goes with --waiting, as JSON
-        // with a fresh request_id the script makes (G1-272)
+        // with a fresh request_id the script makes (G1-272), each choice
+        // followed by --does, what picking it does, on one line (CLK-630)
         const asking = await run(shell, machine, {
           mode: "fix",
           args: [
@@ -1077,8 +1091,12 @@ describe("the sync scripts' tools", () => {
             "Which guide should the steps follow?",
             "--choice",
             "The 2025 guide",
+            "--does",
+            "The steps follow last year's screens.",
             "--choice",
             'The "2026" guide',
+            "--does",
+            "The steps follow the new\nscreens, from \\January.",
           ],
         });
         assert.equal(asking.status, 0, asking.stderr);
@@ -1089,7 +1107,16 @@ describe("the sync scripts' tools", () => {
           {
             outcome: "waiting",
             reason: "Which guide should the steps follow?",
-            choices: ["The 2025 guide", 'The "2026" guide'],
+            choices: [
+              {
+                label: "The 2025 guide",
+                does: "The steps follow last year's screens.",
+              },
+              {
+                label: 'The "2026" guide',
+                does: "The steps follow the new screens, from \\January.",
+              },
+            ],
             request_id: undefined,
           },
         );
@@ -1097,13 +1124,100 @@ describe("the sync scripts' tools", () => {
           asked.request_id,
           /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
         );
+        const marked = fake.marks.length;
+        const choice = (label: string, does?: string) =>
+          does === undefined
+            ? ["--choice", label]
+            : ["--choice", label, "--does", does];
         for (const args of [
-          ["--waiting", id, "--reason", "Which?", "--choice", "Only one"],
-          ["--done", id, "--choice", "One", "--choice", "Two"],
+          [
+            "--waiting",
+            id,
+            "--reason",
+            "Which?",
+            ...choice("One", "Does one."),
+          ],
+          [
+            "--done",
+            id,
+            ...choice("One", "Does one."),
+            ...choice("Two", "Does two."),
+          ],
+          // A choice without its line, or with a blank one
+          [
+            "--waiting",
+            id,
+            "--reason",
+            "Which?",
+            ...choice("One"),
+            ...choice("Two"),
+          ],
+          [
+            "--waiting",
+            id,
+            "--reason",
+            "Which?",
+            ...choice("One", "Does one."),
+            ...choice("Two"),
+          ],
+          [
+            "--waiting",
+            id,
+            "--reason",
+            "Which?",
+            ...choice("One", "Does one."),
+            ...choice("Two", " "),
+          ],
+          // A line before its choice, or two for one choice
+          [
+            "--waiting",
+            id,
+            "--reason",
+            "Which?",
+            "--does",
+            "Does one.",
+            "--choice",
+            "One",
+            ...choice("Two", "Does two."),
+          ],
+          [
+            "--waiting",
+            id,
+            "--reason",
+            "Which?",
+            ...choice("One", "Does one."),
+            "--does",
+            "Again.",
+            ...choice("Two", "Does two."),
+          ],
+          [
+            "--waiting",
+            id,
+            "--reason",
+            "Which?",
+            "--choice",
+            "One",
+            "--choice",
+            "Two",
+            "--does",
+            "Does one.",
+            "--does",
+            "Does two.",
+          ],
+          // A line with no question
+          ["--waiting", id, "--reason", "Which?", "--does", "Does one."],
+          ["--done", id, "--does", "Does one."],
         ]) {
           const refused = await run(shell, machine, { mode: "fix", args });
           assert.equal(refused.status, 2, args.join(" "));
         }
+        // None of them reached Context Locker
+        assert.equal(fake.marks.length, marked);
+        const outside = await run(shell, machine, {
+          mode: "tasks",
+          args: ["list", "--does", "Does one."],
+        });
+        assert.equal(outside.status, 2, outside.stderr);
         const original = await run(shell, machine, {
           mode: "fix",
           args: ["--request", id, "--offset", "12000"],
@@ -1148,7 +1262,7 @@ describe("the sync scripts' tools", () => {
         );
       });
 
-      it("takes fix's options only for fix, one mark at a time, with a reason to skip", async () => {
+      it("takes fix's options only for fix, one mark at a time, with a reason to skip or leave", async () => {
         const machine = computer(shell);
         const id = randomUUID();
         for (const [mode, args] of [
@@ -1156,6 +1270,9 @@ describe("the sync scripts' tools", () => {
           ["fix", ["--done", id.toUpperCase()]],
           ["fix", ["--skip", id]],
           ["fix", ["--skip", id, "--reason", "   "]],
+          ["fix", ["--leave", id]],
+          ["fix", ["--leave", id, "--reason", "   "]],
+          ["fix", ["--leave", id, "--skip", id, "--reason", "Both."]],
           ["fix", ["--done", id, "--reason", "Fixed."]],
           ["fix", ["--done", id, "--skip", id, "--reason", "Both."]],
           ["fix", ["--all", "--done", id]],

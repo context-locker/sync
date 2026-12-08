@@ -119,12 +119,17 @@ export const TEXT = {
    * the sync writes, and the tool over MCP (G1-335)
    */
   onboarding: (reach: Reach) =>
-    `Start each session with a three-line startup brief for the person: the project, the sources you'll use, and your first step. These come from the project's map in Context Locker. Read the Start here descriptions above now, and open an entry only when the work needs it. When the work needs more of the map, ${reach === "sync" ? "run the sync script's `map <app>`" : "call Context Locker's project_map tool if you have it"}.`,
+    `Read the Start here descriptions above now, and open an entry only when the work needs it. When the work needs more of the map, ${reach === "sync" ? "run the sync script's `map <app>`" : "call Context Locker's project_map tool if you have it"}.`,
   /** After a note that has no file here, which the reader can open */
   readNote: (reach: Reach) =>
     reach === "sync"
       ? "Read it with the sync script's `notes <app> read`."
       : "Read it with read_note, if you have it.",
+  /** After a table, such as a project's lessons, whose rows the reader finds (CLK-636) */
+  findRows: (reach: Reach) =>
+    reach === "sync"
+      ? "Find its rows with the sync script's `table <app>`, action find."
+      : "Find its rows with the table tool, action find, if you have it.",
   startHereOverflow: (count: number) =>
     count === 1
       ? "1 more Start here entry didn't fit here. It's in Context Locker."
@@ -240,7 +245,8 @@ export function startHereLine(
     const only = oneAppOnly(entry.address);
     return `- [${title}](${destination}) ${only ? `(${plainMarkdown(entry.kind)}, ${only})` : facts}: ${plainMarkdown(entry.summary)}${id}`;
   }
-  return `- ${title} ${facts}: ${sentence(entry.summary)} ${TEXT.readNote(options.reach ?? "mcp")}${id}`;
+  const read = entry.table ? TEXT.findRows : TEXT.readNote;
+  return `- ${title} ${facts}: ${sentence(entry.summary)} ${read(options.reach ?? "mcp")}${id}`;
 }
 
 /**
@@ -271,7 +277,7 @@ export function docsHomeRule(home: DocsHome): {
 
 /** Where new documents go, said once wherever a project's locations are (G1-321) */
 export const DOCS_LOCATIONS_RULE =
-  "Keep existing documents at their authoritative locations. For a new document, use a location clearly matching its purpose, otherwise the default. If more than one fits, neither a purpose match nor a default exists, or you cannot access the chosen location, ask before saving elsewhere. Recording a location grants no access and copies nothing. Keep anything another agent needs where every app can read it: a place only one app can open, such as a Claude artifact, a chat, a session's own files or a page on localhost, is fine as a view or a working copy, never as its only home.";
+  "Keep existing documents at their authoritative locations. For a new document, use a location clearly matching its purpose, otherwise the default. If more than one fits, neither a purpose match nor a default exists, or you cannot access the chosen location, ask before saving elsewhere.";
 
 /** What a project with no documentation locations says */
 export const NO_DOCS_LOCATIONS =
@@ -306,7 +312,7 @@ export function docsLocationsRule(
  */
 export function workPlacesRule(places: WorkPlace[], budget = 3000): string {
   const rule =
-    "Keep existing tasks where they're tracked. For new work, use the place clearly matching its purpose, otherwise the default. If more than one fits, none fits and there's no default, or you can't reach the place, ask before choosing. Recording a place grants no access and copies nothing.";
+    "Keep existing tasks where they're tracked. For new work, use the place clearly matching its purpose, otherwise the default. If more than one fits, none fits and there's no default, or you can't reach the place, ask before choosing.";
   const lines = places.map((place) => {
     const where =
       place.kind === "board"

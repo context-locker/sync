@@ -211,6 +211,14 @@ export const RETIRED_WORDS = Object.freeze([
   { word: "connection", say: "an agent" },
   { word: "workspace", say: "a team, or nothing" },
   { word: "suggestion", say: "a change" },
+  // A change is never a proposal, as the glossary says (CLK-640)
+  { word: "proposal", say: "a change" },
+  // What Context Locker tells agents has names of its own (CLK-640)
+  {
+    word: "system prompt",
+    say: "Context Locker's instructions, the standing rules or the guide",
+  },
+  { word: "system skill", say: "the guide" },
   { word: "persona", say: "nothing, as it was never built" },
   // A doc's one line is its description, as a skill's is (CLK-524)
   { word: "summary", say: "a description, for a doc's one line" },
@@ -231,6 +239,9 @@ export const RETIRED_WORDS = Object.freeze([
     say: "Facts, or whose facts: mine, the team's or this project's",
   },
   { word: "About fact", say: "a fact" },
+  // A task's finish line is its definition of done, which was its Done when
+  // (CLK-657); a task's text with an older heading still counts
+  { word: "Done when", say: "definition of done" },
 ] as const);
 
 /**
@@ -297,6 +308,9 @@ export function retiredWords(
   count("connection", /\bconnections?(?:'s|s')?\b/gi);
   count("workspace", /\bworkspaces?(?:'s|s')?\b/gi);
   count("suggestion", /\bsuggestions?\b/gi);
+  count("proposal", /\bproposals?(?:'s|s')?\b/gi);
+  count("system prompt", /\bsystem prompts?\b/gi);
+  count("system skill", /\bsystem skills?\b/gi);
   count("persona", /\bpersonas?\b/gi);
   // What the + sends is a request to the person's agents (CLK-589)
   count("quick note", /\bquick\s+notes?\b/gi);
@@ -321,6 +335,9 @@ export function retiredWords(
   );
   count("About me", /\bAbout (?:me|this project|the (?:team|person))\b/g);
   count("About fact", /\bAbout facts?\b/g);
+  // As the name of a task's finish line, with its capital, so done when as
+  // plain words stays (CLK-657)
+  count("Done when", /\bDone when\b/g);
   return counts;
 }
 

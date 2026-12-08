@@ -1,5 +1,5 @@
 #!/bin/sh
-# Context Locker sync, version 64. MIT licence.
+# Context Locker sync, version 65. MIT licence.
 #
 #   sh sync.sh <app> [--project <id>] [--now] [--hook] [--daily]
 #   sh sync.sh map <app> [--all]
@@ -10,7 +10,8 @@
 #   sh sync.sh notes-move-out <app> --to <folder>
 #   sh sync.sh fix <app> [--all]
 #   sh sync.sh fix <app> --done <id> | --skip <id> --reason <text> | --working <id> [--recap <text>]
-#   sh sync.sh fix <app> --waiting <id> --reason <question> --choice <label> --choice <label> ...
+#   sh sync.sh fix <app> --leave <id> --reason <text>
+#   sh sync.sh fix <app> --waiting <id> --reason <question> --choice <label> --does <line> ...
 #   sh sync.sh signin <app> [--code <code>] [--environment computer|cloud]
 #   sh sync.sh plan|doctor|readback|daily-job <app>
 #   sh sync.sh prompt <app>
@@ -144,13 +145,16 @@
 # whole playbook's with --all or outside a project. Once an item is fixed,
 # --done <id> marks it done, and Context Locker checks it again at once.
 # --skip <id> --reason <text> leaves it for the person, with the reason.
+# --leave <id> --reason <text> puts away a Tidy-up item the person sent with
+# words of their own, as best left as it is, saying why (CLK-678).
 # --working <id> says the app has started on a request or an ask, which the
 # person's inbox shows, with what it's doing if --reason says. --recap <text>
 # with any of them gives the recap the request's row shows: what's now true,
 # then what's not done or not checked.
-# --waiting <id> --reason <question> with 2 to 4 --choice <label> asks the
-# person a question back, which they answer in one press, or with something
-# else, and the answer comes back in the next fix.
+# --waiting <id> --reason <question> with 2 to 4 --choice <label>, each
+# followed by --does <line> on what picking it does, asks the person a
+# question back, which they answer in one press, or with something else, and
+# the answer comes back in the next fix.
 #
 # A sync that hears of a newer sync script this one can take takes it once
 # its own work is done, asking nobody (CLK-531). It downloads it from where
@@ -198,7 +202,7 @@ set -u
 UMASK_WAS=$(umask)
 umask 077
 
-SCRIPT_VERSION=64
+SCRIPT_VERSION=66
 # A newer script is started with version before it takes this one's place,
 # to show it runs here: it says its version and does nothing else (CLK-531)
 if [ "${1:-}" = version ]; then
@@ -248,6 +252,11 @@ RECAP=
 RECAP_SET=0
 CHOICES=
 CHOICE_COUNT=0
+# What picking each choice does, from --does after its --choice, and
+# whether one came out of step (CLK-630)
+DOES=
+DOES_COUNT=0
+DOES_ASTRAY=0
 CODE=
 ENVIRONMENT=
 YES=0
@@ -330,6 +339,11 @@ while [ $# -gt 0 ]; do
       FIX_MARKS=$((FIX_MARKS + 1))
       [ $# -gt 1 ] && shift
       ;;
+    --leave)
+      FIX_AS=left FIX_ID=${2:-}
+      FIX_MARKS=$((FIX_MARKS + 1))
+      [ $# -gt 1 ] && shift
+      ;;
     --waiting | --allow-auto-approve | --request | --working)
       case $1 in
         --waiting) FIX_AS=waiting ;;
@@ -357,10 +371,20 @@ while [ $# -gt 0 ]; do
       [ $# -gt 1 ] && shift
       ;;
     --choice)
-      # One line each, for a question back (G1-272)
+      # One line each, for a question back (G1-272), each followed by its
+      # --does (CLK-630)
+      [ "$DOES_COUNT" = "$CHOICE_COUNT" ] || DOES_ASTRAY=1
       CHOICES="$CHOICES$(printf '%s' "${2:-}" | tr '\n\r' '  ')
 "
       CHOICE_COUNT=$((CHOICE_COUNT + 1))
+      [ $# -gt 1 ] && shift
+      ;;
+    --does)
+      # What picking the choice before it does, in one line (CLK-630)
+      [ "$DOES_COUNT" = $((CHOICE_COUNT - 1)) ] || DOES_ASTRAY=1
+      DOES="$DOES$(printf '%s' "${2:-}" | tr '\n\r' '  ')
+"
+      DOES_COUNT=$((DOES_COUNT + 1))
       [ $# -gt 1 ] && shift
       ;;
     --code)
@@ -408,8 +432,9 @@ sh sync.sh notes-move-out <app> --to <folder>
   Writes each note into the folder the person names, turns each into a link to its file and makes the folder the docs home. Limits: It never writes over a file, and the person commits the files. Guide: topics/folders.md.
 sh sync.sh fix <app> [--all]
 sh sync.sh fix <app> --done <id> | --skip <id> --reason <text> | --working <id> [--recap <text>]
-sh sync.sh fix <app> --waiting <id> --reason <question> --choice <label> --choice <label> ...
-  Lists what the person left you and Tidy-up's items, and marks each as you deal with it. Limits: A question back takes 2 to 4 choices, and a recap at most 300 characters. Guide: topics/requests.md.
+sh sync.sh fix <app> --leave <id> --reason <text>
+sh sync.sh fix <app> --waiting <id> --reason <question> --choice <label> --does <line> ...
+  Lists what the person left you and Tidy-up's items, and marks each as you deal with it. Limits: A question back takes 2 to 4 choices, each a label of at most 60 characters followed by --does, a line of at most 100 on what picking it does. A recap takes at most 300 characters. Guide: topics/requests.md.
 sh sync.sh requests <app> list|read|answer|decide [request.json] [--json]
   Reads what waits in the person's inbox, and relays their answer to one. Fields: request.json holds pending_changes, read_request, decide_request or decide_change arguments. Limits: Answer only while Chat decisions are on, on the person's own words in this chat. Guide: topics/decisions-in-chat.md.
 sh sync.sh tasks <app> list|read|write|places [request.json] [--project <id>] [--json]
@@ -513,18 +538,18 @@ case $MODE in
   notes-move-out) [ -n "$TO" ] || usage ;;
   *) [ "$TO_SET" = 1 ] && usage ;;
 esac
-# --done and --skip are for fix, one at a time, with an item's id; a skip
-# needs its reason, and only a skip has one
+# --done and --skip are for fix, one at a time, with an item's id; a skip, a
+# leave or a question needs its reason, and --done or --request takes none
 if [ "$MODE" = fix ]; then
   case $FIX_MARKS in
-    0) { [ "$REASON_SET" = 1 ] || [ "$RECAP_SET" = 1 ] || [ "$CHOICE_COUNT" -gt 0 ]; } && usage ;;
+    0) { [ "$REASON_SET" = 1 ] || [ "$RECAP_SET" = 1 ] || [ "$CHOICE_COUNT" -gt 0 ] || [ "$DOES_COUNT" -gt 0 ]; } && usage ;;
     1)
       [ "$ALL" = 1 ] && usage
       case $FIX_ID in
         [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f]-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) ;;
         *) usage ;;
       esac
-      if [ "$FIX_AS" = skipped ] || [ "$FIX_AS" = waiting ] || [ "$FIX_AS" = auto_approve_allowed ]; then
+      if [ "$FIX_AS" = skipped ] || [ "$FIX_AS" = left ] || [ "$FIX_AS" = waiting ] || [ "$FIX_AS" = auto_approve_allowed ]; then
         [ -n "$(printf '%s' "$REASON" | tr -d '[:space:]')" ] || usage
       elif [ "$FIX_AS" = working ]; then
         # What it's doing is optional
@@ -537,16 +562,19 @@ if [ "$MODE" = fix ]; then
         [ "$FIX_AS" = read ] && usage
         [ -n "$(printf '%s' "$RECAP" | tr -d '[:space:]')" ] || usage
       fi
-      # A question back has 2 to 4 choices, with --waiting (G1-272)
-      if [ "$CHOICE_COUNT" -gt 0 ]; then
+      # A question back has 2 to 4 choices, with --waiting (G1-272), each
+      # followed by --does, what picking it does (CLK-630)
+      if [ "$CHOICE_COUNT" -gt 0 ] || [ "$DOES_COUNT" -gt 0 ]; then
         [ "$FIX_AS" = waiting ] || usage
         { [ "$CHOICE_COUNT" -ge 2 ] && [ "$CHOICE_COUNT" -le 4 ]; } || usage
+        { [ "$DOES_ASTRAY" = 0 ] && [ "$DOES_COUNT" = "$CHOICE_COUNT" ]; } || usage
         printf '%s' "$CHOICES" | grep -q '^[[:space:]]*$' && usage
+        printf '%s' "$DOES" | grep -q '^[[:space:]]*$' && usage
       fi
       ;;
     *) usage ;;
   esac
-elif [ "$FIX_MARKS" -gt 0 ] || [ "$REASON_SET" = 1 ] || [ "$RECAP_SET" = 1 ] || [ "$CHOICE_COUNT" -gt 0 ]; then
+elif [ "$FIX_MARKS" -gt 0 ] || [ "$REASON_SET" = 1 ] || [ "$RECAP_SET" = 1 ] || [ "$CHOICE_COUNT" -gt 0 ] || [ "$DOES_COUNT" -gt 0 ]; then
   usage
 fi
 
@@ -6148,20 +6176,19 @@ fix_mode() {
     fx_type='text/plain; charset=utf-8'
     if [ "$RECAP_SET" = 1 ] || [ "$CHOICE_COUNT" -gt 0 ]; then
       # With a recap or a question back's choices, the mark goes as JSON
-      # (G1-270, G1-272), and a question gets a fresh request_id of its own
+      # (G1-270, G1-272), each choice with what picking it does (CLK-630),
+      # and a question gets a fresh request_id of its own
       fx_more=
       [ "$RECAP_SET" = 1 ] && fx_more=",\"recap\":\"$(json_text "$RECAP")\""
       if [ "$CHOICE_COUNT" -gt 0 ]; then
         fx_choices=
-        fx_ifs=$IFS
-        IFS='
-'
-        set -f
-        for fx_choice in $CHOICES; do
-          fx_choices="$fx_choices${fx_choices:+,}\"$(json_text "$fx_choice")\""
+        fx_at=1
+        while [ "$fx_at" -le "$CHOICE_COUNT" ]; do
+          fx_label=$(printf '%s' "$CHOICES" | sed -n "${fx_at}p")
+          fx_does=$(printf '%s' "$DOES" | sed -n "${fx_at}p")
+          fx_choices="$fx_choices${fx_choices:+,}{\"label\":\"$(json_text "$fx_label")\",\"does\":\"$(json_text "$fx_does")\"}"
+          fx_at=$((fx_at + 1))
         done
-        set +f
-        IFS=$fx_ifs
         fx_hex=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
         fx_request="$(printf '%s' "$fx_hex" | cut -c1-8)-$(printf '%s' "$fx_hex" | cut -c9-12)-4$(printf '%s' "$fx_hex" | cut -c14-16)-a$(printf '%s' "$fx_hex" | cut -c18-20)-$(printf '%s' "$fx_hex" | cut -c21-32)"
         fx_more="$fx_more,\"choices\":[$fx_choices],\"request_id\":\"$fx_request\""
