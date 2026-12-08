@@ -213,7 +213,10 @@ describe("the sync script's checks", () => {
       it("refuses an archive with anything but files and folders", async () => {
         const hash = blockHash(block);
         fake.manifest = `${MANIFEST_HEADER}\nworkspace ${WORKSPACE}\nblock ${hash} {codex}/AGENTS.md\n`;
-        // A symlink entry, hand-made: type 2 points somewhere else entirely
+        // A symlink entry, hand-made: type 2, to the block beside it. The
+        // script refuses a link wherever it points, and one that leads out
+        // of the folder may never land as a link: a Claude cloud session's
+        // tar saves such a link as a plain file holding its target
         const archive = writeTar(
           [{ path: hash, bytes: Buffer.from(block) }],
           0,
@@ -222,7 +225,7 @@ describe("the sync script's checks", () => {
         header.fill(0, 0, 100);
         header.write("link", 0, "ascii");
         header.write("2", 156, "ascii");
-        header.write("/etc/passwd", 157, "ascii");
+        header.write(hash, 157, "ascii");
         header.fill(0x30, 124, 135);
         header.write(" ".repeat(8), 148, "ascii");
         let sum = 0;

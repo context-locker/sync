@@ -1,4 +1,4 @@
-# Context Locker sync, version 64. MIT licence.
+# Context Locker sync, version 65. MIT licence.
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 <app> [-Project <id> [-LinkFolder]] [-Now] [-Hook] [-Daily]
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 map <app> [-All]
@@ -9,6 +9,7 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 notes-move-out <app> -To <folder>
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 fix <app> [-All]
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 fix <app> -Done <id> | -Skip <id> -Reason <text> | -Working <id> [-Recap <text>]
+#   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 fix <app> -Leave <id> -Reason <text>
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 signin <app> [-Code <code>] [-Environment computer|cloud]
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 plan|doctor|readback|daily-job <app>
 #   powershell -NoProfile -ExecutionPolicy Bypass -File sync.ps1 prompt <app>
@@ -135,12 +136,15 @@
 # whole playbook's with -All or outside a project. Once an item is fixed,
 # -Done <id> marks it done, and Context Locker checks it again at once.
 # -Skip <id> -Reason <text> leaves it for the person, with the reason.
+# -Leave <id> -Reason <text> puts away a Tidy-up item the person sent with
+# words of their own, as best left as it is, saying why (CLK-678).
 # -Working <id> says the app has started on a request or an ask, which the
 # person's inbox shows, with what it's doing if -Reason says. -Recap <text>
 # with any of them gives the recap the request's row shows: what's now true,
 # then what's not done or not checked. -Waiting <id> -Reason <question> with
-# 2 to 4 --choice <label> asks the person a question back, which they answer
-# in one press, or with something else, and the answer comes back in fix.
+# 2 to 4 --choice <label>, each followed by --does <line> on what picking it
+# does, asks the person a question back, which they answer in one press, or
+# with something else, and the answer comes back in fix.
 #
 # A sync that hears of a newer sync script this one can take takes it once
 # its own work is done, asking nobody (CLK-531). It downloads it from where
@@ -201,6 +205,7 @@ param(
   [string]$To = '',
   [string]$Done = '',
   [string]$Skip = '',
+  [string]$Leave = '',
   [string]$Reason = '',
   [string]$Recap = '',
   [string]$Waiting = '',
@@ -222,7 +227,7 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-$ScriptVersion = 64
+$ScriptVersion = 66
 # A newer script is started with version before it takes this one's place,
 # to show it runs here: it says its version and does nothing else (CLK-531)
 if ($First -eq 'version') {
@@ -291,12 +296,17 @@ $FixId = ''
 $FixMarks = 0
 $ReasonSet = $PSBoundParameters.ContainsKey('Reason')
 $RecapSet = $PSBoundParameters.ContainsKey('Recap')
-# A question back's choices, from --choice, one line each (G1-272)
+# A question back's choices, from --choice, one line each (G1-272), and what
+# picking each does, from --does after it, and whether one came out of step
+# (CLK-630)
 $Choices = New-Object System.Collections.Generic.List[string]
+$Does = New-Object System.Collections.Generic.List[string]
+$DoesAstray = $false
 $AppsSet = $PSBoundParameters.ContainsKey('Apps')
 $FileSet = $PSBoundParameters.ContainsKey('File')
 if ($PSBoundParameters.ContainsKey('Done')) { $FixAs = 'done'; $FixId = $Done; $FixMarks++ }
 if ($PSBoundParameters.ContainsKey('Skip')) { $FixAs = 'skipped'; $FixId = $Skip; $FixMarks++ }
+if ($PSBoundParameters.ContainsKey('Leave')) { $FixAs = 'left'; $FixId = $Leave; $FixMarks++ }
 $OffsetSet = $PSBoundParameters.ContainsKey('Offset')
 if ($PSBoundParameters.ContainsKey('Waiting')) { $FixAs = 'waiting'; $FixId = $Waiting; $FixMarks++ }
 if ($PSBoundParameters.ContainsKey('Working')) { $FixAs = 'working'; $FixId = $Working; $FixMarks++ }
@@ -317,6 +327,7 @@ for ($i = 0; $i -lt $extra.Count; $i++) {
   elseif ($option -eq '--to' -and $value) { $To = $value; $ToSet = $true; $i++ }
   elseif ($option -eq '--done' -and $value) { $FixAs = 'done'; $FixId = $value; $FixMarks++; $i++ }
   elseif ($option -eq '--skip' -and $value) { $FixAs = 'skipped'; $FixId = $value; $FixMarks++; $i++ }
+  elseif ($option -eq '--leave' -and $value) { $FixAs = 'left'; $FixId = $value; $FixMarks++; $i++ }
   elseif ($option -eq '--waiting' -and $value) { $FixAs = 'waiting'; $FixId = $value; $FixMarks++; $i++ }
   elseif ($option -eq '--working' -and $value) { $FixAs = 'working'; $FixId = $value; $FixMarks++; $i++ }
   elseif ($option -eq '--allow-auto-approve' -and $value) { $FixAs = 'auto_approve_allowed'; $FixId = $value; $FixMarks++; $i++ }
@@ -324,7 +335,8 @@ for ($i = 0; $i -lt $extra.Count; $i++) {
   elseif ($option -eq '--offset' -and $value -match '^\d{1,9}$') { $Offset = [int]$value; $OffsetSet = $true; $i++ }
   elseif ($option -eq '--reason' -and $value) { $Reason = $value; $ReasonSet = $true; $i++ }
   elseif ($option -eq '--recap' -and $value) { $Recap = $value; $RecapSet = $true; $i++ }
-  elseif ($option -eq '--choice' -and $value) { $Choices.Add(($value -replace '[\r\n]', ' ')); $i++ }
+  elseif ($option -eq '--choice' -and $value) { if ($Does.Count -ne $Choices.Count) { $DoesAstray = $true }; $Choices.Add(($value -replace '[\r\n]', ' ')); $i++ }
+  elseif ($option -eq '--does' -and $value) { if ($Does.Count -ne $Choices.Count - 1) { $DoesAstray = $true }; $Does.Add(($value -replace '[\r\n]', ' ')); $i++ }
   elseif ($option -eq '--code' -and $value) { $Code = $value; $i++ }
   elseif ($option -eq '--apps' -and $value) { $Apps = $value; $AppsSet = $true; $i++ }
   elseif ($option -eq '--environment' -and $value) { $Environment = $value; $i++ }
@@ -333,16 +345,18 @@ for ($i = 0; $i -lt $extra.Count; $i++) {
 }
 # -To is for export and notes-move-out, which needs it
 $badTo = if ($Mode -eq 'export') { $ToSet -and -not $To } elseif ($Mode -eq 'notes-move-out') { -not $To } else { $ToSet }
-# -Done and -Skip are for fix, one at a time, with an item's id; a skip needs
-# its reason, and only a skip has one
-$badFix = if ($Mode -ne 'fix') { ($FixMarks -gt 0) -or $ReasonSet -or $RecapSet -or ($Choices.Count -gt 0) }
-elseif ($FixMarks -eq 0) { $ReasonSet -or $RecapSet -or ($Choices.Count -gt 0) }
-# A question back has 2 to 4 choices, with -Waiting (G1-272)
-elseif ($Choices.Count -gt 0 -and (($FixAs -ne 'waiting') -or ($Choices.Count -lt 2) -or ($Choices.Count -gt 4) -or @($Choices | Where-Object { -not $_.Trim() }).Count)) { $true }
+# -Done and -Skip are for fix, one at a time, with an item's id; a skip, a
+# leave or a question needs its reason, and -Done or -Request takes none
+$asking = ($Choices.Count -gt 0) -or ($Does.Count -gt 0)
+$badFix = if ($Mode -ne 'fix') { ($FixMarks -gt 0) -or $ReasonSet -or $RecapSet -or $asking }
+elseif ($FixMarks -eq 0) { $ReasonSet -or $RecapSet -or $asking }
+# A question back has 2 to 4 choices, with -Waiting (G1-272), each followed
+# by --does, what picking it does (CLK-630)
+elseif ($asking -and (($FixAs -ne 'waiting') -or ($Choices.Count -lt 2) -or ($Choices.Count -gt 4) -or $DoesAstray -or ($Does.Count -ne $Choices.Count) -or @($Choices | Where-Object { -not $_.Trim() }).Count -or @($Does | Where-Object { -not $_.Trim() }).Count)) { $true }
 # A recap goes with a reply, never a read (G1-270)
 elseif ($RecapSet -and (($FixAs -eq 'read') -or -not $Recap.Trim())) { $true }
 elseif ($FixMarks -gt 1 -or $All -or $FixId -cnotmatch $Uuid) { $true }
-elseif (@('skipped', 'waiting', 'auto_approve_allowed') -contains $FixAs) { -not $Reason.Trim() }
+elseif (@('skipped', 'left', 'waiting', 'auto_approve_allowed') -contains $FixAs) { -not $Reason.Trim() }
 elseif ($FixAs -eq 'working') { $false }
 else { $ReasonSet }
 if ($Offset -lt 0 -or ($OffsetSet -and $FixAs -ne 'read')) { $badFix = $true }
@@ -406,8 +420,9 @@ sync.ps1 notes-move-out <app> -To <folder>
   Writes each note into the folder the person names, turns each into a link to its file and makes the folder the docs home. Limits: It never writes over a file, and the person commits the files. Guide: topics/folders.md.
 sync.ps1 fix <app> [-All]
 sync.ps1 fix <app> -Done <id> | -Skip <id> -Reason <text> | -Working <id> [-Recap <text>]
-sync.ps1 fix <app> -Waiting <id> -Reason <question> --choice <label> --choice <label> ...
-  Lists what the person left you and Tidy-up's items, and marks each as you deal with it. Limits: A question back takes 2 to 4 choices, and a recap at most 300 characters. Guide: topics/requests.md.
+sync.ps1 fix <app> -Leave <id> -Reason <text>
+sync.ps1 fix <app> -Waiting <id> -Reason <question> --choice <label> --does <line> ...
+  Lists what the person left you and Tidy-up's items, and marks each as you deal with it. Limits: A question back takes 2 to 4 choices, each a label of at most 60 characters followed by --does, a line of at most 100 on what picking it does. A recap takes at most 300 characters. Guide: topics/requests.md.
 sync.ps1 requests <app> list|read|answer|decide [request.json] [-Json]
   Reads what waits in the person's inbox, and relays their answer to one. Fields: request.json holds pending_changes, read_request, decide_request or decide_change arguments. Limits: Answer only while Chat decisions are on, on the person's own words in this chat. Guide: topics/decisions-in-chat.md.
 sync.ps1 tasks <app> list|read|write|places [request.json] [-Project <id>] [-Json]
@@ -6098,14 +6113,17 @@ function Invoke-Fix {
     $type = 'text/plain; charset=utf-8'
     if ($RecapSet -or $Choices.Count -gt 0) {
       # With a recap or a question back's choices, the mark goes as JSON
-      # (G1-270, G1-272), and a question gets a fresh request_id of its own
+      # (G1-270, G1-272), each choice with what picking it does (CLK-630),
+      # and a question gets a fresh request_id of its own
       $mark = [ordered]@{ outcome = $FixAs; reason = $Reason }
       if ($RecapSet) { $mark.recap = $Recap }
       if ($Choices.Count -gt 0) {
-        $mark.choices = @($Choices)
+        $mark.choices = @(for ($at = 0; $at -lt $Choices.Count; $at++) {
+            [ordered]@{ label = $Choices[$at]; does = $Does[$at] }
+          })
         $mark.request_id = [guid]::NewGuid().ToString()
       }
-      $body = $mark | ConvertTo-Json -Compress
+      $body = $mark | ConvertTo-Json -Compress -Depth 4
       $type = 'application/json'
     } else {
       $body = if ($FixAs -eq 'done') { "done`n" } else { "$FixAs`n$Reason`n" }

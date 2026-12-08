@@ -30,7 +30,9 @@ describe("Context Locker's guide (G1-309)", () => {
           `${environment} ${topic.file}: ${topic.text.length}`,
         );
         assert.deepEqual(injectionMatches(topic.text), [], topic.file);
-        assert.match(topic.text, /^# .+\n\nOpen this topic /, topic.file);
+        // Its title, then what it says: the index gives when to open it,
+        // so the topic doesn't say it again (CLK-640)
+        assert.match(topic.text, /^# .+\n\n(?!Open this topic )\S/, topic.file);
       }
     }
   });
@@ -224,18 +226,19 @@ describe("a request for work is shaped into a task fit for Ready (CLK-614)", () 
         /Each keeps the person's words\./,
         /Work becomes a task fit for Ready, never a copy of the words/,
         /Do the step the person is waiting on first, then shape the request before (the chat|your session) ends\./,
-        /When you start, mark it under way with (mark_fix, its id and outcome working|the sync script's `fix <app> --working <id>`): the person sees it, and other agents leave it for a day\./,
+        /When you start, mark it under way with (mark_fix, its id, outcome working and session_name once a reply named your session|the sync script's `fix <app> --working <id>`): the person sees it, and other agents leave it for a day\./,
         /Search the board for a task that covers it, its archive included/,
         /Revise a match in Planning\. For one further along, write only what's new, as a task of its own that links to it\./,
         /Read what's there now where it points: the code, the docs or the app, looking only\. Say what you read and when\./,
         /Split asks that stand apart into a task each\./,
         /Judge it: what it adds and takes away, what it meets in a preference, a source of truth or work under way, and whether it can work as asked\./,
-        /its outcome as title, Why quoting the person's words with their first name and the date, What's there now with its evidence, what to build, Done when, Left out, labels and links\./,
-        /Keep the depth in proportion\. A small fix needs a line on what's there now, the change and Done when\./,
-        /Settle what's cheap to change and record each call on the task\. Ask the rest from its item, one decision at a time, with the evidence and 2 to 4 choices\./,
+        /its outcome as title, Why quoting the person's words with their first name and the date, What's there now with its evidence, what to build, Definition of done, Left out, labels and links\./,
+        /Keep the depth in proportion\. A small fix needs a line on what's there now, the change and its definition of done\./,
+        /Settle what's cheap to change and record each call on the task\. Ask the rest from its item, as the asking topic says\./,
         /when it's unclear, meets something that holds or can't work as asked, and make no task until it's answered\./,
-        /An idea or a decision for later is a note, as the board holds only work a builder could start\. Ask whether to set a reminder on it\./,
-        /file it with filing\.as task and tasks, each whole: title, text, labels and links, in its project, or from Personal context the project its words name\. Context Locker makes them in Planning in one step, each linking to the request\./,
+        // A reminder is offered as each setting can set one (CLK-640)
+        /An idea or a decision for later is a note, as the tasks topic says\. (Ask whether to set a reminder on it, and set one as the reminders topic says if they want it|Tell the person they can set a reminder on it with Set reminder on its page in Context Locker, as you can't set one here)\./,
+        /file it with filing\.as task and tasks, each whole: title, text, labels and links, with project naming where it belongs, or left out for the board of the place it was sent from, Personal context's included\. Context Locker makes them in Planning in one step, each linking to the request\./,
         /When a task there already is covers it, revise it or comment on it first, then file it with task, that task's ID, in place of tasks: no task is made\./,
         /ask one approval on it with state ready: its title, and a line on what the request asked and what the task now holds\. The request's words never count as that approval\./,
         /Leave a request for another agent when you can't read what it touches\. Never file it unshaped to clear it\./,
@@ -255,6 +258,26 @@ describe("a request for work is shaped into a task fit for Ready (CLK-614)", () 
         notes,
         /To file a request the person sent, or finish a doc they added, open the Finishing a doc topic\./,
       );
+    }
+  });
+});
+
+// Alan, 2 Dec 2026: New request starts on Auto, where the agent finds the
+// right project for a request and asks when it's not sure, and the person
+// can still pick one; the person's answer on its item decides the board
+describe("a request on Auto files where it belongs, and where the person's answer says (CLK-624, CLK-628)", () => {
+  it("says so in Finishing a doc, in both settings, within its budget", () => {
+    for (const setting of ENVIRONMENTS) {
+      const text = guideTopics(setting).find(
+        (one) => one.file === "topics/finishing.md",
+      )!.text;
+      assert.ok(text.length <= AI_TEXT_BUDGETS.guideTopic, setting);
+      assert.match(
+        text,
+        /- Its item says where the person sent it\. Sent to a place they picked, it files only there\. On Auto, file work where it belongs, among the projects you may use, and anything else where it was sent\.\n- Ask from its item on your fix list when its meaning or place is unclear, and file it where the person's answer says\.\n/,
+        setting,
+      );
+      assert.doesNotMatch(text, /the project its words name/, setting);
     }
   });
 });
@@ -285,7 +308,7 @@ describe("memory files from a project's folder are the project's (CLK-616)", () 
       guideTopics(setting).find((one) => one.file === file)!.text;
     assert.match(
       topic("sync", "topics/sync.md"),
-      /this app's memory files sync both ways as notes: a project folder's in that project, read by everyone who may use it, a team's whole team too, and the rest in your memory\./,
+      /this app's memory files sync both ways: a project folder's into that project, which everyone who may use it reads, and the rest into your own memory\./,
     );
     // On a computer, a memory naming no place goes to the folder's project,
     // so "project": null names Personal context there
@@ -306,11 +329,11 @@ describe("memory files from a project's folder are the project's (CLK-616)", () 
       guideTopics(setting).find((one) => one.file === "topics/memory.md")!.text;
     assert.match(
       memory("mcp"),
-      /A memory goes in the memory note of the place it's about: a project, Personal context with no project named, or a team's Team context\./,
+      /A memory goes in the memory table of the place it's about: a project, Personal context with no project named, or a team's Team context\./,
     );
     assert.match(
       memory("sync"),
-      /A memory goes in the memory note of the place it's about: a project, a team's Team context, or with no place named the project whose folder you work in, else Personal context\./,
+      /A memory goes in the memory table of the place it's about: a project, a team's Team context, or with no place named the project whose folder you work in, else Personal context\./,
     );
   });
 });

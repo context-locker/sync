@@ -794,9 +794,10 @@ describe("a project's map in its block", () => {
         }
       }
     }
+    // No startup brief, a rule the standing rules never held (CLK-640)
     assert.ok(
       TEXT.onboarding("sync").startsWith(
-        "Start each session with a three-line startup brief for the person: the project, the sources you'll use, and your first step.",
+        "Read the Start here descriptions above now, and open an entry only when the work needs it.",
       ),
     );
   });
@@ -873,7 +874,7 @@ describe("the standing rules in a block (G1-309)", () => {
       /Leave out secrets, task status and personal details unless their project allows them\./,
     );
     // Its own example of a local detail, which stays in this connection's memory
-    assert.match(rules, /such as a local path, in your memory/);
+    assert.match(rules, /such as a local path, in your own memory/);
     // How to keep one there is in the guide's memory topic (G1-309)
     assert.match(
       guideTopics("sync").find((topic) => topic.file === "topics/memory.md")!

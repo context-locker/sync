@@ -214,6 +214,18 @@ export const IMPORT_PLAN_EXAMPLE = Object.freeze({
       ],
     },
     {
+      summary: "A lesson on releasing, under Releases",
+      reason: "shared",
+      sources: [
+        {
+          app: "claude-code",
+          path: "~/.claude/projects/-Users-nova-docs-site/memory/release-setup.md",
+          date: "2026-10-20T16:00:00Z",
+          kind: "memory",
+        },
+      ],
+    },
+    {
       summary: "How one computer is set up to release",
       reason: "memory_files",
       sources: [
@@ -240,6 +252,19 @@ export const IMPORT_PLAN_EXAMPLE = Object.freeze({
   ],
 });
 
+/**
+ * How a lesson or a memory is kept at once, as a row in its place's shared
+ * table (CLK-636), rather than waiting in the plan (CLK-639)
+ */
+function keepRow(
+  harness: CompiledHarness | "mcp",
+  kind: "lesson" | "memory",
+): string {
+  return harness === "mcp"
+    ? `with \`remember\`, kind \`${kind}\``
+    : `with the sync script's \`remember <app>\`, kind \`${kind}\``;
+}
+
 /** The ground rule on the model, for an app that sets its own and one that can't */
 function modelRule(harness: CompiledHarness | "mcp"): string {
   return harness === "claude-code"
@@ -257,7 +282,7 @@ function memoryRule(harness: CompiledHarness | "mcp"): string {
     harness === "mcp"
       ? "keep a fact or a preference with `remember` and `project` `memory`, and a note with `write_note` and `applies_to` `memory`"
       : 'keep a fact or a preference with the sync script\'s `remember <app>` and `"project": "memory"`, and a note with `notes <app> write` and `"applies_to": "memory"`';
-  return `- Everything in the plan has to be true for every agent and computer the person uses. A line only you need, such as a local path, how its computer is set up, how this app's own tools behave or its own identity, goes straight into your memory instead, which no other app sees: ${keep}. A line in one of this app's own memory files that Context Locker syncs, such as Claude Code's memory folders or Hermes's SOUL.md, comes in whole with its file once the person brings this app's memory in, so leave it out as \`memory_files\` rather than keeping it twice. Each applies at once, as your own change, unless a check holds it for the person, and Activity shows it. Then list it in \`left_out\` as \`memory\`, and leave the line where you found it. If you can only read, leave it out as \`local\`. A line that might be shared goes in the plan, so the person decides.`;
+  return `- Everything in the plan has to be true for every agent and computer the person uses. A line only you need, such as a local path, how its computer is set up, how this app's own tools behave or its own identity, goes straight into your own memory instead, which no other app sees: ${keep}. Each applies at once, as your own change, unless a check holds it for the person, and Activity shows it. Then list it in \`left_out\` as \`memory\`, and leave the line where you found it. If you can only read, leave it out as \`local\`. A line that might be shared goes in the plan, so the person decides.`;
 }
 
 /** What happens to the app's files once the person picks (G1-208) */
@@ -386,8 +411,10 @@ function skillMd(harness: CompiledHarness | "mcp"): string {
     "| A person, company or competitor | A `note` of kind `research` |",
     "| A decision, plan or piece of research worth keeping | A `note` |",
     "| A doc some agents can't open, such as a Claude Doc | A `note` with its text, if you can open it, and a link (a `pointer`) to where it was with `use_as` set to `reference`; if you can't, left out as `unreachable` |",
-    "| A detail only you need, such as a local path, how its computer is set up or its own identity | Kept in your memory, as the ground rules say, and left out as `memory` |",
-    "| The same, in one of this app's own memory files that Context Locker syncs, such as Claude Code's memory folders or Hermes's SOUL.md | Left out as `memory_files`: the file comes into your memory whole while the memory switch on your page is on |",
+    `| What you worked out about doing the work, such as a trap, a tested rule or a correction | A lesson, kept at once ${keepRow(harness, "lesson")}, and listed in \`left_out\` as \`shared\` |`,
+    `| What you learned about the person or the work that every agent needs, such as what a project is for | A memory, kept at once ${keepRow(harness, "memory")}, and listed in \`left_out\` as \`shared\` |`,
+    "| A detail only you need, such as a local path, how its computer is set up or its own identity | Kept in your own memory, as the ground rules say, and left out as `memory` |",
+    "| A line in one of this app's own memory files that Context Locker syncs, such as Claude Code's memory folders or Hermes's SOUL.md | A lesson or a memory as above, with one line left in the file saying where it went, as the guide's memory topic says. The rest is left out as `memory_files`: the file comes into your memory with it while the memory switch on your page is on |",
     "| A personal life detail | Left out as `personal`, unless it belongs in a project the map says allows personal details: then it goes there |",
     "| A secret, a token or a raw transcript | Left out as `secret` or `transcript` |",
     "| A one-off or out-of-date note | Left out as `stale` |",
@@ -441,7 +468,7 @@ function planMd(): string {
     "  - For a `preference`, `fact` or `skill` the project already has: `base_version`, the version you read.",
     "  - `pointer`, for a link: `title`, `kind` (plan, spec, decision, research, idea, log, design, runbook, onboarding, code, run-test or channel), `address` (an http or https address, or a path in the repo: a document's own file or page, never its folder) and `description` (one line of up to 200 characters on what it holds and when to open it). It can also have `use_as` (source-of-truth or reference), `area`, `start_here` and `labels`.",
     `  - \`note\`: \`title\`, \`kind\` (plan, spec, decision, research, idea, log, design, runbook or onboarding), \`description\` (one line), \`text\` (Markdown, up to ${NOTE_FILE_RULES.bytes / 1024} KB) and 1 to 20 \`labels\`. Draw a diagram in the text as a \`mermaid\` code block, which Context Locker draws, rather than a line saying where it was. Use labels the project already has where one fits. It can also have \`use_as\` (source-of-truth or reference), \`area\` and \`start_here\`.`,
-    "- `left_out`: up to 300 entries, each with `summary`, `reason` and `sources`, without `lines`, as what's left out stays where it is. Its `summary` says what it was in a few words that don't repeat it, such as \"A personal detail about family\": never the detail itself, and never a secret. The reason is personal, secret, transcript, stale, memory, memory_files, local, duplicate, conflict, over_cap, unreachable, declined or other, and other needs a `detail`. Put alike drops in one entry, with all their sources.",
+    "- `left_out`: up to 300 entries, each with `summary`, `reason` and `sources`, without `lines`, as what's left out stays where it is. Its `summary` says what it was in a few words that don't repeat it, such as \"A personal detail about family\": never the detail itself, and never a secret. The reason is personal, secret, transcript, stale, memory, shared, memory_files, local, duplicate, conflict, over_cap, unreachable, declined or other, and other needs a `detail`. Put alike drops in one entry, with all their sources. A lesson or a memory kept at once is listed as `shared`, one entry each, its `summary` naming its topic.",
     "",
     "## Whole-package transfer and verification",
     "",
