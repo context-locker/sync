@@ -1,6 +1,6 @@
 // Writing files as the sync scripts do: Context Locker's own only this account
 // can read, each in one step so a file is never half written, a symlinked
-// file kept a symlink, and a copy of any file of the person's in the backups
+// file kept a symlink, and a copy of any file of the user's in the backups
 // before it changes.
 import {
   copyFileSync,
@@ -60,7 +60,7 @@ export function stamp(date = new Date()): string {
 }
 
 /**
- * Copies a file of the person's into Context Locker's backups before it
+ * Copies a file of the user's into Context Locker's backups before it
  * changes, as the sync scripts do: backups/<time>/<app>/<name>
  */
 export function backUp(

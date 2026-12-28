@@ -357,7 +357,7 @@ describe("what an earlier script left in a project's notes folder", () => {
         assert.match(sessionStart(second.stdout), NAMED);
         assert.equal(files(machine.repo).length, 6);
 
-        // Once the person saved and deleted them, the folder goes, and
+        // Once the user saved and deleted them, the folder goes, and
         // nothing more is said
         for (const name of [
           "My idea.md",

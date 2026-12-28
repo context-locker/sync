@@ -107,7 +107,7 @@ export const DEVICE_APPS: Readonly<Record<CompiledHarness, DeviceApp>> =
       name: "OpenClaw",
       targets: {
         // Its workspace's AGENTS.md, which OpenClaw loads at every session
-        // start, with the room USER.md hasn't; USER.md stays the person's
+        // start, with the room USER.md hasn't; USER.md stays the user's
         global: "{openclaw}/AGENTS.md",
         skills: "{agents}/skills",
         projectBlock: null,
@@ -134,7 +134,7 @@ export const DEVICE_APPS: Readonly<Record<CompiledHarness, DeviceApp>> =
     },
   });
 
-/** One thing every device app has, by app, such as its targets */
+/** One setting every device app has, by app, such as its targets */
 export function byApp<T>(
   pick: (app: DeviceApp) => T,
 ): Readonly<Record<CompiledHarness, T>> {

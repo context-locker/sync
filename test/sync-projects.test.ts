@@ -51,7 +51,7 @@ const SHELLS = ["dash", "bash", "pwsh"].filter(
 );
 const HAVE_GIT = spawnSync("sh", ["-c", "command -v git"]).status === 0;
 const NEWER_LINE =
-  "Context Locker: a newer version of its sync script is out. When it suits the person, offer to set Context Locker up again for them: once they say yes, download the newest steps with `curl -fsSL https://context.locker/setup/SKILL.md` and follow them. The one installed keeps working until then.";
+  "Context Locker: a newer version of its sync script is out. When it suits the user, offer to set Context Locker up again for them: once they say yes, download the newest steps with `curl -fsSL https://context.locker/setup/SKILL.md` and follow them. The one installed keeps working until then.";
 
 interface FakeProject {
   id: string;
@@ -436,7 +436,7 @@ describe("a project in the sync", () => {
               assert.ok(global.length > 0, harness);
               return [...new Set(global.map((each) => each.room))];
             };
-            // The person's 9,500 characters, and the line write_block adds
+            // The user's 9,500 characters, and the line write_block adds
             // before a new block: 20,000 less 9,501, in thousands
             writeFileSync(path, filler(9_500));
             assert.deepEqual(await said(), ["10000"], harness);
@@ -672,7 +672,7 @@ describe("a project in the sync", () => {
             `GET /v1/sync?project=${byFile.id}&layer=repo`,
           ]);
 
-          // --project wins over the file, and, on the person's word for a
+          // --project wins over the file, and, on the user's word for a
           // project with no repository, records the remote on it (CLK-423)
           fake.requests = [];
           const flagged = await run(shell, machine, {
@@ -940,7 +940,7 @@ describe("a project in the sync", () => {
           assert.equal(existsSync(join(other, "CLAUDE.md")), false);
         });
 
-        it("links a folder to a project with no repository only on the person's word, which records the folder's remote, and sends the folder's remote with every project report (CLK-423)", async () => {
+        it("links a folder to a project with no repository only on the user's word, which records the folder's remote, and sends the folder's remote with every project report (CLK-423)", async () => {
           const machine = computer();
           const site = fake.add({ name: "Site" });
           const flag = shell === "pwsh" ? "-Project" : "--project";
@@ -961,7 +961,7 @@ describe("a project in the sync", () => {
           assert.match(
             named.stderr,
             new RegExp(
-              `^Context Locker: didn't link ${clone.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} to the project, which has no repository, so no folder gets its files\\. Read it with \`.+ context claude-code ${flag} ${site.id}\`\\. To link this folder, which records its git remote as the project's repository, run ${flag} with ${linkFlag}, only on the person's word\\.$`,
+              `^Context Locker: didn't link ${clone.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} to the project, which has no repository, so no folder gets its files\\. Read it with \`.+ context claude-code ${flag} ${site.id}\`\\. To link this folder, which records its git remote as the project's repository, run ${flag} with ${linkFlag}, only on the user's word\\.$`,
               "m",
             ),
           );
@@ -981,7 +981,7 @@ describe("a project in the sync", () => {
           );
           assert.equal(linked(machine.home), "");
 
-          // On the person's word, the checkout is linked, synced and its
+          // On the user's word, the checkout is linked, synced and its
           // remote recorded on the project
           const linkedNow = await run(shell, machine, {
             cwd: clone,
@@ -1001,7 +1001,7 @@ describe("a project in the sync", () => {
           ]);
         });
 
-        it("links a folder outside any repo to a project for this computer only, on the person's word, writing nothing into it while a session there gets the project at its start (CLK-423)", async () => {
+        it("links a folder outside any repo to a project for this computer only, on the user's word, writing nothing into it while a session there gets the project at its start (CLK-423)", async () => {
           const machine = computer();
           const project = fake.add({
             name: "Scratch",
@@ -1025,13 +1025,13 @@ describe("a project in the sync", () => {
           assert.match(
             named.stderr,
             new RegExp(
-              `didn't link ${esc(plain)} to the project: it isn't a checkout of github\\.com/acme/scratch, the project's repository\\. Read the project for one call instead with \`.+ context claude-code ${flag} ${project.id}\`, or link this folder for this computer only, writing nothing into it, with ${flag} and ${linkFlag}, only on the person's word\\.$`,
+              `didn't link ${esc(plain)} to the project: it isn't a checkout of github\\.com/acme/scratch, the project's repository\\. Read the project for one call instead with \`.+ context claude-code ${flag} ${project.id}\`, or link this folder for this computer only, writing nothing into it, with ${flag} and ${linkFlag}, only on the user's word\\.$`,
               "m",
             ),
           );
           assert.equal(linked(machine.home), "");
 
-          // On the person's word it's a plain link, kept apart from a
+          // On the user's word it's a plain link, kept apart from a
           // checkout's, and the project comes at the session's start
           fake.requests = [];
           const linkedNow = await run(shell, machine, {
@@ -1250,7 +1250,7 @@ describe("a project in the sync", () => {
           });
           assert.match(
             doctor.stdout,
-            /^WARN  A newer version of the sync script is out\. When it suits the person, offer to set Context Locker up again for them: once they say yes, download the newest steps with `curl -fsSL https:\/\/context\.locker\/setup\/SKILL\.md` and follow them\. This one keeps working until then\.$/m,
+            /^WARN  A newer version of the sync script is out\. When it suits the user, offer to set Context Locker up again for them: once they say yes, download the newest steps with `curl -fsSL https:\/\/context\.locker\/setup\/SKILL\.md` and follow them\. This one keeps working until then\.$/m,
           );
           // Nothing was saved over the script or anywhere else
           assert.equal(

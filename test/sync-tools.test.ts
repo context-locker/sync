@@ -573,7 +573,9 @@ describe("the sync scripts' tools", () => {
         });
         writeFileSync(file, payload);
         const before = readdirSync(cwd).sort();
-        for (const command of ["list", "read", "write", "places"]) {
+        // Where work is tracked went to projects places with script 67
+        // (CLK-735)
+        for (const command of ["list", "read", "write"]) {
           const result = await run(shell, machine, {
             mode: "tasks",
             cwd,
@@ -828,9 +830,10 @@ describe("the sync scripts' tools", () => {
           sent("versions", ["list", file], "versions/list"),
           sent("versions", ["read", file], "versions/read"),
           sent("projects", ["manage", file], "projects/manage"),
-          sent("projects", ["docs-home", file], "projects/docs-home"),
+          // Where docs go and work is tracked, from script 67 (CLK-735)
+          sent("projects", ["places", file], "projects/places"),
           sent("skills", ["source", file], "skills/source"),
-          sent("requests", ["decide", file], "requests/decide"),
+          sent("requests", ["answer", file], "requests/answer"),
           sent("whoami", [], "whoami"),
           // An automation's record and its runs, from script 61 (CLK-575)
           sent("automation", [file], "automation"),
@@ -866,7 +869,12 @@ describe("the sync scripts' tools", () => {
           ["projects", ["manage"]],
           ["projects", ["remove", file]],
           ["skills", ["source"]],
-          ["requests", ["decide"]],
+          ["requests", ["answer"]],
+          // Script 67 sends none of the commands for tools that folded into
+          // others (CLK-735)
+          ["projects", ["docs-home", file]],
+          ["requests", ["decide", file]],
+          ["tasks", ["places", file]],
           ["context", [file, "--all"]],
           ["whoami", [file]],
           ["automation", []],
@@ -961,13 +969,13 @@ describe("the sync scripts' tools", () => {
       it("prints Tidy-up with fix, for the project, and marks an item done or skipped", async () => {
         const machine = computer(shell);
         const id = randomUUID();
-        fake.fixes.text = `1 thing needs looking after in the person's playbook.\n1. A problem.\x1b[31m Its evidence.\n   Id: ${id}\n`;
+        fake.fixes.text = `1 thing needs looking after in the user's playbook.\n1. A problem.\x1b[31m Its evidence.\n   Id: ${id}\n`;
         const listed = await run(shell, machine, { mode: "fix" });
         assert.equal(listed.status, 0, listed.stderr);
         // Control characters never show
         assert.equal(
           listed.stdout,
-          `1 thing needs looking after in the person's playbook.\n1. A problem.[31m Its evidence.\n   Id: ${id}\n`,
+          `1 thing needs looking after in the user's playbook.\n1. A problem.[31m Its evidence.\n   Id: ${id}\n`,
         );
         assert.ok(
           fake.requests.includes("GET /v1/sync/fixes"),
@@ -998,17 +1006,17 @@ describe("the sync scripts' tools", () => {
           "Done. The check no longer finds the problem, so it's gone from Tidy-up.\n",
         );
         fake.marked.text =
-          "Skipped. It stays in Tidy-up for the person, with your reason.\n";
+          "Skipped. It stays in Tidy-up for the user, with your reason.\n";
         const skipped = await run(shell, machine, {
           mode: "fix",
-          args: ["--skip", id, "--reason", "It still holds, says the person."],
+          args: ["--skip", id, "--reason", "It still holds, says the user."],
         });
         assert.equal(skipped.status, 0, skipped.stderr);
         assert.deepEqual(
           fake.marks.map(({ id: marked, body }) => [marked, body]),
           [
             [id, "done\n"],
-            [id, "skipped\nIt still holds, says the person.\n"],
+            [id, "skipped\nIt still holds, says the user.\n"],
           ],
         );
         assert.match(fake.marks[0]?.type ?? "", /^text\/plain/);
@@ -1027,7 +1035,7 @@ describe("the sync scripts' tools", () => {
             `${outcome}\nThe person's exact words.\n`,
           );
         }
-        // A card the person sent with their words is left as it is, with
+        // A card the user sent with their words is left as it is, with
         // why (CLK-678)
         const left = await run(shell, machine, {
           mode: "fix",
@@ -1683,7 +1691,7 @@ describe("the sync scripts' tools", () => {
         assert.doesNotMatch(unlinked.stdout, /points at/);
       });
 
-      it("takes what the person picked from its import out of its own files, where it's still as imported, and lists what's in a repository (G1-208)", async () => {
+      it("takes what the user picked from its import out of its own files, where it's still as imported, and lists what's in a repository (G1-208)", async () => {
         const machine = computer(shell);
         const { home } = machine;
         const agents = join(home, ".codex", "AGENTS.md");

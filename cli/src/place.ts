@@ -1,4 +1,4 @@
-// Where things are on this computer: the person's home folder, Context
+// Where files are on this computer: the user's home folder, Context
 // Locker's folder and the address of its API, found as the sync scripts find
 // them, so the setup command and the scripts always agree.
 import { readFileSync } from "node:fs";
@@ -10,7 +10,7 @@ import type { HookTarget } from "@internal/compilers";
 const DEFAULT_API = "https://api.context.locker";
 
 export interface Place {
-  /** The person's home folder: the profile folder on Windows */
+  /** The user's home folder: the profile folder on Windows */
   home: string;
   /** Context Locker's folder: the sync script, its settings and each app's connection */
   clHome: string;

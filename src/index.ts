@@ -95,6 +95,7 @@ export {
   startHereShown,
   TEXT,
   docsHomeRule,
+  docsLocationsList,
   docsLocationsRule,
   isTeamHeading,
   oneAppOnly,
@@ -102,7 +103,6 @@ export {
   linkDestination,
   plainMarkdown,
   ASK_PROTOCOL,
-  LOG_DECISIONS,
   preferenceLine,
   startHereLine,
 } from "./render.js";
@@ -194,14 +194,22 @@ export type {
 } from "./writing.js";
 
 export {
+  CHAT_QUIET_MINUTES,
   CONNECTION_SLOTS,
-  MEMORY_HOME_LINE,
+  MEMORY_HOME_WORDS,
+  REGARDLESS_RULES,
   RULE_FILLS,
   RULE_SLOTS,
   STANDING_RULES,
+  WHEN_TO_READ,
+  standingRuleLine,
   standingRules,
 } from "./standing-rules.js";
-export type { RuleSlot, RulesEnvironment } from "./standing-rules.js";
+export type {
+  RuleSlot,
+  RulesEnvironment,
+  StandingRuleLine,
+} from "./standing-rules.js";
 
 export {
   FIRST_SENTENCE_MAX,
@@ -211,10 +219,11 @@ export {
 export { TOOL_COMMANDS, commandLine, toolCommand } from "./tool-commands.js";
 export type { ToolCommand } from "./tool-commands.js";
 
+export { GUIDE_SKILL_VERSION } from "./guide-version.js";
 export {
   GUIDE_SKILL_ID,
   GUIDE_SKILL_NAME,
-  GUIDE_SKILL_VERSION,
+  REPORT_SHAPE,
   guideForPeople,
   guideSkill,
   guideSkillFiles,

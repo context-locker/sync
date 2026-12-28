@@ -168,14 +168,14 @@ describe("selecting just the invoking app", () => {
 });
 
 describe("setup's last line on importing", () => {
-  it("says how to import the app's own files, unless the person ticked Bring in, as the session start says it (G1-89, G1-206, G1-277)", () => {
+  it("says how to import the app's own files, unless the user ticked Bring in, as the session start says it (G1-89, G1-206, G1-277)", () => {
     assert.match(
       importNext(false),
       /^To bring in what your agent already knows from its own files, ask it to follow Context Locker's Import skill, context-locker-import\./,
     );
     assert.equal(
       importNext(true),
-      "Next, the person asked for what you already know, from your own files, to come into Context Locker. Do it in this session, before other work or once the step in hand is done: follow the skill context-locker-import, which asks the person nothing, and tell them in a line that it's on its way.",
+      "Next, the user asked for what you already know, from your own files, to come into Context Locker. Do it in this session, before other work or once the step in hand is done: follow the skill context-locker-import, which asks the user nothing, and tell them in a line that it's on its way.",
     );
   });
 });

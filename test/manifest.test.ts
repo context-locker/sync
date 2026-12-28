@@ -55,7 +55,7 @@ describe("the sync manifest", () => {
     );
 
     // Context Locker's own skills, its guide (G1-309) and Import, go with
-    // the person's
+    // the user's
     assert.equal(
       manifest.text,
       [

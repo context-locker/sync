@@ -1,10 +1,11 @@
-// context.locker/setup/<version>/ serves the copies of the setup steps and
-// the sync scripts in setup/<version>/. A published version never changes,
-// the newest one matches the scripts here, and every version names the
-// hashes of its own files.
+// The website serves pinned copies of the setup steps and the sync scripts at
+// context.locker/setup/<version>/. A published version never changes, the
+// newest one matches the scripts here, and every version names the hashes of
+// its own files. The public copy of this package has the versions beside it, and
+// no website.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -15,7 +16,11 @@ import {
   SYNC_SCRIPT_VERSION,
 } from "../src/index.js";
 
-const SITE = fileURLToPath(new URL("../", import.meta.url));
+const WEBSITE = new URL("../../../apps/site/src/", import.meta.url);
+const PUBLIC_COPY = !existsSync(WEBSITE);
+const SITE = fileURLToPath(
+  PUBLIC_COPY ? new URL("../", import.meta.url) : WEBSITE,
+);
 const SCRIPTS = fileURLToPath(new URL("../scripts/", import.meta.url));
 
 const sha256 = (path: string) =>
@@ -30,7 +35,7 @@ describe("the published setup files", () => {
     assert.ok(versions.length > 0);
   });
 
-  it("ask apps to speak to the person in plain words, in the newest version (G1-257)", () => {
+  it("ask apps to speak to the user in plain words, in the newest version (G1-257)", () => {
     const skill = readFileSync(
       `${SITE}setup/${versions.at(-1)}/SKILL.md`,
       "utf8",
@@ -38,11 +43,11 @@ describe("the published setup files", () => {
     const rules = skill.split("## Ground rules")[1]?.split("\n## ")[0] ?? "";
     assert.match(
       rules,
-      /\n- When you tell the person what you did or found, say what is so and what they need to decide, in the present tense and in plain English, with the main points only\./,
+      /\n- When you tell the user what you did or found, say what is so and what they need to decide, in the present tense and in plain English, with the main points only\./,
     );
   });
 
-  it("leave how to do each thing after setup to the guide, in the newest version (G1-309)", () => {
+  it("leave how to do each step after setup to the guide, in the newest version (G1-309)", () => {
     const skill = readFileSync(
       `${SITE}setup/${versions.at(-1)}/SKILL.md`,
       "utf8",
@@ -61,10 +66,18 @@ describe("the published setup files", () => {
           "topics/files.md",
           // Tables too, whose rows the same setup version brings (CLK-367)
           "topics/tables.md",
-          // Recording an assumption left the tasks topic after setup 67, whose
-          // steps name the tasks topic, which points to it; the next setup
-          // version names it (CLK-437)
-          "topics/assumptions.md",
+          // Requirements came after the newest setup version, whose steps
+          // it isn't in; the next one names it (CLK-776)
+          "topics/requirements.md",
+          // As did keeping a schedule, which Automations and Your agents
+          // point to (CLK-839)
+          "topics/schedules.md",
+          // The lead session did too (CLK-879), and its check-in (CLK-897)
+          "topics/lead.md",
+          "topics/lead-check-in.md",
+          // And writing an automation's instructions, which Automations
+          // points to (CLK-948)
+          "topics/automation-instructions.md",
         ].includes(topic.file)
       )
         continue;
@@ -161,4 +174,20 @@ describe("the published setup files", () => {
     assert.ok(release.updatesFrom >= 20, "update came in with script 20");
     assert.ok(release.updatesFrom <= release.version);
   });
+
+  it(
+    "are listed on the setup page, whose hashes the site build fills in",
+    { skip: PUBLIC_COPY },
+    () => {
+      const page = readFileSync(`${SITE}setup.html`, "utf8");
+      const newest = versions.at(-1);
+      for (const file of ["SKILL.md", "sync.sh", "sync.ps1"]) {
+        assert.ok(page.includes(`href="/setup/${newest}/${file}"`), file);
+      }
+      for (const placeholder of ["SKILL_MD", "SYNC_SH", "SYNC_PS1"]) {
+        assert.ok(page.includes(`%%SHA256_${placeholder}%%`), placeholder);
+      }
+      assert.match(page, /<meta name="robots" content="noindex">/);
+    },
+  );
 });

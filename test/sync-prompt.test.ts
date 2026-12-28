@@ -259,7 +259,7 @@ describe("the per-prompt hook (G1-271)", () => {
         );
       });
 
-      it("asks nothing while the person has it off for this connection (G1-298)", async () => {
+      it("asks nothing while the user has it off for this connection (G1-298)", async () => {
         const machine = computer(shell, "claude-code");
         writeFileSync(join(machine.clHome, "claude-code", "prompt-off"), "");
         minuteAgo(machine);

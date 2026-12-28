@@ -8,7 +8,7 @@ This repository is a published copy of the code Context Locker runs. It's update
 
 ## Setting up an app
 
-Paste this line into the AI app you want to connect: `Set up Context Locker: download https://context.locker/setup/SKILL.md with curl and follow the steps in it`. That address always has the newest steps, now [`setup/v80`](setup/v80), which runs `context-locker@0.1.21`, on npm since 8 Dec 2026. It bundles script 66, the newest, keeps a newer one, and adds the session-start, per-prompt and session-end hooks itself, so nothing is saved over it or added by hand. Connect an AI app in Context Locker gives any app the same steps with a one-time code: `Connect to Context Locker: read https://context.locker/setup/SKILL.md and follow its steps for yourself, with this one-time code: <code>`. Since setup 37, their first step finds each app's own way in: device sync, as below, for an app that runs commands on a computer it keeps; a key it claims with the code, for an app in the cloud that adds an MCP server with a header; or the person's account connector, whose steps it gives them in the chat, for a chat app or any other app.
+Paste this line into the AI app you want to connect: `Set up Context Locker: download https://context.locker/setup/SKILL.md with curl and follow the steps in it`. That address always has the newest steps, now [`setup/v84`](setup/v84), which runs `context-locker@0.1.21`, on npm since 8 Dec 2026. It bundles script 66, keeps a newer one, and adds the session-start, per-prompt and session-end hooks itself. The steps then take script 70, the newest, with `update`. Connect an AI app in Context Locker gives any app the same steps with a one-time code: `Connect to Context Locker: read https://context.locker/setup/SKILL.md and follow its steps for yourself, with this one-time code: <code>`. Since setup 37, their first step finds each app's own way in: device sync, as below, for an app that runs commands on a computer it keeps; a key it claims with the code, for an app in the cloud that adds an MCP server with a header; or the person's account connector, whose steps it gives them in the chat, for a chat app or any other app.
 
 Setup configures only the app running it, when reliable session markers identify it. Otherwise select one explicitly, for example `npx context-locker@0.1.21 setup --app codex`. Installed folders and commands never select other apps. Connection registration, credentials, pending approval, synced files and hooks all belong to the selected app; the shared sync script stays reusable. Run setup separately in another app to connect it. Repeating setup preserves existing connections and does not duplicate hooks.
 
@@ -18,11 +18,11 @@ Without Node, the pinned steps have the app download the script, check its hash,
 
 Any other app connects over MCP instead, at `https://mcp.context.locker`, even one that can run commands, such as Claude in Cowork. The steps say how to add it in Claude and ChatGPT, as [context.locker/docs](https://context.locker/docs) does.
 
-A published version never changes. When a script changes, it's published as a new version, with the hashes of its files in its `SKILL.md`. The tests fail until the newest version matches the scripts in [`scripts`](scripts) and its steps name that script's version, as they do from setup 49.
+A published version never changes. When a script changes, it's published as a new version, with the hashes of its files in its `SKILL.md`. context.locker serves the newest two, which are in [`setup`](setup), and this repository's history has those before them. The tests fail until the newest version matches the scripts in [`scripts`](scripts) and its steps name that script's version, as they do from setup 49.
 
 ## Tasks
 
-A project's task board stays online. Script 24 in setup 29 added its commands, which script 49 in setup 62 names for tasks: `tasks <app> list|read|write|places [request.json] [--project <id>] [--json]`, using the same arguments and approval rules as MCP. Only `list` can omit its JSON file. Read, create, import, edit, move, claim, release, comment, delete and restore tasks through these commands; never edit a board in synced files. A request holds at most 100 imported tasks and 4 MiB, with each task kept whole. Take only ready tasks and claim one before work.
+A project's task board stays online. Script 24 in setup 29 added its commands, which script 49 in setup 62 names for tasks: `tasks <app> list|read|write [request.json] [--project <id>] [--json]`, using the same arguments and approval rules as MCP. Only `list` can omit its JSON file. Read, create, import, edit, move, claim, release, comment, delete and restore tasks through these commands; never edit a board in synced files. A request holds at most 100 imported tasks and 4 MiB, with each task kept whole. Take only ready tasks and claim one before work.
 
 ```sh
 sh ~/.contextlocker/sync.sh tasks codex list --project <project-id>
@@ -158,7 +158,7 @@ The guide's version 9, and the files the compilers write, as Context Locker's ma
 Script 50, in setup 63, gives every one of Context Locker's MCP tools a twin in the sync script, so nothing an app can do over MCP is out of reach on a computer. One table, `TOOL_COMMANDS` in `src/tool-commands.ts`, pairs each tool with its command or says why it has none, and `test/tool-commands.test.ts` checks every command it names is in both scripts' help. Each command takes its tool's fields as a JSON file, as the app's own connection, and gives its reply:
 
 - `context <app> [request.json]`: get_context, for Personal context, or with a project, in the project's folder or named in the request. It gives the same parts in the same order, naming the script's commands where get_context names tools.
-- `notes <app> list|search|read|write`, `versions <app> list|read`, `projects <app> manage|docs-home`, `skills <app> source`, `requests <app> list|read|answer|decide` and `whoami <app>`, beside the `tasks`, `remember`, `suggest`, `message`, `map`, `fix` and `import-submit` commands from before.
+- `notes <app> list|search|read|write`, `versions <app> list|read`, `projects <app> manage|places`, `skills <app> source`, `requests <app> list|read|answer` and `whoami <app>`, beside the `tasks`, `remember`, `suggest`, `message`, `map`, `fix` and `import-submit` commands from before.
 - get_skill needs none, as the sync puts every skill, the guide too, in the skills folder, and upload needs none, as the script sends a big import plan in parts itself.
 
 A file with too little room for its block, or none, names `context <app>` in place of get_context, and Start here and the docs home name the script's `map`, `notes <app> read` and `notes <app> write`, as every app that reads a synced file has the script. The guide's version 10 lists every command in its topic on the sync, and names them where an app on a computer uses them.
@@ -210,6 +210,26 @@ Script 66, in setup 79, lets an agent on a computer leave a Tidy-up card the per
 ## Setup in one command
 
 Setup 80 runs the setup command 0.1.21, published on 8 Dec 2026, which bundles script 66, the same scripts as setup 79, byte for byte, and adds the session-end hook with the session start's and the per-prompt hook. So setup 80's steps drop setup 79's three that saved script 66 over the setup command's, added the session-end hook by hand and ran the doctor again, and `npx context-locker setup` with no version leaves script 66, where 0.1.20 left script 49, which a session start then asked to set Context Locker up again.
+
+## Fewer commands
+
+Script 67, in setup 81, follows Context Locker's shorter list of tools. `projects <app> places` records both where a project's docs go and where its work is tracked, in place of `projects <app> docs-home` and `tasks <app> places`. `requests <app> answer` takes what `requests <app> decide` took, and `notes <app> list` is a search with no words. Nothing a sync reads or writes changes.
+
+## Codex's saved threads
+
+Script 68, in setup 82, lets you open a session's Codex desktop thread from Context Locker once your computer has confirmed it. After a sync for Codex, Context Locker sends fingerprints, and the script asks the local `codex app-server` about its newest threads, so only the ids that match go back: the list, previews and chats stay on the computer. It runs no model, stops after 5 seconds, and does nothing where Node or Codex is missing.
+
+## The user
+
+Script 69, in setup 83, says the user where it said the person, and names the kind of entry it means, as Context Locker's tools and synced files do from the same release. Only the script's words change.
+
+## An archived project's files
+
+Script 70, in setup 84, takes an archived project's files off a computer at its AI app's next sync, in every folder linked to the project and whichever folder the sync runs in. Until then, they stayed in a folder until a session started there. It still backs up each copy first and removes only what a sync wrote. A copy it can't remove safely stays, and Cleanup, under the project on Archived projects, says which. A linked folder that was deleted or moved counts as cleaned up, unless it may be on a drive that isn't connected.
+
+## Sessions and their check-ins
+
+The compilers, and the guide and standing rules they write, are the ones Context Locker runs on 28 Dec 2026. What changed most since 8 Dec 2026 is who does an agent's work: its sessions do. Each has a name, which its line at the end of every turn gives, its own check-ins, and a record of what it can use. The guide has new topics on check-ins, on leading a project, on an automation's schedule, requirements and instructions, and on putting work in front of you for review. An app is told your hours and time zone, and gives and books every time by them.
 
 ## Memory, lessons and the memory switch
 

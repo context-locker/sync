@@ -1,14 +1,14 @@
 // How big a playbook is whole, against the room agents give it (CLK-415): a
 // project as an agent reads it at the start of a session, its team's
-// preferences first, against 8,000, and the person's All projects as the
-// global file holds it, against the smallest room their apps give it.
+// preferences first, against 8,000, and the user's Personal context as the
+// global file holds it after the standing rules, against the same 8,000,
+// whatever apps they use (CLK-782).
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { describe, it } from "node:test";
 
 import {
   BUDGETS,
-  DEVICE_APPS,
   allProjectsSize,
   compile,
   projectSize,
@@ -77,17 +77,31 @@ describe("a playbook's size whole (CLK-415)", () => {
     assert.equal(teamPreferencesSize("Acme", []), 0);
   });
 
-  it("measures All projects against the smallest room the person's apps give it, or not at all", () => {
+  it("measures Personal context's facts and preferences against 8,000, for a person who syncs files to no app too (CLK-782)", () => {
     const list = preferences(10);
-    assert.equal(allProjectsSize(list, undefined, []), null);
-    // Only apps that sync files count, not a chat app's connector
-    assert.equal(allProjectsSize(list, undefined, ["claude", "mcp"]), null);
-    const claude = allProjectsSize(list, undefined, ["claude-code"]);
-    assert.equal(claude?.room, DEVICE_APPS["claude-code"].budget);
-    const both = allProjectsSize(list, undefined, ["claude-code", "hermes"]);
-    assert.equal(both?.room, DEVICE_APPS.hermes.budget);
-    assert.equal(both?.used, claude?.used);
-    // The standing rules come first, whatever the person's preferences
-    assert.ok((claude?.used ?? 0) > 4_000 + 10 * 300, `${claude?.used}`);
+    const size = allProjectsSize(list, undefined);
+    assert.equal(size.room, BUDGETS.context);
+    assert.equal(size.room, 8_000);
+    // Its facts and preferences whole, under their headings, and none of
+    // the standing rules, which come before them in the global file
+    assert.ok(size.used > 10 * 400 && size.used < 10 * 500, `${size.used}`);
+    const facts = allProjectsSize(
+      [{ ...list[0]!, about: true }, ...list.slice(1)],
+      undefined,
+    );
+    assert.ok(facts.used > size.used, `${facts.used}`);
+    // Where its documents go counts, as it does in a project's
+    const located = allProjectsSize(list, [
+      {
+        id: randomUUID(),
+        name: "Docs",
+        kind: "notes",
+        place: null,
+        purpose: "",
+        is_default: true,
+      },
+    ]);
+    assert.ok(located.used > size.used, `${located.used}`);
+    assert.equal(allProjectsSize([], undefined).used, 1);
   });
 });

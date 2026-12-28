@@ -1,6 +1,6 @@
 // Connecting the selected app: one device code, which the
 // person approves in their browser (RFC 8628), or a one-time code they made
-// in Context Locker. Only the link and the code the person checks are shown:
+// in Context Locker. Only the link and the code the user checks are shown:
 // each token goes straight into a file only this account can read, where the
 // sync script finds it, and never on screen.
 import { execFileSync } from "node:child_process";
@@ -87,7 +87,7 @@ export async function connectionOf(
 /** "Claude Code on Ada's laptop, in the Personal workspace", as the sync script says it */
 export function connectedAs(connection: Connection): string {
   let said = connection.name;
-  // A name the person chose says which this is; the app's own name needs the computer
+  // A name the user chose says which this is; the app's own name needs the computer
   if (connection.machine && connection.name === appName(connection.app)) {
     said += ` on ${connection.machine}`;
   }
@@ -178,7 +178,7 @@ function about(place: Place, chosen?: Environment): Record<string, string> {
 }
 
 export type SigninResult =
-  /** bringIn: the person ticked Bring in as they approved it (G1-89) */
+  /** bringIn: the user ticked Bring in as they approved it (G1-89) */
   | { kind: "connected"; bringIn?: boolean }
   | { kind: "waiting" }
   | { kind: "failed"; message: string };
@@ -332,7 +332,7 @@ export async function deviceSignin(
   }
 
   // The computer by its name, as the approval page shows it, and never as
-  // this computer: the person may read it on another computer or a phone
+  // this computer: the user may read it on another computer or a phone
   // (G1-299)
   out(
     `To connect ${namesOf(apps)} on ${machineName(place) ?? "its computer"}, open this link and approve the request:`,
@@ -465,7 +465,7 @@ function tokensFrom(
 }
 
 /**
- * Connects one app with a one-time code the person made in Context Locker,
+ * Connects one app with a one-time code the user made in Context Locker,
  * for a connection they named, so there's nothing to approve. The code is
  * never printed.
  */
@@ -495,7 +495,7 @@ export async function claimCode(options: {
   }
   if (reply.status === 400) {
     return failed(
-      "That code can't be used. It works once, for 15 minutes. Ask for a new one: the person makes it in Context Locker, from the connection's New code.",
+      "That code can't be used. It works once, for 15 minutes. Ask for a new one: the user makes it in Context Locker, from the connection's New code.",
     );
   }
   if (reply.status === 429) {
@@ -511,12 +511,12 @@ export async function claimCode(options: {
     );
   }
   saveToken(place, app, token);
-  // The person ticked Bring in as they made the code (G1-89)
+  // The user ticked Bring in as they made the code (G1-89)
   return connected(reply.body);
 }
 
 /**
- * Connected, with whether the person ticked Bring in (G1-89). An older API
+ * Connected, with whether the user ticked Bring in (G1-89). An older API
  * also says which apps they picked for it to read, which an import of the
  * app's own files leaves unused (G1-206)
  */

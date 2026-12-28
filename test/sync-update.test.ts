@@ -290,7 +290,7 @@ describe("the sync scripts' update command", () => {
         assert.equal(synced.status, 0, synced.stdout + synced.stderr);
         assert.ok(
           synced.stdout.includes(
-            `Context Locker: version ${NEXT} of the sync script is out, but this computer's stays at version ${SYNC_SCRIPT_VERSION}, as ${baseUrl}/setup/v${SETUP}/${scriptName(shell)} answered 404. It keeps working. Tell the person why, or offer to set Context Locker up again for them: once they say yes, download the newest steps with \`curl -fsSL https://context.locker/setup/SKILL.md\` and follow them.\n`,
+            `Context Locker: version ${NEXT} of the sync script is out, but this computer's stays at version ${SYNC_SCRIPT_VERSION}, as ${baseUrl}/setup/v${SETUP}/${scriptName(shell)} answered 404. It keeps working. Tell the user why, or offer to set Context Locker up again for them: once they say yes, download the newest steps with \`curl -fsSL https://context.locker/setup/SKILL.md\` and follow them.\n`,
           ),
           synced.stdout,
         );
@@ -318,7 +318,7 @@ describe("the sync scripts' update command", () => {
         assert.equal(setUp.status, 0, setUp.stdout + setUp.stderr);
         assert.ok(
           setUp.stdout.includes(
-            "Context Locker: a newer version of its sync script is out. When it suits the person, offer to set Context Locker up again for them: once they say yes, download the newest steps with `curl -fsSL https://context.locker/setup/SKILL.md` and follow them. The one installed keeps working until then.\n",
+            "Context Locker: a newer version of its sync script is out. When it suits the user, offer to set Context Locker up again for them: once they say yes, download the newest steps with `curl -fsSL https://context.locker/setup/SKILL.md` and follow them. The one installed keeps working until then.\n",
           ),
           setUp.stdout,
         );
@@ -428,7 +428,7 @@ describe("the sync scripts' update command", () => {
             set: () => {
               fake.script = { status: 200, body: `script ${NEXT}\n` };
             },
-            says: /version \d+ of the sync script needs more than the script, such as a new hook, so update can't take it\. Offer to set Context Locker up again for the person: once they say yes, download the newest steps with `curl -fsSL https:\/\/context\.locker\/setup\/SKILL\.md` and follow them\./,
+            says: /version \d+ of the sync script needs more than the script, such as a new hook, so update can't take it\. Offer to set Context Locker up again for the user: once they say yes, download the newest steps with `curl -fsSL https:\/\/context\.locker\/setup\/SKILL\.md` and follow them\./,
           },
           {
             why: "a connection that's gone",

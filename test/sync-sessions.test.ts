@@ -276,7 +276,9 @@ describe("a session's end and its id (CLK-585)", () => {
           { status: 0, stdout: "" },
         );
 
-        // An answer that never comes: it gives up after a second
+        // An answer that never comes: it gives up after a second, so it takes
+        // a few seconds at most beyond an answer that came at once, which
+        // counts the shell's own start on a slow, busy machine too (CLK-801)
         fake.end = "hang";
         const waited = await run(shell, machine, ["end", "codex"], {
           input: ended(),
@@ -286,7 +288,10 @@ describe("a session's end and its id (CLK-585)", () => {
           { status: 0, stdout: "" },
         );
         assert.equal(endCalls().length, 2);
-        assert.ok(waited.took < 5_000, `took ${waited.took} ms`);
+        assert.ok(
+          waited.took < refused.took + 4_000,
+          `took ${waited.took} ms, against ${refused.took} ms for an answer at once`,
+        );
 
         // Nothing listening
         const away = computer(shell, "codex", { api: "http://127.0.0.1:9" });
