@@ -68,7 +68,7 @@ describe("adding Claude Code's and Codex's hooks", () => {
         SessionEnd: [{ hooks: [CLAUDE_END_HOOK] }],
       },
     });
-    // Nothing of the person's to back up
+    // Nothing of the user's to back up
     assert.equal(existsSync(join(home, ".contextlocker", "backups")), false);
 
     const again = await addHook("claude-code", place, "20261025T120100Z");
@@ -253,7 +253,7 @@ describe("adding Claude Code's and Codex's hooks", () => {
     });
 
     // Hooks kept in config.toml stay as they are: the per-prompt and
-    // session-end hooks there are the person's to add, and once they're
+    // session-end hooks there are the user's to add, and once they're
     // there, all are
     const other = computer();
     mkdirSync(join(other.home, ".codex"));

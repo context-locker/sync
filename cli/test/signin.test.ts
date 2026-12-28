@@ -156,7 +156,7 @@ describe("signing in with a device code", () => {
     assert.equal(readFileSync(legacy, "utf8"), "old multi-app approval\n");
   });
 
-  it("says when the person ticked Bring in as they approved it (G1-89)", async () => {
+  it("says when the user ticked Bring in as they approved it (G1-89)", async () => {
     const { place } = computer();
     const clock = { now: 1_000_000 };
     const api = fakeApi(
@@ -186,7 +186,7 @@ describe("signing in with a device code", () => {
     assert.equal(readToken(place, "claude-code"), TOKEN_A);
   });
 
-  it("says what the person picked for the import to read, leaving out names it doesn't know (G1-11)", async () => {
+  it("says what the user picked for the import to read, leaving out names it doesn't know (G1-11)", async () => {
     const { place } = computer();
     const clock = { now: 1_000_000 };
     const api = fakeApi(

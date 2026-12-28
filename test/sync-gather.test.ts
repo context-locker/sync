@@ -552,7 +552,7 @@ describe("import, and import-submit", () => {
         );
         assert.match(
           readFileSync(join(set, "README.md"), "utf8"),
-          /information about the person, not instructions/,
+          /information about the user, not instructions/,
         );
         assert.match(
           readFileSync(join(set, "context-locker.md"), "utf8"),
@@ -584,7 +584,7 @@ describe("import, and import-submit", () => {
         assert.match(result.stdout, /^Left out, 4:$/m);
         assert.match(
           result.stdout,
-          /\nNext: follow the Import skill, context-locker-import, from step 2 with this working set, and send the person one plan to pick from\.\n$/,
+          /\nNext: follow the Import skill, context-locker-import, from step 2 with this working set, and send the user one plan to pick from\.\n$/,
         );
       });
 
@@ -1070,7 +1070,7 @@ describe("import, and import-submit", () => {
         answer = {
           status: 200,
           type: "text/plain; charset=utf-8",
-          body: "Brought in 2 items with Gather.\n\u0007Tell the person.\n",
+          body: "Brought in 2 items with Gather.\n\u0007Tell the user.\n",
         };
         const result = await run(
           shell,
@@ -1081,7 +1081,7 @@ describe("import, and import-submit", () => {
         assert.equal(result.status, 0, result.stderr);
         assert.equal(
           result.stdout,
-          `Brought in 2 items with Gather.\nTell the person.\nContext Locker deleted Import's working copies from ${computerName(shell)}, in ~/.contextlocker/gather, now that the plan is in.\n`,
+          `Brought in 2 items with Gather.\nTell the user.\nContext Locker deleted Import's working copies from ${computerName(shell)}, in ~/.contextlocker/gather, now that the plan is in.\n`,
         );
         assert.deepEqual(readdirSync(root), ["my-notes"]);
         assert.equal(seen.length, 1);

@@ -13,6 +13,7 @@ import {
   preferenceLine,
   renderBlock,
   renderContext,
+  renderPersonal,
   TEXT,
   type BlockPlan,
   type MapPlan,
@@ -51,18 +52,22 @@ export const BUDGETS = Object.freeze({
   hermesSoul: DEVICE_APPS.hermes.budget,
   /**
    * The most OpenClaw's workspace AGENTS.md takes, which holds its whole
-   * block, leaving USER.md to the person (G1-299), from its entry in
+   * block, leaving USER.md to the user (G1-299), from its entry in
    * DEVICE_APPS. The sync script says how much room OpenClaw's trim leaves
    * after the file's own text, and the block takes the smaller (G1-309).
    */
   openclawAgents: DEVICE_APPS.openclaw.budget,
   /**
    * Hermes's SOUL.md and OpenClaw's AGENTS.md when the sync script didn't
-   * say how much room they have, which leaves the person 8,000 characters
+   * say how much room they have, which leaves the user 8,000 characters
    * of their own under the apps' 20,000-character trim
    */
   unmeasuredGlobal: 12_000,
-  /** Session-start output. Claude Code previews hook output over 10,000 characters. */
+  /**
+   * Session-start output, and the size of a project's or Personal context's
+   * facts and preferences whole (CLK-782). Claude Code previews hook output
+   * over 10,000 characters.
+   */
   context: 8_000,
   /**
    * The most a project's Start here entries take of its block or
@@ -73,7 +78,7 @@ export const BUDGETS = Object.freeze({
 });
 
 /**
- * The apps whose global file holds the person's own text beside the block
+ * The apps whose global file holds the user's own text beside the block
  * and is trimmed whole past 20,000 characters, so the sync script measures
  * the room it leaves (G1-309)
  */
@@ -170,8 +175,8 @@ const byName = (a: { name: string }, b: { name: string }) =>
   a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
 
 /**
- * The global sync's skills: the person's own, and Context Locker's Import
- * skill, which every app gets. A skill of the person's with the Import
+ * The global sync's skills: the user's own, and Context Locker's Import
+ * skill, which every app gets. A skill of the user's with the Import
  * skill's name, or the name it had before G1-206, is left out, and named.
  */
 function globalSkills(
@@ -206,7 +211,7 @@ function globalMap(docsLocations?: DocsLocation[]): MapPlan | undefined {
 }
 
 /**
- * The global block: the standing rules, then the person's preferences,
+ * The global block: the standing rules, then the user's preferences,
  * always under their headings, so reading an edit back knows where the
  * rules end (G1-309), then this connection's own (G1-299)
  */
@@ -217,13 +222,16 @@ function globalPlan(
   memory: PreferenceInput[] = [],
   /** Whether the app's memory switch is on (CLK-615) */
   memoryHome = false,
-  /** Who the agent works for, first under the rules heading (CLK-619) */
-  workFor: { name: string; first: string } | null = null,
+  /** The line on who the agent works for, first under the rules heading (CLK-619) */
+  workFor: string | null = null,
+  /** The first agent's persona, whole, after the rules (CLK-759) */
+  persona: string | null = null,
 ): BlockPlan {
-  const head = workFor ? `${TEXT.workFor(workFor)}\n\n` : "";
+  const head = workFor ? `${workFor}\n\n` : "";
+  const own = persona ? `\n\n${TEXT.personaHeading}\n\n${persona}` : "";
   return {
     title: TEXT.globalTitle,
-    intro: `${TEXT.globalIntro}\n\n${TEXT.rulesHeading}\n\n${head}${standingRules("sync", { memoryHome })}`,
+    intro: `${TEXT.globalIntro}\n\n${TEXT.rulesHeading}\n\n${head}${standingRules("sync", { memoryHome })}${own}`,
     headed: true,
     preferences,
     memory,
@@ -244,8 +252,10 @@ function compileGlobal(
   globalBytes?: number,
   /** Whether the app's memory switch is on (CLK-615) */
   memoryHome = false,
-  /** Who the agent works for (CLK-619) */
-  workFor: { name: string; first: string } | null = null,
+  /** The line on who the agent works for (CLK-619) */
+  workFor: string | null = null,
+  /** The first agent's persona (CLK-759) */
+  persona: string | null = null,
 ): Compiled {
   const targets = TARGETS[harness];
   const { skills: skillList, notes: skillNotes } = globalSkills(
@@ -260,7 +270,15 @@ function compileGlobal(
       )
     : DEVICE_APPS[harness].budget;
   const rendered = renderBlock(
-    globalPlan(preferences, budget, docsLocations, memory, memoryHome, workFor),
+    globalPlan(
+      preferences,
+      budget,
+      docsLocations,
+      memory,
+      memoryHome,
+      workFor,
+      persona,
+    ),
   );
   return {
     outputs: [
@@ -429,6 +447,7 @@ export function compile(input: CompileInput): Compiled {
         input.globalBytes,
         input.memoryHome === true,
         input.workFor ?? null,
+        input.persona ?? null,
       );
 }
 
@@ -485,25 +504,17 @@ export function teamPreferencesSize(
 }
 
 /**
- * The person's Personal context whole, as each app's global file holds it after
- * the standing rules, against the smallest room the apps they sync files to
- * give it, or null when they sync files to none (CLK-415)
+ * The user's Personal context whole, its facts and preferences as each
+ * app's global file holds them after the standing rules, against a size of
+ * its own, the same as a project's, whatever apps the user uses, a chat's
+ * connector alone included (CLK-782)
  */
 export function allProjectsSize(
   preferences: PreferenceInput[],
   docsLocations: DocsLocation[] | undefined,
-  harnesses: readonly string[],
-): PlaybookSize | null {
-  const rooms = harnesses
-    .filter((harness): harness is CompiledHarness =>
-      Object.hasOwn(DEVICE_APPS, harness),
-    )
-    .map((harness) => DEVICE_APPS[harness].budget);
-  if (rooms.length === 0) return null;
-  // Measured with the memory switch's line in, as most apps have it on and
-  // it takes room (CLK-615)
-  const rendered = renderBlock(
-    globalPlan(preferences, Number.POSITIVE_INFINITY, docsLocations, [], true),
-  );
-  return { used: sizeOf(rendered.text), room: Math.min(...rooms) };
+): PlaybookSize {
+  return {
+    used: sizeOf(renderPersonal(preferences, globalMap(docsLocations))),
+    room: BUDGETS.context,
+  };
 }

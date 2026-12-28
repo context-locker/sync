@@ -1,4 +1,4 @@
-// Opening the approval link in the person's browser. The link comes from a
+// Opening the approval link in the user's browser. The link comes from a
 // reply, so it's checked before anything opens it: a web address of plain
 // characters only, as the sync scripts check it, which no shell can read as
 // anything else. Opening it is never needed: the link is always printed
@@ -26,7 +26,7 @@ export function safeLink(raw: string | null): string | null {
 }
 
 /**
- * Whether a browser here would be in front of the person: not in CI, not over
+ * Whether a browser here would be in front of the user: not in CI, not over
  * SSH, where it would open on the wrong computer, and on Linux only with a
  * display
  */

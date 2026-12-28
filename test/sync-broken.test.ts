@@ -1,7 +1,7 @@
 // What a session start says when the sync can't get Context Locker's answer
 // (G1-258). What a sync writes to stderr never reaches the app, so the line
 // goes where the app reads it: why, since when its files are as they are, and
-// what to offer the person, who says yes before the app does it. A newer
+// what to offer the user, who says yes before the app does it. A newer
 // script named by an answer that didn't come this time says when it came.
 // These run the real scripts against a fake Context Locker.
 import assert from "node:assert/strict";
@@ -39,7 +39,7 @@ const NEXT = SYNC_SCRIPT_VERSION + 1;
 const LAST = "2026-10-26T09:05:00Z";
 const SETUP_STEPS =
   "download the newest steps with `curl -fsSL https://context.locker/setup/SKILL.md` and follow them";
-const CONNECT = `Offer to connect it again: once the person says yes, ${SETUP_STEPS}, and give them the link and code the setup command prints.`;
+const CONNECT = `Offer to connect it again: once the user says yes, ${SETUP_STEPS}, and give them the link and code the setup command prints.`;
 
 interface Answer {
   status: number;
@@ -213,7 +213,7 @@ describe("a session start when the sync can't get Context Locker's answer", () =
         // answer named comes with setting up again, or not at all
         assert.equal(
           additional(session.stdout),
-          `Context Locker: the agent Claude Code on ${computerName(shell)} was revoked in Context Locker, so nothing syncs there any more, and Claude Code's files are as they were on 26 Oct 2026. Offer to take Context Locker off ${computerName(shell)}: run \`${runLine(shell)} remove claude-code\`, which says what it would take out and changes nothing, and only once the person says yes, run it again with \`${yes(shell)}\`.`,
+          `Context Locker: the agent Claude Code on ${computerName(shell)} was revoked in Context Locker, so nothing syncs there any more, and Claude Code's files are as they were on 26 Oct 2026. Offer to take Context Locker off ${computerName(shell)}: run \`${runLine(shell)} remove claude-code\`, which says what it would take out and changes nothing, and only once the user says yes, run it again with \`${yes(shell)}\`.`,
         );
         assert.match(session.stderr, /was revoked in Context Locker/);
       });
@@ -286,7 +286,7 @@ describe("a session start when the sync can't get Context Locker's answer", () =
           offline.stdout,
           `Context Locker: can't reach Context Locker, so Codex's files are as they were on 26 Oct 2026. The next sync tries again. If it keeps happening, offer to look into it with \`${runLine(shell)} doctor codex\`.\n` +
             "\n" +
-            "Context Locker: as of the last sync, on 26 Oct 2026, a newer version of its sync script is out. When it suits the person, offer to set Context Locker up again for them: once they say yes, download the newest steps with `curl -fsSL https://context.locker/setup/SKILL.md` and follow them. The one installed keeps working until then.\n",
+            "Context Locker: as of the last sync, on 26 Oct 2026, a newer version of its sync script is out. When it suits the user, offer to set Context Locker up again for them: once they say yes, download the newest steps with `curl -fsSL https://context.locker/setup/SKILL.md` and follow them. The one installed keeps working until then.\n",
         );
         assert.match(offline.stderr, /can't reach Context Locker/);
 
@@ -305,7 +305,7 @@ describe("a session start when the sync can't get Context Locker's answer", () =
         const back = await run(shell, machine, ["codex"]);
         assert.equal(
           back.stdout,
-          "Context Locker: a newer version of its sync script is out. When it suits the person, offer to set Context Locker up again for them: once they say yes, download the newest steps with `curl -fsSL https://context.locker/setup/SKILL.md` and follow them. The one installed keeps working until then.\n",
+          "Context Locker: a newer version of its sync script is out. When it suits the user, offer to set Context Locker up again for them: once they say yes, download the newest steps with `curl -fsSL https://context.locker/setup/SKILL.md` and follow them. The one installed keeps working until then.\n",
         );
       });
 
@@ -335,7 +335,7 @@ describe("a session start when the sync can't get Context Locker's answer", () =
         assert.equal(readFileSync(lock, "utf8"), before);
         assert.ok(
           waiting.stdout.startsWith(
-            "Context Locker: a newer version of its sync script is out. When it suits the person, offer to set Context Locker up again for them: once they say yes, download the newest steps with `curl -fsSL https://context.locker/setup/SKILL.md` and follow them. The one installed keeps working until then.\n",
+            "Context Locker: a newer version of its sync script is out. When it suits the user, offer to set Context Locker up again for them: once they say yes, download the newest steps with `curl -fsSL https://context.locker/setup/SKILL.md` and follow them. The one installed keeps working until then.\n",
           ),
           waiting.stdout,
         );

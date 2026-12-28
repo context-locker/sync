@@ -1,4 +1,4 @@
-// The sync manifest: one line per thing the sync script should hold, each
+// The sync manifest: one line per file the sync script should hold, each
 // with the hash of its content. The script compares hashes with what it last
 // wrote, fetches only what changed, and sends the manifest's hash back next
 // time, so an unchanged playbook costs one small request.
@@ -53,7 +53,7 @@ export const MANIFEST_HEADER = "context-locker-sync 1";
  * The newest version of the sync scripts, as their SCRIPT_VERSION says. The
  * global manifest names it, so an older script can say a newer one is out.
  */
-export const SYNC_SCRIPT_VERSION = 66;
+export const SYNC_SCRIPT_VERSION = 70;
 
 /** The shell a sync script runs in: sh on macOS and Linux, PowerShell on Windows */
 export type ScriptShell = "sh" | "powershell";
@@ -75,11 +75,11 @@ export interface ScriptRelease {
 
 export const SYNC_SCRIPT_RELEASE: ScriptRelease = Object.freeze({
   version: SYNC_SCRIPT_VERSION,
-  setup: 79,
+  setup: 84,
   sha256: Object.freeze({
-    sh: "23a235dfd342d012851355c8ad3dff3d33bbac629a66b352d19c372e7306216b",
+    sh: "83aa5e45289015b8a35969a81677765d8d37f19a96f574976900c6208d1f3cb4",
     powershell:
-      "0710763def71d1b2f476f987ff6f4b33d96757f65d9e7efe69183e515b5ab7c5",
+      "7afb7e021231dc70977ac571fd818a8d845f2de5f16e1f34f5ef4f748164c5ba",
   }),
   updatesFrom: 62,
 });
@@ -187,7 +187,7 @@ type ManifestInput = {
   /**
    * Whether the app's own memory files sync with its connection's memory,
    * for the global manifest (G1-299): none until its sync finds some, asked
-   * while the request waits, then on or off as the person answered, with the
+   * while the request waits, then on or off as the user answered, with the
    * connection's id, which the script keys what it wrote on
    */
   memoryFiles?: { state: MemoryFiles; connection: string };

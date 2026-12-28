@@ -17,7 +17,7 @@ export function environmentOf(
 
 /**
  * A Claude cloud session, as Claude sets it up (G1-260): Claude in Cowork,
- * which gets Context Locker from the person's Claude account connector, or
+ * which gets Context Locker from the user's Claude account connector, or
  * another, such as Claude Code on the web, whose sandbox may not last.
  * Keyed on CLAUDE_CODE_REMOTE, never on the environment alone, so a
  * codespace sets up as before.

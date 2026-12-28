@@ -3,7 +3,7 @@
 // the sandbox on purpose, and says where it runs; the doctor offers to take
 // Context Locker off a computer whose connection was revoked, never to set it
 // up again; and remove takes off what the sync wrote, its hook and the
-// install, once the person says yes, keeping what changed and the backups.
+// install, once the user says yes, keeping what changed and the backups.
 // These run the real scripts against a fake Context Locker.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
@@ -266,13 +266,13 @@ describe("signin in a Claude cloud session, the doctor and remove (G1-260)", () 
         assert.match(
           doctor.stdout,
           new RegExp(
-            `FAIL {2}The agent Claude Code on ${computerPattern(shell)} was revoked in Context Locker, so nothing syncs there any more\\. To take Context Locker off ${computerPattern(shell)}, run .*remove claude-code to see what it takes out, and only once the person says yes, run it again with -?-[yY]es\\.`,
+            `FAIL {2}The agent Claude Code on ${computerPattern(shell)} was revoked in Context Locker, so nothing syncs there any more\\. To take Context Locker off ${computerPattern(shell)}, run .*remove claude-code to see what it takes out, and only once the user says yes, run it again with -?-[yY]es\\.`,
           ),
         );
         assert.doesNotMatch(doctor.stdout, /signin claude-code/);
       });
 
-      it("takes Context Locker off the computer once the person says yes", async () => {
+      it("takes Context Locker off the computer once the user says yes", async () => {
         const machine = computer(shell);
         const synced = await run(shell, machine, ["claude-code", "--now"]);
         assert.equal(synced.status, 0, synced.stdout + synced.stderr);
@@ -286,7 +286,7 @@ describe("signin in a Claude cloud session, the doctor and remove (G1-260)", () 
           existsSync(rules),
           `the sync wrote its block: ${synced.stderr}`,
         );
-        // The hooks setup adds, beside one of the person's own, the
+        // The hooks setup adds, beside one of the user's own, the
         // per-prompt one (G1-271) and the session-end one (CLK-585) too
         const settings = join(machine.home, ".claude", "settings.json");
         writeFileSync(
@@ -366,7 +366,7 @@ describe("signin in a Claude cloud session, the doctor and remove (G1-260)", () 
         assert.ok(!existsSync(join(machine.clHome, "claude-code")));
         assert.ok(!existsSync(machine.installed));
         assert.ok(!existsSync(join(machine.clHome, "config")));
-        // The person's own settings and hook stay; only Context Locker's goes
+        // The user's own settings and hook stay; only Context Locker's goes
         const left = JSON.parse(readFileSync(settings, "utf8"));
         assert.equal(left.theme, "dark");
         assert.deepEqual(left.hooks.SessionStart, [

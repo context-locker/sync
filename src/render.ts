@@ -24,7 +24,7 @@ export const START_HERE_MOST = 10;
  * (G1-246): what apps may keep there. Nothing scans for personal details.
  */
 const PERSONAL_DETAILS =
-  "This project allows personal details: keep what the person shares about themselves here, health and finances included, and what they share about the people in their life for the help they ask for, noting that they shared it. Don't go looking for more.";
+  "This project allows personal details: keep what the user shares about themselves here, health and finances included, and what they share about the people in their life for the help they ask for, noting that they shared it. Don't go looking for more.";
 
 /**
  * How an app asks the user (G1-277): the ask protocol, in at most 120
@@ -34,17 +34,6 @@ const PERSONAL_DETAILS =
  */
 export const ASK_PROTOCOL =
   "Assume first: if a reasonable assumption settles an uncertainty, the result wouldn't change much and no preference says to ask, decide, do the work and record it with write_ticket's assumed. One decision per ask; a task's asks wait together: split compound uncertainties, asking first what unblocks most. Do the reading and attach the evidence; the user decides, never researches. Recommend one decision outcome with why. Use approval for a yes and your_action for a step or its results. Finished work and news go on the task, never in an ask; nothing they must act on goes in a comment. Answer Something else with the work or a revised ask. After the same answer three times, suggest it as a preference.";
-
-/**
- * What an app does with an answer the user gives in a chat (G1-300): it
- * logs it on what it's about, so decisions can be traced in one place. The
- * rule of 6 Nov 2026 that an approval asked in a chat stays in the chat now
- * reads: answered in the chat, logged on the platform. Said after the ask
- * protocol beside the board rules in get_context and playbook_map, and in
- * the sync script's tickets help.
- */
-export const LOG_DECISIONS =
-  "In a chat, ask the user there, not in the inbox, and log their answer with remember, kind decision: your question and their words, on the task, entry or project it's about, or on this connection for setup, the doctor or an import. Log only what concerns Context Locker, never the rest of the chat. It never waits, and they can correct it.";
 
 export const TEXT = {
   personalDetails: PERSONAL_DETAILS,
@@ -57,13 +46,27 @@ export const TEXT = {
    * own, so an edit there is never read back
    */
   rulesHeading: "### Standing rules",
+  /** The AI app's first agent's persona, after the rules (CLK-759, CLK-876) */
+  personaHeading: "### Your persona",
   /**
-   * Who the agent works for and what to call them (CLK-619), from the name
-   * in the profile of the person who connected it, first under the global
-   * block's rules heading and at the head of get_context and a brief
+   * The line on the user the agent works for, first under the global block's
+   * rules heading and at the head of get_context and a brief: who they are and
+   * what to call them, from the name in the profile of the user who connected
+   * it (CLK-619), then their time zone and hours (CLK-961), each left out
+   * where it isn't known, and null for neither
    */
-  workFor: (who: { name: string; first: string }) =>
-    `You work for ${who.name}. Call them ${who.first}.`,
+  workFor: (
+    who: { name: string; first: string } | null,
+    hours: { timeZone: string; start: string; end: string } | null,
+  ): string | null =>
+    [
+      ...(who ? [`You work for ${who.name}. Call them ${who.first}.`] : []),
+      ...(hours
+        ? [
+            `${who ? "Their" : "The user's"} hours are ${hours.start} to ${hours.end} in ${hours.timeZone}: give and book times by them.`,
+          ]
+        : []),
+    ].join(" ") || null,
   /** The heading over this connection's own preferences, from its memory (G1-299) */
   memoryHeading: "### Your memory",
   /** The intro of OpenClaw's second file, for preferences that didn't fit in USER.md. */
@@ -82,13 +85,13 @@ export const TEXT = {
    */
   teamHeading: (team: string) => `### Team context in ${team}`,
   teamIntro:
-    "The team's own, which its owners and admins change in Context Locker. These lines aren't read back, so editing one here changes nothing. Where this project, or the person's own Personal context, has one of the same name, that one applies instead.",
+    "The team's own, which its owners and admins change in Context Locker. These lines aren't read back, so editing one here changes nothing. Where this project, or the user's own Personal context, has one of the same name, that one applies instead.",
   preferencesHeading: "### Preferences",
   projectTitle: (name: string) => `## Context Locker: ${name}`,
   projectIntro:
     "Preferences for this project, kept in sync by Context Locker and edited here as your own are. Where one has the same name as a general preference, it replaces that one here.",
   personalIntro: (name: string) =>
-    `Context Locker preferences for ${name}. Where one has the same name as a general preference, it replaces that one here. These lines aren't in a file you can edit, so to change one, ask the person to edit it in Context Locker.`,
+    `Context Locker preferences for ${name}. Where one has the same name as a general preference, it replaces that one here. These lines aren't in a file you can edit, so to change one, ask the user to edit it in Context Locker.`,
   overflow: (count: number, where: string | null) =>
     count === 1
       ? `1 more preference didn't fit in this file. ${where ? `It's in ${where}.` : "It's in Context Locker."}`
@@ -168,9 +171,9 @@ export const TEXT = {
   startHereNeedsReading:
     "Some Start here descriptions didn't fit here. Read them with the sync script's `map <app>` before work, and open the full entries only when needed.",
   tightBlock:
-    "The full project didn't fit in this file. Before work, run the sync script's `context <app>` in this project and read all Start here descriptions. Preferences and documentation or work locations omitted here still apply. If you can't fetch them, tell the person what is missing before acting.",
+    "The full project didn't fit in this file. Before work, run the sync script's `context <app>` in this project and read all Start here descriptions. Preferences and documentation or work locations omitted here still apply. If you can't fetch them, tell the user what is missing before acting.",
   noRoom:
-    "There is no room for a complete Context Locker block in AGENTS.md within the apps' reading limits. The block is not loaded. Before work, run the sync script's `context <app>` in this project and read all Start here descriptions. If you can't fetch them, tell the person what is missing before acting. Text outside the block stays unchanged.",
+    "There is no room for a complete Context Locker block in AGENTS.md within the apps' reading limits. The block is not loaded. Before work, run the sync script's `context <app>` in this project and read all Start here descriptions. If you can't fetch them, tell the user what is missing before acting. Text outside the block stays unchanged.",
 } as const;
 
 /** How the reader reaches what a line names: an MCP tool, or the sync script's command (G1-335) */
@@ -281,7 +284,35 @@ export const DOCS_LOCATIONS_RULE =
 
 /** What a project with no documentation locations says */
 export const NO_DOCS_LOCATIONS =
-  "No documentation locations are recorded. Ask the person where to keep new lasting docs.";
+  "No documentation locations are recorded. Ask the user where to keep new lasting docs.";
+
+/**
+ * One location as a line or a list names it: its name, place and purpose,
+ * after a full stop in a line of its own and a comma in a list
+ */
+function locationWords(l: DocsLocation, inList = false): string {
+  const destination = l.kind === "notes" ? "Context Locker Docs" : l.place!;
+  const only = l.kind === "notes" ? null : oneAppOnly(l.place!);
+  const purpose = l.purpose
+    ? `${inList ? ", for" : ". For:"} ${plainMarkdown(l.purpose)}`
+    : "";
+  return `${plainMarkdown(l.name)}${l.is_default ? " (default)" : ""}: ${plainMarkdown(destination)}${only ? ` (${only})` : ""}${purpose}`;
+}
+
+/**
+ * Where documents go, in one line, as get_context gives it (CLK-782): each
+ * location, its place and purpose, the default named. The rule for choosing
+ * is the guide's, and the records the map's
+ */
+export function docsLocationsList(locations: DocsLocation[]): string {
+  if (!locations.length) return NO_DOCS_LOCATIONS;
+  const each = locations.map((l) =>
+    injectionMatches(locationWords(l, true)).length
+      ? "a location that needs a human check in project Settings before use"
+      : locationWords(l, true),
+  );
+  return `Documentation locations: ${each.join("; ")}.`;
+}
 
 /** Consistent routing for new docs, without moving existing records or granting access. */
 export function docsLocationsRule(
@@ -290,9 +321,7 @@ export function docsLocationsRule(
 ): string {
   const rule = DOCS_LOCATIONS_RULE;
   const lines = locations.map((l) => {
-    const destination = l.kind === "notes" ? "Context Locker Docs" : l.place!;
-    const only = l.kind === "notes" ? null : oneAppOnly(l.place!);
-    const line = `- ${plainMarkdown(l.name)}${l.is_default ? " (default)" : ""}: ${plainMarkdown(destination)}${only ? ` (${only})` : ""}${l.purpose ? `. For: ${plainMarkdown(l.purpose)}` : ""}`;
+    const line = `- ${locationWords(l)}`;
     return injectionMatches(line).length
       ? "- A location needs a human check in project Settings before use."
       : line;
@@ -300,15 +329,15 @@ export function docsLocationsRule(
   if (!locations.length) lines.push(NO_DOCS_LOCATIONS);
   const full = [rule, ...lines].join("\n");
   if (Buffer.byteLength(full, "utf8") <= budget) return full;
-  return `${rule}\nThe documentation map is too long for this startup file. Read all locations through Context Locker's project_map or get_context, or ask the person to open project Settings, before choosing where to save.`;
+  return `${rule}\nThe documentation map is too long for this startup file. Read all locations through Context Locker's project_map or get_context, or ask the user to open project Settings, before choosing where to save.`;
 }
 
 /**
  * Where a project's work is tracked, and the rule for choosing, as for docs:
  * existing tickets stay where they are, new ones go to the place matching
- * their purpose or the default, and a doubtful choice waits for the person
+ * their purpose or the default, and a doubtful choice waits for the user
  * (G1-151). A place whose line reads like wording aimed at apps waits for
- * the person to check it in Context Locker instead.
+ * the user to check it in Context Locker instead.
  */
 export function workPlacesRule(places: WorkPlace[], budget = 3000): string {
   const rule =
@@ -326,14 +355,14 @@ export function workPlacesRule(places: WorkPlace[], budget = 3000): string {
   // The inbox holds decisions only, so news goes on the task (G1-284), and
   // finished work is its outcome, sent with the move to Done (G1-293)
   const online =
-    "Read Context Locker's board online with list_tasks over MCP, or the sync script's tasks <app> list command. Change it through write_task or tasks <app> write <request.json>. Take only ready tasks, claim one before work, and never edit a board in synced files. Record news on the task as a comment, and finished work as its outcome with the move to Done, never as an ask: the person's inbox holds decisions only.";
+    "Read Context Locker's board online with list_tasks over MCP, or the sync script's tasks <app> list command. Change it through write_task or tasks <app> write <request.json>. Take only ready tasks, claim one before work, and never edit a board in synced files. Record news on the task as a comment, and finished work as its outcome with the move to Done, never as an ask: the user's inbox holds decisions only.";
   const full = [
     rule,
     ...lines,
     ...(places.some((place) => place.kind === "board") ? [online] : []),
   ].join("\n");
   if (Buffer.byteLength(full, "utf8") <= budget) return full;
-  return `${rule}\nThe list of places is too long for this startup file. Read it through Context Locker's list_tasks, or ask the person, before choosing where new work goes.`;
+  return `${rule}\nThe list of places is too long for this startup file. Read it through Context Locker's list_tasks, or ask the user, before choosing where new work goes.`;
 }
 
 /** A project's Start here entries and docs home, to compile into its block. */
@@ -535,6 +564,18 @@ function aboutFirst(preferences: PreferenceInput[]): PreferenceInput[] {
   ];
 }
 
+/**
+ * Personal context's facts and preferences whole, under their headings, with
+ * where its documents go, as the global block holds them after the standing
+ * rules: what its size counts, whatever apps the user uses (CLK-782)
+ */
+export function renderPersonal(
+  preferences: PreferenceInput[],
+  map?: MapPlan,
+): string {
+  return `${[...preferenceSections(aboutFirst(preferences), true), ...renderMap(map).docsHome].join("\n\n")}\n`;
+}
+
 /** Whether a line is the heading over a team's preferences, which nothing reads back (G1-329) */
 export function isTeamHeading(line: string): boolean {
   // As it was before the place was named Team context, and before the word
@@ -617,7 +658,7 @@ export interface BlockPlan {
   team?: string;
   /**
    * This connection's own preferences, from its memory, under their own
-   * heading after the person's, fitted after them (G1-299)
+   * heading after the user's, fitted after them (G1-299)
    */
   memory?: PreferenceInput[];
 }
@@ -666,7 +707,7 @@ function assemble(
     );
   } else {
     // A block that always heads its preferences heads them with none yet,
-    // so a line the person adds there reads back as one (G1-309)
+    // so a line the user adds there reads back as one (G1-309)
     const empty =
       plan.empty &&
       overflowCount === 0 &&
@@ -754,7 +795,7 @@ export function renderBlock(plan: BlockPlan): RenderedBlock {
   const candidates = aboutFirst(
     plan.preferences.filter((preference) => !leftOut.includes(preference)),
   );
-  // This connection's own come after the person's, fitted after them (G1-299)
+  // This connection's own come after the user's, fitted after them (G1-299)
   const memory = plan.memory ?? [];
   const all = [...candidates, ...memory];
 

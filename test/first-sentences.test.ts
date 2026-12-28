@@ -1,6 +1,6 @@
 // Every preference reaches every agent (G1-336): a file with no room for all
 // of them whole keeps each one's name and first sentence, as many whole as
-// fit in the person's order, marks the rest shortened and says how to read
+// fit in the user's order, marks the rest shortened and says how to read
 // them, and never cuts a sentence part way.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -115,7 +115,7 @@ describe("a file too small for every preference whole (G1-336)", () => {
         `- ${each.name}: ${firstSentence(each.text).first} ${TEXT.shortenedMark}`,
       );
       assert.ok(whole !== short, each.name);
-      // Whole ones first, in the person's order, facts first
+      // Whole ones first, in the user's order, facts first
       if (short) shortenedYet = true;
       else
         assert.ok(!shortenedYet, `${each.name} is whole after a shortened one`);

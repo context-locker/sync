@@ -150,7 +150,7 @@ export async function main(
     out(HELP);
     return DONE;
   }
-  // In a terminal, the person is there to approve, so it waits until the
+  // In a terminal, the user is there to approve, so it waits until the
   // code expires; an AI app running it gets the link back sooner
   const interactive = Boolean(process.stdout.isTTY && process.stdin.isTTY);
   try {

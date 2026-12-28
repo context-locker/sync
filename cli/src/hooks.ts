@@ -28,9 +28,9 @@ import { backUp, writeFile } from "./files.js";
 import { hookTargetOf, shown, type Place } from "./place.js";
 
 export interface HookOutcome {
-  /** added: setup added it; present: it was already there; manual: the app or the person adds it */
+  /** added: setup added it; present: it was already there; manual: the app or the user adds it */
   state: "added" | "present" | "manual";
-  /** What to tell the person */
+  /** What to tell the user */
   said: string;
 }
 
@@ -459,7 +459,7 @@ export async function addHook(
       const toml = readTextSafely(join(dir, "config.toml"));
       if (toml !== null && tomlHookIn(toml, installedScript(target))) {
         // Hooks set up in config.toml stay as they are, so the per-prompt
-        // hook (G1-271) and the session-end hook (CLK-585) are the person's
+        // hook (G1-271) and the session-end hook (CLK-585) are the user's
         // to add there
         if (
           !["UserPromptSubmit", "SessionEnd"].every((event) =>

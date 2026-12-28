@@ -30,7 +30,7 @@ export interface SetupOptions {
   /** One explicitly selected app, or none to identify the invoking app */
   apps: App[];
   environment?: Environment | undefined;
-  /** A one-time code the person made in Context Locker, for one app */
+  /** A one-time code the user made in Context Locker, for one app */
   code: string | null;
   /** Whether setup may open the approval link in the browser */
   browser: boolean;
@@ -58,7 +58,7 @@ const plural = (count: number, one: string, many: string) =>
 const indented = (line: string) => (line ? `  ${line}` : "");
 
 /**
- * Setup's last line on importing: now, as the person ticked Bring in (G1-89),
+ * Setup's last line on importing: now, as the user ticked Bring in (G1-89),
  * or how to when they want to. An app imports its own files only (G1-206)
  */
 export function importNext(bringIn: boolean): string {
@@ -66,7 +66,7 @@ export function importNext(bringIn: boolean): string {
     return `To bring in what your agent already knows from its own files, ask it to follow Context Locker's Import skill, ${IMPORT_SKILL_NAME}. The import waits in your inbox, and nothing changes until you pick from it.`;
   }
   // As the session start's ask to import says it (G1-277)
-  return `Next, the person asked for what you already know, from your own files, to come into Context Locker. ${IMPORT_NOW}`;
+  return `Next, the user asked for what you already know, from your own files, to come into Context Locker. ${IMPORT_NOW}`;
 }
 
 export async function setup(options: SetupOptions): Promise<number> {
@@ -83,7 +83,7 @@ export async function setup(options: SetupOptions): Promise<number> {
   }
   const apps = [selected.app];
 
-  // Claude in Cowork gets Context Locker from the person's Claude account
+  // Claude in Cowork gets Context Locker from the user's Claude account
   // connector, so setup connects a cloud session only when told to, before
   // saving or asking for anything (G1-260)
   const cloud =
@@ -128,7 +128,7 @@ export async function setup(options: SetupOptions): Promise<number> {
     }
   }
 
-  // Whether the person ticked Bring in as they approved it (G1-89)
+  // Whether the user ticked Bring in as they approved it (G1-89)
   let bringIn = false;
   if (toConnect.length > 0) {
     out("");
@@ -200,7 +200,7 @@ export async function setup(options: SetupOptions): Promise<number> {
     for (const line of report) out(indented(line));
     if (doctor !== 0) problems += 1;
     // Hermes and OpenClaw can also sync once a day from their own
-    // schedulers, which needs the person's yes of its own (G1-87). The
+    // schedulers, which needs the user's yes of its own (G1-87). The
     // doctor keeps the job it finds in daily-job.
     if (
       (app === "hermes" || app === "openclaw") &&
@@ -208,7 +208,7 @@ export async function setup(options: SetupOptions): Promise<number> {
     ) {
       out(
         indented(
-          `${appName(app)} can also run the sync once a day from its own scheduler, with no model call, so it keeps up between sessions. Ask the person, and only if they say yes, run: ${hookRun(hookTargetOf(place))} daily-job ${app}`,
+          `${appName(app)} can also run the sync once a day from its own scheduler, with no model call, so it keeps up between sessions. Ask the user, and only if they say yes, run: ${hookRun(hookTargetOf(place))} daily-job ${app}`,
         ),
       );
     }
@@ -221,7 +221,7 @@ export async function setup(options: SetupOptions): Promise<number> {
       : `Setup finished with ${plural(problems, "problem", "problems")} to fix, as it says above. Fix them and run this command again.`,
   );
   // Import is for an app's first setup; setting up again needn't repeat it.
-  // The person ticked Bring in as they approved it, so the app imports now,
+  // The user ticked Bring in as they approved it, so the app imports now,
   // and its session start says so until it has (G1-89)
   if (toConnect.length > 0) out(importNext(bringIn));
   return problems === 0 ? DONE : FAILED;

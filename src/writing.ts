@@ -3,7 +3,7 @@
  * standard in docs/writing-for-ai-apps.md, which the tests run over every
  * text an AI app reads. Each check finds what a text says that the standard
  * rules out: a length over its budget, history, a reference, a hash, a date,
- * a dash, an American spelling, a second word for the person, or a sentence
+ * a dash, an American spelling, a second word for the user, or a sentence
  * said twice.
  */
 
@@ -14,18 +14,24 @@ export const AI_TEXT_BUDGETS = Object.freeze({
    * switch's built-in line in for an app whose switch is on (CLK-615)
    */
   rules: 2_700,
-  /** The MCP server's instructions */
-  serverInstructions: 3_000,
+  /**
+   * The MCP server's instructions: the rules that hold regardless, the line
+   * sending an app to get_context and, in Claude, the ids it sends, short
+   * enough that no app cuts them off (CLK-782), as Claude Code does past 4,096
+   * characters (CLK-989)
+   */
+  serverInstructions: 1_750,
   /** One tool's description, without its fields */
   toolDescription: 800,
   /** One field's description */
   fieldDescription: 300,
   /**
    * get_context's text before the playbook's own content, the memory
-   * switch's line in its rules included (CLK-615), and who the agent works
-   * for (CLK-619)
+   * switch's line in its rules included (CLK-615), who the agent works for
+   * (CLK-619) with their time zone and hours (CLK-961), and its first line's
+   * count of the facts and preferences it holds, Do first left out (CLK-782)
    */
-  contextHead: 3_250,
+  contextHead: 3_300,
   /** One topic of the guide */
   guideTopic: 4_000,
   /** One line of the session start, such as what waits for the app */
@@ -182,8 +188,17 @@ const SPELLING = new RegExp(`\\b(?:${AMERICAN.join("|")})\\b`, "gi");
  * and the people's words test in the web app, the site and the emails.
  */
 export const RETIRED_WORDS = Object.freeze([
-  { word: "user", say: "the person" },
-  { word: "owner", say: "the person, apart from a team's owner" },
+  // Who an agent works for is the user in a text that serves every account,
+  // and their first name in one written for one account, so agents read
+  // user; people read their name or you, never user (CLK-835)
+  { word: "user", say: "you, or their first name", reader: "people" },
+  {
+    word: "the person",
+    say: "the user, or their first name in a text for one account; you or their name in what people read",
+  },
+  // An object is anything that opens in the drawer (CLK-835)
+  { word: "thing", say: "an object, or the kind meant, such as a request" },
+  { word: "owner", say: "the user, apart from a team's owner" },
   { word: "Everywhere", say: "Personal context" },
   // The place's third name, which read as a list of everything (CLK-474)
   {
@@ -195,19 +210,37 @@ export const RETIRED_WORDS = Object.freeze([
     say: "Personal context, a project, or your context for preferences, skills and notes together",
   },
   { word: "ticket", say: "a task" },
+  // One 24-hour schedule took their place (CLK-841), from the start of the
+  // user's hours, where a setting of its own said when the day's first run
+  // came (CLK-981)
+  {
+    word: "Half-day",
+    say: "a pace, through the 24 hours from the start of your hours",
+  },
+  {
+    word: "Full-day",
+    say: "a pace, through the 24 hours from the start of your hours",
+  },
+  { word: "day's first run", say: "the start of your hours" },
+  { word: "your first run", say: "the start of your hours" },
   // A doc's labels were its tags until one word took both (CLK-499)
   { word: "tag", say: "a label" },
-  { word: "AI app", say: "an agent", reader: "agents" },
   {
     word: "app",
     say: "your AI, an AI app or the agent's own name, by the moment",
     reader: "people",
   },
-  { word: "AI inbox", say: "an agent's inbox" },
-  { word: "Inboxes", say: "Home, or Agent inboxes" },
-  // Home took the person's inbox's place (CLK-558)
-  { word: "My inbox", say: "Home, or Needs you on Home" },
-  { word: "Agents' inboxes", say: "Agent inboxes" },
+  { word: "AI inbox", say: "an AI app's inbox" },
+  { word: "Inboxes", say: "Inbox, or Session inboxes" },
+  // Home took the user's inbox's place (CLK-558), and Inbox took Home's
+  // (CLK-804)
+  { word: "My inbox", say: "Inbox, or Needs you" },
+  { word: "Home", say: "Inbox, or Needs you" },
+  { word: "Agents' inboxes", say: "Session inboxes" },
+  // Inbox's second tab lists what waits by session (CLK-909), as nothing
+  // waits with an agent or an AI app (CLK-943)
+  { word: "AI app inboxes", say: "Session inboxes" },
+  { word: "Agent inboxes", say: "Session inboxes" },
   { word: "connection", say: "an agent" },
   { word: "workspace", say: "a team, or nothing" },
   { word: "suggestion", say: "a change" },
@@ -216,14 +249,13 @@ export const RETIRED_WORDS = Object.freeze([
   // What Context Locker tells agents has names of its own (CLK-640)
   {
     word: "system prompt",
-    say: "Context Locker's instructions, the standing rules or the guide",
+    say: "the standing rules or the guide",
   },
   { word: "system skill", say: "the guide" },
-  { word: "persona", say: "nothing, as it was never built" },
   // A doc's one line is its description, as a skill's is (CLK-524)
   { word: "summary", say: "a description, for a doc's one line" },
   // Add's one + took the bolt's place (CLK-577), and what it sends is a
-  // request to the person's agents (CLK-589)
+  // request to the user's agents (CLK-589)
   { word: "Capture", say: "New request, or a request" },
   { word: "quick note", say: "a request" },
   // The tab of facts and preferences is Instructions, which was About and
@@ -242,6 +274,60 @@ export const RETIRED_WORDS = Object.freeze([
   // A task's finish line is its definition of done, which was its Done when
   // (CLK-657); a task's text with an older heading still counts
   { word: "Done when", say: "definition of done" },
+  // What the user writes on an object is a comment, wherever they write it,
+  // and the panel for many at once is the comments panel (CLK-714)
+  {
+    word: "annotation",
+    say: "a comment, Comment for the action, or the comments panel",
+  },
+  // Each comment goes to its agent as it's saved, so nothing waits to be
+  // sent (CLK-709)
+  { word: "Send comments", say: "nothing: a comment goes as it's saved" },
+  {
+    word: "comments not sent",
+    say: "nothing: a comment goes as it's saved",
+  },
+  // One memory model for every agent (CLK-767): what holds only for an AI
+  // app is the AI app's memory, what is about an agent in its role its
+  // persona's notes, and what an agent learned for the next one a lesson,
+  // so memory names neither a row nor a second home
+  { word: "your own memory", say: "the AI app's memory" },
+  { word: "your own notes", say: "your persona's notes" },
+  { word: "memory table", say: "the place's lessons" },
+  { word: "kind memory", say: "kind lesson" },
+  // Like decisions come as one stack, whose finish is the go-ahead, in
+  // place of an ask for each draft and one to send them (CLK-787)
+  { word: "draft request", say: "a stack, a row each" },
+  { word: "send request", say: "a stack's finish" },
+  // Every automation has a scope and Assigned to names who runs it, so an
+  // agent is assigned work and checks in, never looks for it (CLK-844)
+  { word: "looks for", say: "is assigned, or checks in" },
+  { word: "looking for work", say: "checking in, or what it's assigned" },
+  // Every automation is assigned to agents, so what tells two apart is when
+  // they run: at check-ins, or on one agent's own schedule (CLK-844)
+  { word: "pooled", say: "at check-ins, or on its own schedule for the rest" },
+  // A chat is the user and an agent talking, and what opens is its session,
+  // whose control says where (CLK-860)
+  {
+    word: "Open chat",
+    say: "Open in Claude or Open in Codex, by where the session's link goes",
+  },
+  // Every agent goes by its own name, an AI app's first one too (CLK-876)
+  {
+    word: "default agent",
+    say: "the agent's own name, or its AI app's first agent",
+  },
+  // A task or an automation is assigned to an agent, which can use the
+  // projects in its Access, as Alan found one word for both confusing
+  // (CLK-839, CLK-907)
+  { word: "assigned projects", say: "the projects it can use" },
+  { word: "projects assigned", say: "projects, those it can use" },
+  // Every list of sessions has those with work, then the rest (CLK-935)
+  { word: "Inactive", say: "Other sessions" },
+  // An agent is its sessions' settings and runs nothing, so check-ins and
+  // their times are a session's (CLK-977)
+  { word: "agent's check-ins", say: "a session's check-ins" },
+  { word: "agent's schedule", say: "a session's check-ins, or its schedule" },
 ] as const);
 
 /**
@@ -266,15 +352,21 @@ const TEAM_OWNER = [
  * Everywhere and All projects count as the place, with their capitals;
  * everywhere and all projects as plain words stay (CLK-474). Inboxes counts
  * as the inbox page's old name, with its capital; inboxes as a plain word
- * stays (CLK-362), and My inbox, with its capital, as the name of what
- * Home took the place of (CLK-558). AI app counts for agents, and a bare app for people
- * (CLK-411). Summary counts as a doc's one line, never as a summary of
+ * stays (CLK-362), as agents' inboxes does, where Agents' inboxes named the
+ * tab that is Session inboxes now (CLK-909), and My inbox, with its capital, as
+ * the name of what Home took the place of (CLK-558). Home counts as the first page's old
+ * name, with its capital, which Inbox took the place of (CLK-804), so home
+ * as a plain word stays, as does the Home key beside End. A bare app counts
+ * for people (CLK-411). Summary counts as a doc's one line, never as a summary of
  * something or a diff's (CLK-524), nor as the summary email, daily or weekly
  * (CLK-537). Preferences counts as the tab's old name only beside tab or in
  * the list of tabs, as Preferences names one of Instructions' parts. About
  * counts only where it named the tab, a file's or a link's readme or the
  * facts, so About in its everyday sense stays, such as what a decision is
- * about (CLK-616, CLK-629).
+ * about (CLK-616, CLK-629). The person counts wherever it's said, as the user
+ * or their first name took its place, and thing as a word of its own, as
+ * object or the kind meant took its place, so something and anything stay
+ * (CLK-835).
  */
 export function retiredWords(
   prose: string,
@@ -286,7 +378,11 @@ export function retiredWords(
     for (const _ of text.matchAll(pattern))
       counts.set(word, (counts.get(word) ?? 0) + 1);
   };
-  count("user", /\busers?(?:'s|s')?\b/gi);
+  // Agents read the user, and people their name or you (CLK-835)
+  if (reader === "people") count("user", /\busers?(?:'s|s')?\b/gi);
+  count("the person", /\bthe person(?:['’]s)?\b/gi);
+  // Something, anything, nothing and everything stay, as words of their own
+  count("thing", /\bthings?\b/gi);
   count(
     "owner",
     /\bowners?(?:'s|s')?\b/gi,
@@ -299,20 +395,29 @@ export function retiredWords(
   count("ticket", /\b\w*tickets?\w*\b/gi);
   // A label, on a task or a doc, never a tag (CLK-499)
   count("tag", /\b(?:un)?tag(?:s|ged)?\b/gi);
-  if (reader === "agents") count("AI app", /\bAI\s+apps?(?:'s|s')?\b/gi);
-  else count("app", BARE_APP);
+  // An AI app is a connected set-up, and an agent who does its work
+  // (CLK-757, CLK-765), so both readers read it; people never a bare app
+  // (CLK-411)
+  if (reader === "people") count("app", BARE_APP);
   count("AI inbox", /\bAI\s+inbox(?:es|'s)?\b/gi);
   count("Inboxes", /\bInboxes\b/g);
   count("My inbox", /\bMy inbox\b/g);
-  count("Agents' inboxes", /\bagents['’]\s+inbox(?:es)?\b/gi);
+  // The first page's old name, never the key beside End (CLK-804)
+  count(
+    "Home",
+    /\bHome\b(?!(?:,| and| or) End\b)(?<!\bEnd(?:,| and| or) Home)/g,
+  );
+  count("Agents' inboxes", /\bAgents['’]\s+inbox(?:es)?\b/g);
+  // One AI app's inbox keeps its name, as its Filter picks an AI app (CLK-909)
+  count("AI app inboxes", /\bAI\s+app\s+inboxes\b/gi);
+  count("Agent inboxes", /\bAgent\s+inboxes\b/g);
   count("connection", /\bconnections?(?:'s|s')?\b/gi);
   count("workspace", /\bworkspaces?(?:'s|s')?\b/gi);
   count("suggestion", /\bsuggestions?\b/gi);
   count("proposal", /\bproposals?(?:'s|s')?\b/gi);
   count("system prompt", /\bsystem prompts?\b/gi);
   count("system skill", /\bsystem skills?\b/gi);
-  count("persona", /\bpersonas?\b/gi);
-  // What the + sends is a request to the person's agents (CLK-589)
+  // What the + sends is a request to the user's agents (CLK-589)
   count("quick note", /\bquick\s+notes?\b/gi);
   // A doc's one line, never a summary of something, such as of changes, a
   // diff's or HTML's summary element (CLK-524), nor the summary email, daily
@@ -338,6 +443,29 @@ export function retiredWords(
   // As the name of a task's finish line, with its capital, so done when as
   // plain words stays (CLK-657)
   count("Done when", /\bDone when\b/g);
+  // Every form, Annotate and annotation mode among them (CLK-714)
+  count("annotation", /\bannotat(?:e[sd]?|ing|ions?|able)\b/gi);
+  // The button, with its capital, so a tool's comments field, which an
+  // agent sends with how many, stays (CLK-709)
+  count("Send comments", /\bSend comments\b/g);
+  count("comments not sent", /\bcomments? (?:not|never) sent\b/gi);
+  // The AI app's memory, a persona's notes and a lesson, each with one name
+  // (CLK-767)
+  count("your own memory", /\byour own memory\b/gi);
+  count("your own notes", /\byour own notes\b/gi);
+  count("memory table", /\bmemory tables?\b/gi);
+  count("kind memory", /\bkind[\s:]+`?"?memory\b/gi);
+  // What an agent was given to do (CLK-844), so look for in its everyday
+  // sense stays, such as the words a search looks for
+  count("looks for", /\blooks for\b(?! (?:any )?words\b)/gi);
+  count("looking for work", /\blooking for work\b/gi);
+  // As a kind of automation and what the user did, never a pool of anything
+  // else, such as Google's identity pools or the database's connections
+  count("pooled", /\bpool(?:ed|ing|s)\b|\bpool (?:it|them|this|one)\b/gi);
+  // The control under each name it had (CLK-860)
+  count("Open chat", /\bOpen (?:the |its )?chat\b/gi);
+  count("default agent", /\bdefault agents?\b/gi);
+  count("Inactive", /\bInactive\b/g);
   return counts;
 }
 

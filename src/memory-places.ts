@@ -1,5 +1,5 @@
 // Where each app keeps its own memory on a computer (G1-299, decided by Alan
-// on 8 Nov 2026), the only thing known per app about its memory, as data, so
+// on 8 Nov 2026), the only fact known per app about its memory, as data, so
 // another persistent agent is a new entry rather than new code. Once the
 // person brings them in, each file there maps onto one note in its
 // connection's memory, in the app's own format, both ways. A file that also

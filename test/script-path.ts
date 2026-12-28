@@ -10,7 +10,7 @@ import { mkdtempSync, readdirSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 
-const APPS = ["hermes", "openclaw"];
+const APPS = ["hermes", "openclaw", "codex"];
 
 export function withoutApps(path: string): string {
   const standIns = new Map<string, string>();

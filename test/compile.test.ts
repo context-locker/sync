@@ -237,7 +237,7 @@ describe("the compilers' fixed expected files", () => {
       }),
     ));
 
-  it("openclaw: its whole block is in its workspace's AGENTS.md, leaving USER.md to the person (G1-299)", () =>
+  it("openclaw: its whole block is in its workspace's AGENTS.md, leaving USER.md to the user (G1-299)", () =>
     golden(
       "openclaw-overflow",
       compile({
@@ -351,7 +351,7 @@ describe("the compilers' fixed expected files", () => {
             id: "88888888-8888-4888-8888-888888888888",
             name: "ticket-numbers",
             version: 1,
-            text: "Do not tell the person internal ticket numbers.",
+            text: "Do not tell the user internal ticket numbers.",
           },
         ],
         skills: [],
@@ -469,7 +469,7 @@ describe("compiled output", () => {
       }
     }
     // OpenClaw's whole block is in its workspace's AGENTS.md, and none in
-    // USER.md, which is the person's (G1-299)
+    // USER.md, which is the user's (G1-299)
     const openclaw = compile({
       harness: "openclaw",
       project: null,
@@ -665,7 +665,7 @@ describe("a project's map in its block", () => {
       name: "memory",
       title: "Memory",
       kind: "record",
-      summary: "What agents learned about the person and the work.",
+      summary: "What agents learned about the user and the work.",
       address: null,
       memory: true,
     };
@@ -865,16 +865,15 @@ describe("a project's map in its block", () => {
 describe("the standing rules in a block (G1-309)", () => {
   it("ask apps to keep what they learn, what stays out and where it goes (G1-245)", () => {
     const rules = standingRules("sync");
+    // Everything by who else needs it (CLK-767)
     assert.match(
       rules,
-      /Keep what another agent needs where every app can read it/,
+      /Keep everything by who else needs it: this work on its task, your role in your persona's notes, this computer or app in the AI app's memory, what others need in the narrowest project or Personal context, never only in a chat, a Claude artifact or your own disk/,
     );
     assert.match(
       rules,
       /Leave out secrets, task status and personal details unless their project allows them\./,
     );
-    // Its own example of a local detail, which stays in this connection's memory
-    assert.match(rules, /such as a local path, in your own memory/);
     // How to keep one there is in the guide's memory topic (G1-309)
     assert.match(
       guideTopics("sync").find((topic) => topic.file === "topics/memory.md")!
@@ -899,7 +898,10 @@ describe("the standing rules in a block (G1-309)", () => {
 });
 
 describe("who the agent works for, at the head of its global block (CLK-619)", () => {
-  const alan = { name: "Alan Lin", first: "Alan" };
+  const alan = TEXT.workFor(
+    { name: "Alan Lin", first: "Alan" },
+    { timeZone: "Pacific/Auckland", start: "09:00", end: "17:00" },
+  );
 
   it("says it first under the rules heading, for every app, with the rule on how to name them", () => {
     for (const harness of COMPILED_HARNESSES) {
@@ -907,20 +909,33 @@ describe("who the agent works for, at the head of its global block (CLK-619)", (
       assert.ok(block?.kind === "block", harness);
       assert.ok(
         block.text.includes(
-          `${TEXT.rulesHeading}\n\nYou work for Alan Lin. Call them Alan.\n\nDefaults give way to the person's own preferences;`,
+          `${TEXT.rulesHeading}\n\nYou work for Alan Lin. Call them Alan. Their hours are 09:00 to 17:00 in Pacific/Auckland: give and book times by them.\n\nDefaults give way to the user's own preferences;`,
         ),
         harness,
       );
       assert.ok(
         block.text.includes(
-          "- Write to the person as you, and about them by first name, never as `the person` or `the user`.",
+          "- Write to the user as you, and about them by first name, never as `the person` or `the user`.",
         ),
         harness,
       );
     }
   });
 
-  it("says nothing of a name it wasn't given, and nothing in a project's block", () => {
+  it("leaves out what isn't known of the user (CLK-961)", () => {
+    const hours = { timeZone: "Europe/London", start: "22:00", end: "06:00" };
+    assert.equal(
+      TEXT.workFor({ name: "Alan Lin", first: "Alan" }, null),
+      "You work for Alan Lin. Call them Alan.",
+    );
+    assert.equal(
+      TEXT.workFor(null, hours),
+      "The user's hours are 22:00 to 06:00 in Europe/London: give and book times by them.",
+    );
+    assert.equal(TEXT.workFor(null, null), null);
+  });
+
+  it("says nothing it wasn't given, and nothing in a project's block", () => {
     for (const harness of COMPILED_HARNESSES) {
       for (const input of [
         global(harness),
@@ -993,7 +1008,7 @@ describe("a connection's own memory in its global block (G1-299)", () => {
   };
 
   for (const harness of ["claude-code", "codex", "hermes"] as const) {
-    it(`${harness}: its own preferences under their heading, after the person's`, () => {
+    it(`${harness}: its own preferences under their heading, after the user's`, () => {
       const compiled = compile({
         harness,
         project: null,
@@ -1034,7 +1049,7 @@ describe("a connection's own memory in its global block (G1-299)", () => {
       );
   });
 
-  it("fits the person's preferences first, and shortens its own after them (G1-336)", () => {
+  it("fits the user's preferences first, and shortens its own after them (G1-336)", () => {
     const compiled = compile({
       harness: "hermes",
       project: null,
@@ -1044,7 +1059,7 @@ describe("a connection's own memory in its global block (G1-299)", () => {
     });
     const block = globalBlock(compiled);
     assert.ok(Buffer.byteLength(block.text, "utf8") <= BUDGETS.hermesSoul);
-    // The person's fill the room, so its own show shortened, after them
+    // The user's fill the room, so its own show shortened, after them
     const mine = block.text.slice(block.text.indexOf(TEXT.memoryHeading));
     assert.ok(block.text.includes(TEXT.memoryHeading));
     for (const preference of memory)

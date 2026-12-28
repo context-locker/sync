@@ -320,7 +320,7 @@ describe("a skill the app also gets elsewhere (G1-221)", () => {
         const twice = await run(shell, machine);
         assert.match(
           said(twice.stdout),
-          /Context Locker: the skill motion is listed twice, as the plugin design@acme has a copy too, which differs from Context Locker's\. Context Locker keeps its own copy up to date\. Tell the person once, in plain words, that to list it once they can turn the plugin off in Claude Code with \/plugin, if its other skills aren't needed\./,
+          /Context Locker: the skill motion is listed twice, as the plugin design@acme has a copy too, which differs from Context Locker's\. Context Locker keeps its own copy up to date\. Tell the user once, in plain words, that to list it once they can turn the plugin off in Claude Code with \/plugin, if its other skills aren't needed\./,
         );
         const quiet = await run(shell, machine);
         assert.doesNotMatch(said(quiet.stdout), /listed twice/);
@@ -372,7 +372,7 @@ describe("a skill the app also gets elsewhere (G1-221)", () => {
         assert.equal(readFileSync(join(mine, "SKILL.md"), "utf8"), SKILL_MD);
       });
 
-      it("leaves a project's copy out when the person's own copy that applies everywhere is the same", async () => {
+      it("leaves a project's copy out when the user's own copy that applies everywhere is the same", async () => {
         const machine = computer(shell);
         // Nothing applies everywhere, so only the playbook's own skill syncs
         fake.built = buildManifest({
@@ -381,7 +381,7 @@ describe("a skill the app also gets elsewhere (G1-221)", () => {
           holds: [],
           script: SYNC_SCRIPT_VERSION,
         });
-        // The person's own skill, which every project gets, as Claude Code
+        // The user's own skill, which every project gets, as Claude Code
         // reads ~/.claude/skills in all of them
         const own = join(machine.home, ".claude", "skills", "motion");
         mkdirSync(join(own, "references"), { recursive: true });
@@ -406,7 +406,7 @@ describe("a skill the app also gets elsewhere (G1-221)", () => {
           project,
         );
         assert.equal(linked.status, 0, linked.stderr);
-        // The playbook's copy stays out of the project, as the person's own
+        // The playbook's copy stays out of the project, as the user's own
         // folder already gives it the same skill
         assert.ok(!existsSync(join(project, ".claude", "skills", "motion")));
         assert.match(
