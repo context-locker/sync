@@ -868,7 +868,7 @@ describe("the standing rules in a block (G1-309)", () => {
     // Everything by who else needs it (CLK-767)
     assert.match(
       rules,
-      /Keep everything by who else needs it: this work on its task, your role in your persona's notes, this computer or app in the AI app's memory, what others need in the narrowest project or Personal context, never only in a chat, a Claude artifact or your own disk/,
+      /Keep everything by who else needs it: this work on its task, your role in your persona's notes, this device or app in the AI app's memory, what others need in the narrowest project or Personal context, never only in a chat, a Claude artifact or your own disk/,
     );
     assert.match(
       rules,

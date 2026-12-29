@@ -202,7 +202,7 @@ set -u
 UMASK_WAS=$(umask)
 umask 077
 
-SCRIPT_VERSION=69
+SCRIPT_VERSION=71
 # A newer script is started with version before it takes this one's place,
 # to show it runs here: it says its version and does nothing else (CLK-531)
 if [ "${1:-}" = version ]; then
@@ -879,6 +879,15 @@ prompt_line() {
   [ -t 0 ] || pl_session=$(session_of 128)
   pl_query=${pl_session:+session=$pl_session}
   [ -n "$pl_project" ] && pl_query="${pl_query:+$pl_query&}project=$pl_project"
+  # Claude's desktop app starts each Claude Code chat with its own id for it,
+  # which Context Locker opens it by there; one in a terminal has none (CLK-996)
+  if [ "$HARNESS" = claude-code ] && [ -n "$pl_session" ]; then
+    case ${CLAUDE_CODE_HOST_SESSION_ID:-} in
+      '' | *[!A-Za-z0-9_-]*) pl_desktop=none ;;
+      *) pl_desktop=$CLAUDE_CODE_HOST_SESSION_ID ;;
+    esac
+    pl_query="$pl_query&desktop=$pl_desktop"
+  fi
   pl_reply=$(printf 'header = "Authorization: Bearer %s"\n' "$TOKEN" |
     curl -K - -sS --connect-timeout 3 --max-time 5 -w '\n%{http_code}' \
       -A "context-locker-sync/$SCRIPT_VERSION ($HARNESS; sh)" \
@@ -3246,6 +3255,15 @@ planned() { [ "$MODE" = plan ] && printf '%s\n' "$*" >>"$TMP/plan-out"; return 0
 marker_item() { sed -n "1s/^Managed by Context Locker: skill \($UUID\), version [0-9][0-9]*\.$/\1/p" "$1"; }
 marker_version() { sed -n "1s/^Managed by Context Locker: skill $UUID, version \([0-9][0-9]*\)\.$/\1/p" "$1"; }
 
+# Whether the linked folder $1, which isn't there, was deleted or moved, so no
+# copies are left in it: one in the home folder, or whose own folder is there.
+# Any other may be on a drive that isn't connected now. One that was moved is
+# cleaned up by a session that starts in it.
+folder_gone() {
+  case $1 in "$HOME"/*) return 0 ;; esac
+  [ -d "${1%/*}/" ]
+}
+
 cleanup_roots() {
   case $HARNESS in
     claude-code) printf '%s\n' "$(root_dir claude)/skills" ;;
@@ -3262,7 +3280,8 @@ cleanup_roots() {
     while read -r cr_id cr_folder; do
       [ -f "$APP_DIR/projects/$cr_id.lock" ] || continue
       if [ ! -d "$cr_folder" ]; then
-        printf '%s\n' '?' # An offline folder is not proof of cleanup.
+        # An offline folder is not proof of cleanup
+        folder_gone "$cr_folder" || printf '%s\n' '?'
       else
         printf '%s\n' "$cr_folder/$cr_suffix"
       fi
@@ -3353,62 +3372,83 @@ ack_removals() {
   done <"$TMP/removals"
 }
 
-# A removed playbook is a command to remove only tracked project copies,
+# An archived project is a command to remove only tracked project copies,
 # including local edits after backing them up. Unknown files stay untouched.
+# It keeps a receipt for the folder once its copies are gone, or lists the
+# ones it couldn't remove in $TMP/kept-<the folder's hash>.
 cleanup_project() {
-  cp_request=$1 cp_version=$2 cp_state=$3 cp_failed=0
+  cp_request=$1 cp_version=$2 cp_state=$3 cp_removed=0
   [ "$MODE" = sync ] || { planned "Remove this project's managed files after keeping backups."; return 0; }
   [ -n "$PROJECT_ROOT" ] && [ -d "$PROJECT_ROOT" ] || return 1
+  cp_root_hash=$(printf '%s' "$PROJECT_ROOT" | sha_stdin)
+  cp_kept=$TMP/kept-$cp_root_hash
+  : >"$cp_kept"
   inside_project '{project}/.context-locker/project-generation' || return 1
   cp_generation=$PROJECT_ROOT/.context-locker/project-generation
   cp_local=$(cat "$cp_generation" 2>/dev/null)
   case $cp_local in '' | *[!0-9]*) ;; *) [ "${#cp_local}" -lt 10 ] && [ "$cp_local" -gt "$cp_version" ] && return 1 ;; esac
   # Keep records for other clones. The same relative targets can exist in each.
   notes_records
-  { sed -n '/^wrote /p' "$cp_state.lock"; cat "$TMP/notes-records"; } >"$TMP/project-copy-records"
+  # An app that never synced the project has no record of it
+  { sed -n '/^wrote /p' "$cp_state.lock" 2>/dev/null; cat "$TMP/notes-records"; } >"$TMP/project-copy-records"
   while read -r cp_tag cp_kind cp_hash cp_target cp_item cp_item_version <&7; do
     [ "$cp_tag" = wrote ] || continue
     case $cp_target in '{project}/'*) ;; *) continue ;; esac
+    # Each clone has its own copies, so one a sync wrote elsewhere, or that's
+    # gone already, isn't here, and a skill with no marker is the user's own
+    cp_path=$(resolve "$cp_target") && { [ -e "$cp_path" ] || [ -L "$cp_path" ]; } || continue
     case $cp_kind in
-      note | file) note_target_ok "$cp_target" || { cp_failed=1; continue; } ;;
-      *) allowed "$cp_target" "$cp_kind" || { cp_failed=1; continue; } ;;
+      block) [ ! -f "$cp_path" ] || [ "$(block_position "$cp_path")" != none ] || continue ;;
+      skill) [ ! -d "$cp_path" ] || [ -e "$cp_path/.ctx-managed" ] || [ -L "$cp_path/.ctx-managed" ] || continue ;;
     esac
-    inside_project "$cp_target" || { cp_failed=1; continue; }
-    cp_path=$(resolve "$cp_target") || { cp_failed=1; continue; }
-    [ -e "$cp_path" ] || continue
-    case $cp_kind in
-      skill)
-        [ -d "$cp_path" ] && [ -f "$cp_path/.ctx-managed" ] && [ ! -L "$cp_path/.ctx-managed" ] || { cp_failed=1; continue; }
-        cp_marker=$(marker_item "$cp_path/.ctx-managed")
-        cp_expected=$(awk -v t="$cp_target" '$1=="entry" && $2=="skill" && $4==t {print $5; exit}' "$cp_state.lock")
-        [ -n "$cp_expected" ] && [ "$cp_marker" = "$cp_expected" ] || { cp_failed=1; continue; }
-        ;;
-      block | note | file) [ -f "$cp_path" ] || { cp_failed=1; continue; } ;;
-      *) cp_failed=1; continue ;;
-    esac
-    backup "$cp_path" "removed-project-$cp_request-$cp_target" || { cp_failed=1; continue; }
-    case $cp_kind in
-      block) remove_block "$cp_path" "$cp_target" || cp_failed=1 ;;
-      skill) rm -rf "$cp_path" || cp_failed=1; SKILLS_CHANGED=1 ;;
-      note | file) rm -f "$cp_path" || cp_failed=1 ;;
-    esac
+    cp_removed=1
+    cleanup_copy || printf '%s\n' "${cp_target#'{project}/'}" >>"$cp_kept"
   done 7<"$TMP/project-copy-records"
   rm -f "$cp_state.context"
-  if [ "$cp_failed" = 0 ]; then
-    cp_root_hash=$(printf '%s' "$PROJECT_ROOT" | sha_stdin)
+  [ ! -s "$cp_kept" ] || return 1
+  grep -qxF "$cp_request $cp_root_hash" "$cp_state.cleaned" 2>/dev/null ||
     printf '%s %s\n' "$cp_request" "$cp_root_hash" >>"$cp_state.cleaned"
-    printf 'Context Locker: removed this project\047s managed copies. Original files and backups stay.\n' >>"$TMP/said"
-    return 0
-  fi
-  warn "some managed copies couldn't be removed safely; cleanup stays waiting."
-  return 1
+  [ "$cp_removed" = 0 ] ||
+    printf 'Context Locker: removed the archived project\047s copies from %s. Original files and backups stay.\n' "$(home_path "$PROJECT_ROOT")" >>"$TMP/said"
+  return 0
 }
 
+# Backs up and removes the copy cleanup_project is at, or fails where it
+# isn't plainly one a sync wrote
+cleanup_copy() {
+  case $cp_kind in
+    note | file) note_target_ok "$cp_target" || return 1 ;;
+    *) allowed "$cp_target" "$cp_kind" || return 1 ;;
+  esac
+  inside_project "$cp_target" || return 1
+  case $cp_kind in
+    skill)
+      [ -d "$cp_path" ] && [ -f "$cp_path/.ctx-managed" ] && [ ! -L "$cp_path/.ctx-managed" ] || return 1
+      cp_marker=$(marker_item "$cp_path/.ctx-managed")
+      cp_expected=$(awk -v t="$cp_target" '$1=="entry" && $2=="skill" && $4==t {print $5; exit}' "$cp_state.lock")
+      [ -n "$cp_expected" ] && [ "$cp_marker" = "$cp_expected" ] || return 1
+      ;;
+    block | note | file) [ -f "$cp_path" ] || return 1 ;;
+    *) return 1 ;;
+  esac
+  backup "$cp_path" "removed-project-$cp_request-$cp_target" || return 1
+  case $cp_kind in
+    block) remove_block "$cp_path" "$cp_target" ;;
+    skill) SKILLS_CHANGED=1; rm -rf "$cp_path" ;;
+    note | file) rm -f "$cp_path" ;;
+  esac
+}
+
+# Cleans up every folder linked to an archived project on the computer,
+# whichever one this sync runs in, as few sessions start in one once it's
+# archived (CLK-986). Then it says it's done, or names a copy it couldn't
+# remove, as the project's page shows both.
 ack_project_removals() {
   [ "$MODE" = sync ] && [ "${REMOVALS_PAUSED:-0}" = 0 ] && [ -s "$TMP/project-removals" ] || return 0
   while read -r pa_type pa_request pa_project pa_version pa_kind pa_name; do
     pa_wait=0
-    # Session text must not continue to supply a removed playbook offline.
+    : >"$TMP/project-kept"
+    # Session text must not continue to supply an archived project offline.
     rm -f "$APP_DIR/projects/$pa_project.context"
     { [ "$PROJECT_ID" != "$pa_project" ] || printf '%s\n' "$PROJECT_ROOT";
       [ ! -f "$CL_HOME/projects" ] || awk -v id="$pa_project" '$1==id {sub(/^[^ ]+ /,"");print}' "$CL_HOME/projects";
@@ -3416,15 +3456,37 @@ ack_project_removals() {
     if [ ! -s "$TMP/project-cleanup-roots" ] && grep -q '^wrote ' "$APP_DIR/projects/$pa_project.lock" 2>/dev/null; then pa_wait=1; fi
     while IFS= read -r pa_root; do
       [ -n "$pa_root" ] || continue
+      if [ ! -d "$pa_root" ]; then
+        folder_gone "$pa_root" || pa_wait=1
+        continue
+      fi
       pa_hash=$(printf '%s' "$pa_root" | sha_stdin)
-      if [ ! -d "$pa_root" ] || ! grep -qxF "$pa_request $pa_hash" "$APP_DIR/projects/$pa_project.cleaned" 2>/dev/null; then pa_wait=1; break; fi
+      # Not the session's own folder, which its project's sync just did. In a
+      # subshell, as the session goes on in its own project.
+      cleaned_up || [ -f "$TMP/kept-$pa_hash" ] || (
+        PROJECT_ID=$pa_project PROJECT_ROOT=$pa_root SCOPE=project LAYER=repo
+        cleanup_project "$pa_request" "$pa_version" "$APP_DIR/projects/$pa_project"
+      ) </dev/null
+      cleaned_up && continue
+      pa_wait=1
+      cat "$TMP/kept-$pa_hash" >>"$TMP/project-kept" 2>/dev/null
     done <"$TMP/project-cleanup-roots"
     if [ "$pa_wait" = 0 ]; then
       printf 'done\nRemoved this project from every known project folder.\n' >"$TMP/cleanup-reply"
-      http POST "/v1/sync/removals/$pa_request" "$TMP/cleanup-answer" "$TMP/cleanup-reply" text/plain >/dev/null
+    elif [ -s "$TMP/project-kept" ]; then
+      pa_first=$(head -n 1 "$TMP/project-kept") pa_more=$(($(wc -l <"$TMP/project-kept") - 1))
+      [ "$pa_more" = 0 ] || pa_first="$pa_first and $(plural "$pa_more" 'more copy' 'more copies')"
+      printf 'skipped\nIt couldn\047t clean up %s safely.\n' "$pa_first" >"$TMP/cleanup-reply"
+      warn "couldn't clean up $pa_first of an archived project safely; cleanup stays waiting."
+    else
+      continue
     fi
+    http POST "/v1/sync/removals/$pa_request" "$TMP/cleanup-answer" "$TMP/cleanup-reply" text/plain >/dev/null
   done <"$TMP/project-removals"
 }
+
+# Whether the folder ack_project_removals is at has its receipt
+cleaned_up() { grep -qxF "$pa_request $pa_hash" "$APP_DIR/projects/$pa_project.cleaned" 2>/dev/null; }
 
 # Keeps whether the per-prompt hook asks while a session runs, the
 # connection's own setting (G1-298), as the global manifest says, in the
@@ -8301,8 +8363,9 @@ fi
 # What an import moves, once the user picked it (G1-208)
 [ "$global_ok" = 0 ] && [ "$global_failed" = 0 ] && move_imported
 
-ack_removals
+# A project's copies first, as its skills are gone with them
 ack_project_removals
+ack_removals
 
 # How this app runs the sync, for its connection's page, when that changed or
 # a day has passed, after a sync that worked. A daily run says so as it ends.

@@ -1,5 +1,5 @@
 // Each MCP tool's twin in the sync script (G1-335): every command the table
-// names is in both scripts' help, so an agent on device sync can run it. The
+// names is in both scripts' help, so an agent on file sync can run it. The
 // API's tests check that every tool is in the table.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

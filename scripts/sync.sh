@@ -202,7 +202,7 @@ set -u
 UMASK_WAS=$(umask)
 umask 077
 
-SCRIPT_VERSION=70
+SCRIPT_VERSION=71
 # A newer script is started with version before it takes this one's place,
 # to show it runs here: it says its version and does nothing else (CLK-531)
 if [ "${1:-}" = version ]; then
@@ -879,6 +879,15 @@ prompt_line() {
   [ -t 0 ] || pl_session=$(session_of 128)
   pl_query=${pl_session:+session=$pl_session}
   [ -n "$pl_project" ] && pl_query="${pl_query:+$pl_query&}project=$pl_project"
+  # Claude's desktop app starts each Claude Code chat with its own id for it,
+  # which Context Locker opens it by there; one in a terminal has none (CLK-996)
+  if [ "$HARNESS" = claude-code ] && [ -n "$pl_session" ]; then
+    case ${CLAUDE_CODE_HOST_SESSION_ID:-} in
+      '' | *[!A-Za-z0-9_-]*) pl_desktop=none ;;
+      *) pl_desktop=$CLAUDE_CODE_HOST_SESSION_ID ;;
+    esac
+    pl_query="$pl_query&desktop=$pl_desktop"
+  fi
   pl_reply=$(printf 'header = "Authorization: Bearer %s"\n' "$TOKEN" |
     curl -K - -sS --connect-timeout 3 --max-time 5 -w '\n%{http_code}' \
       -A "context-locker-sync/$SCRIPT_VERSION ($HARNESS; sh)" \

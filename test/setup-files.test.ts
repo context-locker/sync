@@ -61,23 +61,6 @@ describe("the published setup files", () => {
           "topics/projects.md",
           "topics/changes.md",
           "topics/when-something-breaks.md",
-          // Files came after setup 64, whose steps it isn't in; the setup
-          // version the files mirror brings names it (CLK-368)
-          "topics/files.md",
-          // Tables too, whose rows the same setup version brings (CLK-367)
-          "topics/tables.md",
-          // Requirements came after the newest setup version, whose steps
-          // it isn't in; the next one names it (CLK-776)
-          "topics/requirements.md",
-          // As did keeping a schedule, which Automations and Your agents
-          // point to (CLK-839)
-          "topics/schedules.md",
-          // The lead session did too (CLK-879), and its check-in (CLK-897)
-          "topics/lead.md",
-          "topics/lead-check-in.md",
-          // And writing an automation's instructions, which Automations
-          // points to (CLK-948)
-          "topics/automation-instructions.md",
         ].includes(topic.file)
       )
         continue;

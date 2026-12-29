@@ -237,11 +237,10 @@ export const RETIRED_WORDS = Object.freeze([
   { word: "My inbox", say: "Inbox, or Needs you" },
   { word: "Home", say: "Inbox, or Needs you" },
   { word: "Agents' inboxes", say: "Session inboxes" },
-  // Inbox's second tab lists what waits by session (CLK-909), as nothing
+  // Inbox's last tab lists what waits by session (CLK-909), as nothing
   // waits with an agent or an AI app (CLK-943)
   { word: "AI app inboxes", say: "Session inboxes" },
   { word: "Agent inboxes", say: "Session inboxes" },
-  { word: "connection", say: "an agent" },
   { word: "workspace", say: "a team, or nothing" },
   { word: "suggestion", say: "a change" },
   // A change is never a proposal, as the glossary says (CLK-640)
@@ -322,8 +321,9 @@ export const RETIRED_WORDS = Object.freeze([
   // (CLK-839, CLK-907)
   { word: "assigned projects", say: "the projects it can use" },
   { word: "projects assigned", say: "projects, those it can use" },
-  // Every list of sessions has those with work, then the rest (CLK-935)
-  { word: "Inactive", say: "Other sessions" },
+  // A session is listed or archived (CLK-997)
+  { word: "Inactive", say: "Archived" },
+  { word: "Other sessions", say: "Archived" },
   // An agent is its sessions' settings and runs nothing, so check-ins and
   // their times are a session's (CLK-977)
   { word: "agent's check-ins", say: "a session's check-ins" },
@@ -411,7 +411,6 @@ export function retiredWords(
   // One AI app's inbox keeps its name, as its Filter picks an AI app (CLK-909)
   count("AI app inboxes", /\bAI\s+app\s+inboxes\b/gi);
   count("Agent inboxes", /\bAgent\s+inboxes\b/g);
-  count("connection", /\bconnections?(?:'s|s')?\b/gi);
   count("workspace", /\bworkspaces?(?:'s|s')?\b/gi);
   count("suggestion", /\bsuggestions?\b/gi);
   count("proposal", /\bproposals?(?:'s|s')?\b/gi);
@@ -466,6 +465,8 @@ export function retiredWords(
   count("Open chat", /\bOpen (?:the |its )?chat\b/gi);
   count("default agent", /\bdefault agents?\b/gi);
   count("Inactive", /\bInactive\b/g);
+  // The fold's old name, never a sentence that starts with other sessions
+  count("Other sessions", /\bOther sessions\b(?! (?:are|cover) )/g);
   return counts;
 }
 

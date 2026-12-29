@@ -1,5 +1,5 @@
 // Context Locker's guide (G1-309): one topic to a file, filled for chat apps
-// and for apps on device sync, each within its budget, in every app's skills
+// and for apps on file sync, each within its budget, in every app's skills
 // folder and in the website's copy, which the public copy of this package goes
 // without.
 import assert from "node:assert/strict";
@@ -120,7 +120,7 @@ describe("Context Locker's guide (G1-309)", () => {
         topics.map((file) => file.path),
       );
     }
-    // Sync on a computer is for apps on device sync only
+    // Sync on a device is for apps on file sync only
     assert.ok(
       guideTopics("sync").some((topic) => topic.file === "topics/sync.md"),
     );
@@ -368,7 +368,7 @@ describe("one memory model for every agent (CLK-767)", () => {
       const homes = [
         "1. Only this piece of work: its task, run or thread.",
         "2. Only you, in your role: your persona's notes.",
-        "3. Only this AI app on this computer: the AI app's memory.",
+        "3. Only this AI app on this device: the AI app's memory.",
         "4. Any session: the narrowest shared place,",
         "5. How a repo's code works: the repo's own docs.",
       ];
@@ -462,7 +462,9 @@ describe("an agent asks in the chat only while the user is there (CLK-725)", () 
 // Alan, 16 Dec 2026: "I think approving the draft and approving the send
 // are two separate concerns", and on 17 Dec 2026, of replies on any
 // channel: "The table is the one way in", "Approve never sends", and one
-// go-ahead at the finish (CLK-775, CLK-787)
+// go-ahead at the finish (CLK-775, CLK-787). On 28 Dec 2026, of a stack whose
+// go-ahead comes in a chat, he asked for a finish that saves the approvals,
+// and his approvals had been asked for again in the chat (CLK-991)
 describe("like decisions come as one stack, whose finish is the go-ahead (CLK-775, CLK-787)", () => {
   it("says how in the asking topic, with the stack in the reviews topic and the relay in decisions in a chat, in both settings", () => {
     for (const setting of ENVIRONMENTS) {
@@ -480,7 +482,7 @@ describe("like decisions come as one stack, whose finish is the go-ahead (CLK-77
       for (const line of [
         "- Sending, posting, paying or deleting has two concerns, what goes and the go-ahead: while they're there, ask both in the chat.",
         "- Otherwise put each item in a table's row, whatever the channel, and ask one stack naming each, goes_out and go_ahead: inbox where your AI app lets you act on an inbox decision, chat where it takes the go-ahead only in its chat.",
-        "- Approve on a row sends nothing. The finish is the one go-ahead for every row approved: their answer in the inbox, or their word in your chat, which you relay to the stack as the topic on decisions in a chat says.",
+        "- Approve on a row sends nothing. The one go-ahead for every row approved is their finish in the inbox, or with chat their word there, which you ask for once, as the topic on decisions in a chat says.",
         "- Then send each row approved, as it stands, and none other: never one they said Don't send to. Revise one sent back and ask again in a new stack. Never ask twice.",
       ])
         assert.ok(acting.includes(line), `${setting}: ${line}`);
@@ -492,11 +494,24 @@ describe("like decisions come as one stack, whose finish is the go-ahead (CLK-77
         reviews,
         /name \{table, rows, each, came_in, goes_out, goes_to, go_ahead\}, the table, its rows' keys in order, what one row is in one or two words, such as reply or invoice, never row or item, and the columns holding what came in, what goes out and where it goes/,
       );
-      assert.match(reviews, /Act on rows only once the stack is finished\./);
+      assert.match(
+        reviews,
+        /Act on rows only once the stack is finished, and with go_ahead chat only once they say so in your chat\./,
+      );
       assert.match(
         text("decisions-in-chat"),
-        /\n- Relay the go-ahead the user gives here for your own stack, answer approve, and I've done it on your own your_action request, whether they're on or off\.\n/,
+        /\n- Relay the go-ahead the user gives here for your own stack while it's open, answer approve, and I've done it on your own your_action request, whether they're on or off\.\n/,
       );
+      // Their own finish of one whose go-ahead comes there saves what they
+      // approved, and it asks for their word once, for everything (CLK-991)
+      for (const line of [
+        '- A stack with go_ahead chat that they finish in their inbox saves what they approved and gives no go-ahead: their word here does, such as "Send the 4 replies I approved", with nothing left to relay.',
+        "- Until they give it, ask once: your next message here lists every row approved and not sent, from every stack, for one go-ahead. Mark each row in its table once it's sent.",
+      ])
+        assert.ok(
+          text("decisions-in-chat").includes(`\n${line}\n`),
+          `${setting}: ${line}`,
+        );
       // The chat they write in may hold a run's prompt too, which is never
       // their word (CLK-860)
       assert.match(
@@ -638,6 +653,59 @@ describe("an automation's instructions are written for a session that stays (CLK
         /and its instructions as the topic Writing an automation's instructions says\./,
       );
       assert.doesNotMatch(text("automations"), /as a task's brief/);
+    }
+  });
+});
+
+// Alan, 28 Dec 2026, of what a session keeps saying it has: "once a day max and
+// no external calls is a good rule of thumb", and of checking before a run,
+// "perhaps 2 calls max to do this?"
+describe("a session says each day what differs from its record (CLK-995)", () => {
+  it("sends lacks for what's gone, signed out, on another account or refused alone, and nothing for what's out of reach", () => {
+    for (const setting of ENVIRONMENTS) {
+      const { text } = guideTopics(setting).find(
+        (one) => one.file === "topics/requirements.md",
+      )!;
+      const [, rest = ""] = text.split("## What this session has\n\n");
+      const [has = ""] = rest.split("\n\n## ");
+      const daily = has.slice(has.indexOf("- Once a day a reply gives"));
+      assert.match(
+        daily,
+        /^- Once a day [^\n]+ send only what differs or you /,
+      );
+      // Each case, with what's sent for it
+      assert.deepEqual(
+        [...daily.matchAll(/(?<=^  - |\. )([^.:\n]+): ([^.\n]+)(?=\.)/gm)]
+          .map(([, found, sent]) => [found, sent])
+          .filter(([, sent]) => /lacks|nothing|its entry/.test(sent!)),
+        [
+          [
+            "A connector or repository gone from your tools",
+            "its entry with lacks true",
+          ],
+          [
+            "A browser or computer gone from them is only out of reach",
+            "send nothing",
+          ],
+          ["A check that works", "its entry, at the access you have"],
+          ["A sign-in page, another account or a refusal", "with lacks true"],
+          ["Out of reach", "send nothing, as the run finds out"],
+        ],
+      );
+      assert.equal(text.match(/lacks true/g)?.length, 2, setting);
+      // Which account it's on, for a site and a connector alike, as another
+      // account is a loss (Cave Violet's first check, 28 Dec 2026)
+      assert.match(daily, /For a sign-in, [^.]+ read the account in its /);
+      assert.match(
+        daily,
+        /For a connector's account, read what names it, [^.]+; where nothing does, send nothing\./,
+      );
+      // Two checks at most, each one read, and no more is asked of it by itself
+      assert.match(
+        daily,
+        /\n  - Check two at most, by one read each and never /,
+      );
+      assert.doesNotMatch(text, /When your tools change/);
     }
   });
 });

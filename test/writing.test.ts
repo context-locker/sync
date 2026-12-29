@@ -120,12 +120,11 @@ describe("the checks of Writing for AI apps (G1-310)", () => {
       [...retiredWords(text)].map(([word, count]) => `${word}:${count}`).sort();
     assert.deepEqual(
       found(
-        "Open the ticket in the playbook from Everywhere with write_ticket, as the AI app's connection said in AI inboxes, with a suggestion from a persona in the workspace.",
+        "Open the ticket in the playbook from Everywhere with write_ticket, as the AI app said in AI inboxes, with a suggestion from a persona in the workspace.",
       ),
       [
         "AI inbox:1",
         "Everywhere:1",
-        "connection:1",
         "playbook:1",
         "suggestion:1",
         "ticket:2",
