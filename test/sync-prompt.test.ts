@@ -111,6 +111,7 @@ describe("the per-prompt hook (G1-271)", () => {
     shell: string,
     machine: { home: string; installed: string; harness: string },
     input = `{"session_id":"${SESSION}","hook_event_name":"UserPromptSubmit","prompt":"Carry on, please"}`,
+    env: Record<string, string> = {},
   ): Promise<{ status: number | null; stdout: string; stderr: string }> {
     const words = ["prompt", machine.harness];
     const args =
@@ -130,6 +131,7 @@ describe("the per-prompt hook (G1-271)", () => {
           PATH: SCRIPT_PATH,
           HOME: machine.home,
           POWERSHELL_TELEMETRY_OPTOUT: "1",
+          ...env,
         },
         stdio: ["pipe", "pipe", "pipe"],
       });
@@ -173,11 +175,40 @@ describe("the per-prompt hook (G1-271)", () => {
         assert.equal(output.additionalContext, LINE);
         assert.deepEqual(fake.requests, [
           {
-            url: `GET /v1/sync/prompt?session=${SESSION}`,
+            url: `GET /v1/sync/prompt?session=${SESSION}&desktop=none`,
             agent,
             auth: "Bearer ctxl_at_test",
           },
         ]);
+      });
+
+      it("says the ID Claude's desktop app gave a Claude Code chat, or none, as in a terminal, and nothing of the kind for another app's (CLK-996)", async () => {
+        const desktop = `local_${SESSION}`;
+        const asked = async (
+          harness: string,
+          id: string,
+          input?: string,
+        ): Promise<string> => {
+          const machine = computer(shell, harness);
+          const said = await prompt(shell, machine, input, {
+            CLAUDE_CODE_HOST_SESSION_ID: id,
+          });
+          assert.equal(said.status, 0, said.stderr);
+          return fake.requests[0]!.url.replace("GET /v1/sync/prompt", "");
+        };
+        assert.equal(
+          await asked("claude-code", desktop),
+          `?session=${SESSION}&desktop=${desktop}`,
+        );
+        // What could say more than an ID goes nowhere
+        for (const not of ["", `${desktop}&project=x`, `${desktop}\n`, "a b"])
+          assert.equal(
+            await asked("claude-code", not),
+            `?session=${SESSION}&desktop=none`,
+            JSON.stringify(not),
+          );
+        assert.equal(await asked("codex", desktop), `?session=${SESSION}`);
+        assert.equal(await asked("claude-code", desktop, "{}"), "");
       });
 
       it("says it to Codex as text, and to Hermes as JSON with context", async () => {

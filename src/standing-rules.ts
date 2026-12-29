@@ -12,7 +12,7 @@
 // injection, and it follows the writing standard in
 // docs/writing-for-ai-apps.md.
 
-/** How an app gets the rules: over MCP, by device sync, or in a brief the user pastes */
+/** How an app gets the rules: over MCP, by file sync, or in a brief the user pastes */
 export type RulesEnvironment = "mcp" | "sync" | "brief";
 
 /**
@@ -40,7 +40,7 @@ Defaults:
 - {read}
 - Do or answer each request and thread waiting on you, and resolve it only once finished.
 - When two sources of truth disagree on a decision, ask the user.
-- Keep everything by who else needs it: this work on its task, your role in your persona's notes, this computer or app in the AI app's memory, what others need in the narrowest project or Personal context, never only in a chat{home}, a Claude artifact or your own disk, and how a repo's code works in its docs.
+- Keep everything by who else needs it: this work on its task, your role in your persona's notes, this device or app in the AI app's memory, what others need in the narrowest project or Personal context, never only in a chat{home}, a Claude artifact or your own disk, and how a repo's code works in its docs.
 - Save what the user said or confirmed; ask before saving what you inferred, except a lesson. Leave out secrets, task status and personal details unless their project allows them. {keep}
 - When a wrong guess would be easy to take back, decide, do the work and {assume}.
 - When it would be hard to take back, ask: one decision to an ask, several together, with the evidence and 2 to 4 outcomes as choices, one recommended with why, {where}.

@@ -227,7 +227,7 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-$ScriptVersion = 70
+$ScriptVersion = 71
 # A newer script is started with version before it takes this one's place,
 # to show it runs here: it says its version and does nothing else (CLK-531)
 if ($First -eq 'version') {
@@ -784,6 +784,13 @@ function Write-PromptLine {
   $parts = @()
   if ($session) { $parts += "session=$session" }
   if ($project) { $parts += "project=$project" }
+  # Claude's desktop app starts each Claude Code chat with its own id for it,
+  # which Context Locker opens it by there; one in a terminal has none (CLK-996)
+  if ($session -and $Harness -eq 'claude-code') {
+    $desktop = "$env:CLAUDE_CODE_HOST_SESSION_ID"
+    if ($desktop -cnotmatch '\A[A-Za-z0-9_-]+\z') { $desktop = 'none' }
+    $parts += "desktop=$desktop"
+  }
   $query = if ($parts.Count -gt 0) { '?' + ($parts -join '&') } else { '' }
   $line = ''
   try {

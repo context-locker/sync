@@ -1,7 +1,7 @@
 // Each MCP tool's twin in the sync script (G1-335): the command that does
 // the same job under the agent's own connection, taking the tool's fields as
 // a JSON file and giving its reply, so nothing an agent can do over MCP is
-// out of reach on device sync. The API's tests check that every tool is
+// out of reach on file sync. The API's tests check that every tool is
 // here, and the scripts' tests that every command is in both scripts' help.
 
 /** A tool's command, as the script's help writes it, or why it has none */

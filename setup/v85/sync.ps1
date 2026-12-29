@@ -227,7 +227,7 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-$ScriptVersion = 69
+$ScriptVersion = 71
 # A newer script is started with version before it takes this one's place,
 # to show it runs here: it says its version and does nothing else (CLK-531)
 if ($First -eq 'version') {
@@ -784,6 +784,13 @@ function Write-PromptLine {
   $parts = @()
   if ($session) { $parts += "session=$session" }
   if ($project) { $parts += "project=$project" }
+  # Claude's desktop app starts each Claude Code chat with its own id for it,
+  # which Context Locker opens it by there; one in a terminal has none (CLK-996)
+  if ($session -and $Harness -eq 'claude-code') {
+    $desktop = "$env:CLAUDE_CODE_HOST_SESSION_ID"
+    if ($desktop -cnotmatch '\A[A-Za-z0-9_-]+\z') { $desktop = 'none' }
+    $parts += "desktop=$desktop"
+  }
   $query = if ($parts.Count -gt 0) { '?' + ($parts -join '&') } else { '' }
   $line = ''
   try {
@@ -3305,6 +3312,17 @@ function Get-SkillMarker([string]$Path) {
   return $null
 }
 
+# Whether a linked folder that isn't there was deleted or moved, so no copies
+# are left in it: one in the home folder, or whose own folder is there. Any
+# other may be on a drive that isn't connected now. One that was moved is
+# cleaned up by a session that starts in it.
+function Test-FolderGone([string]$Folder) {
+  $compare = if ($OnWindows) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
+  if ($Folder.StartsWith("$UserHome$([IO.Path]::DirectorySeparatorChar)", $compare)) { return $true }
+  $parent = Split-Path -Parent $Folder
+  return ([bool]$parent -and (Test-Path -LiteralPath $parent -PathType Container))
+}
+
 function Get-CleanupRoots {
   switch ($Harness) {
     'claude-code' { Join-Path (Get-RootDir 'claude') 'skills' }
@@ -3321,7 +3339,11 @@ function Get-CleanupRoots {
       if ($line -notmatch '^([0-9a-f-]{36}) (.+)$') { continue }
       $id = $Matches[1]; $folder = $Matches[2]
       if (-not (Test-Path -LiteralPath (Join-Path $AppDir "projects/$id.lock"))) { continue }
-      if (-not (Test-Path -LiteralPath $folder -PathType Container)) { '?'; continue }
+      if (-not (Test-Path -LiteralPath $folder -PathType Container)) {
+        # An offline folder is not proof of cleanup
+        if (-not (Test-FolderGone $folder)) { '?' }
+        continue
+      }
       Join-Path $folder $suffix
     }
   }
@@ -3417,10 +3439,18 @@ $Script:RemovalsLoaded = $false
 $Script:Removals = @()
 $Script:RemovalsPaused = $false
 $Script:CleanupRoots = @()
+# The copies a cleanup couldn't remove, by the folder it was in
+$Script:KeptCopies = @{}
 
+# An archived project is a command to remove only tracked project copies,
+# including local edits after backing them up. Unknown files stay untouched.
+# It keeps a receipt for the folder once its copies are gone, or lists the
+# ones it couldn't remove in $Script:KeptCopies.
 function Remove-ProjectCopies([string]$Id, [int]$Version, [string]$State, [string[]]$LockLines) {
   if ($Mode -ne 'sync') { Add-Planned "Remove this project's managed files after keeping backups."; return 0 }
   if (-not $Script:ProjectRoot -or -not (Test-Path -LiteralPath $Script:ProjectRoot -PathType Container)) { return 1 }
+  $kept = New-Object System.Collections.Generic.List[string]
+  $Script:KeptCopies[$Script:ProjectRoot] = $kept
   if (-not (Test-InsideProject '{project}/.context-locker/project-generation')) { return 1 }
   $generationPath = Join-Path $Script:ProjectRoot '.context-locker/project-generation'
   if (Test-Path -LiteralPath $generationPath -PathType Leaf) {
@@ -3429,20 +3459,24 @@ function Remove-ProjectCopies([string]$Id, [int]$Version, [string]$State, [strin
   }
   Read-NotesRecords
   $records = @($LockLines | Where-Object { $_.StartsWith('wrote ') }) + @($Script:NotesRecords)
-  $failed = $false
+  $removed = $false
   foreach ($line in $records) {
     $f = $line.Split(' ')
     if ($f.Length -lt 4 -or $f[0] -cne 'wrote') { continue }
     $kind=$f[1]; $target=$f[3]
     if (-not $target.StartsWith('{project}/')) { continue }
-    $known = if ($kind -eq 'note' -or $kind -eq 'file') { Test-NoteTarget $target } else { Test-Allowed $target $kind }
-    if (-not $known -or -not (Test-InsideProject $target)) { $failed=$true; continue }
+    # Each clone has its own copies, so one a sync wrote elsewhere, or that's
+    # gone already, isn't here, and a skill with no marker is the user's own
     $path = Resolve-Target $target
-    if (-not $path) { $failed=$true; continue }
-    if (-not (Test-Path -LiteralPath $path)) { continue }
+    if (-not $path -or -not ((Test-Path -LiteralPath $path) -or (Test-Link $path))) { continue }
+    if ($kind -eq 'block' -and (Test-Path -LiteralPath $path -PathType Leaf) -and (Get-BlockPosition (Get-Lines (Read-Text $path))) -eq 'none') { continue }
+    $markerPath = Join-Path $path '.ctx-managed'
+    if ($kind -eq 'skill' -and (Test-Path -LiteralPath $path -PathType Container) -and -not ((Test-Path -LiteralPath $markerPath) -or (Test-Link $markerPath))) { continue }
+    $removed = $true
     try {
+      $known = if ($kind -eq 'note' -or $kind -eq 'file') { Test-NoteTarget $target } else { Test-Allowed $target $kind }
+      if (-not $known -or -not (Test-InsideProject $target)) { throw 'Not a target of this sync' }
       if ($kind -eq 'skill') {
-        $markerPath = Join-Path $path '.ctx-managed'
         if (-not (Test-Path -LiteralPath $path -PathType Container) -or -not (Test-Path -LiteralPath $markerPath -PathType Leaf) -or (Test-Link $markerPath)) { throw 'Unmanaged copy' }
         $marker=Get-SkillMarker $markerPath
         $expected = ''
@@ -3452,15 +3486,27 @@ function Remove-ProjectCopies([string]$Id, [int]$Version, [string]$State, [strin
       if (-not (Backup-Item $path "removed-project-$Id-$target")) { throw 'Backup failed' }
       if ($kind -eq 'block') { if ((Remove-Block $path $target) -ne 0) { throw 'Block removal failed' } }
       else { Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction Stop; if ($kind -eq 'skill') { $Script:SkillsChanged=$true } }
-    } catch { $failed=$true }
+    } catch { $kept.Add($target.Substring('{project}/'.Length)) }
   }
   Remove-Item -LiteralPath "$State.context" -Force -ErrorAction SilentlyContinue
-  if ($failed) { Warn "some managed copies couldn't be removed safely; cleanup stays waiting."; return 1 }
-  [IO.File]::AppendAllText("$State.cleaned", "$Id $(Get-Sha256Text $Script:ProjectRoot)`n", $Utf8)
-  $Script:Said.Add("Context Locker: removed this project's managed copies. Original files and backups stay.")
+  if ($kept.Count) { return 1 }
+  if (-not (Test-CleanedUp $Id $State $Script:ProjectRoot)) {
+    [IO.File]::AppendAllText("$State.cleaned", "$Id $(Get-Sha256Text $Script:ProjectRoot)`n", $Utf8)
+  }
+  if ($removed) { $Script:Said.Add("Context Locker: removed the archived project's copies from $(ConvertTo-HomePath $Script:ProjectRoot). Original files and backups stay.") }
   return 0
 }
 
+# Whether a folder has its receipt for a removal
+function Test-CleanedUp([string]$Id, [string]$State, [string]$Root) {
+  if (-not (Test-Path -LiteralPath "$State.cleaned" -PathType Leaf)) { return $false }
+  return (@([IO.File]::ReadAllLines("$State.cleaned")) -ccontains "$Id $(Get-Sha256Text $Root)")
+}
+
+# Cleans up every folder linked to an archived project on the computer,
+# whichever one this sync runs in, as few sessions start in one once it's
+# archived (CLK-986). Then it says it's done, or names a copy it couldn't
+# remove, as the project's page shows both.
 function Confirm-ProjectRemovals {
   if ($Mode -ne 'sync' -or $Script:RemovalsPaused) { return }
   foreach ($removal in $Script:ProjectRemovals) {
@@ -3476,12 +3522,39 @@ function Confirm-ProjectRemovals {
     }
     $waiting=$false
     if (-not $roots.Count -and (Test-Path -LiteralPath "$state.lock") -and (Read-Text "$state.lock") -match '(?m)^wrote ') { $waiting=$true }
-    $receipts=@()
-    if (Test-Path -LiteralPath "$state.cleaned" -PathType Leaf) { $receipts=@([IO.File]::ReadAllLines("$state.cleaned")) }
+    $kept = New-Object System.Collections.Generic.List[string]
     foreach ($root in ($roots | Select-Object -Unique)) {
-      if (-not (Test-Path -LiteralPath $root -PathType Container) -or $receipts -cnotcontains "$($removal.Id) $(Get-Sha256Text $root)") { $waiting=$true; break }
+      if (-not (Test-Path -LiteralPath $root -PathType Container)) {
+        if (-not (Test-FolderGone $root)) { $waiting=$true }
+        continue
+      }
+      # Not the session's own folder, which its project's sync just did
+      if (-not (Test-CleanedUp $removal.Id $state $root) -and -not $Script:KeptCopies.ContainsKey($root)) { Remove-CopiesElsewhere $removal $state $root }
+      if (Test-CleanedUp $removal.Id $state $root) { continue }
+      $waiting=$true
+      if ($Script:KeptCopies.ContainsKey($root)) { $kept.AddRange($Script:KeptCopies[$root]) }
     }
-    if (-not $waiting) { [void](Invoke-Api 'POST' "/v1/sync/removals/$($removal.Id)" ($Utf8.GetBytes("done`nRemoved this project from every known project folder.`n")) 'text/plain') }
+    if (-not $waiting) { $said = "done`nRemoved this project from every known project folder.`n" }
+    elseif ($kept.Count) {
+      $first = $kept[0]
+      if ($kept.Count -gt 1) { $first = "$first and $(Get-Plural ($kept.Count - 1) 'more copy' 'more copies')" }
+      $said = "skipped`nIt couldn't clean up $first safely.`n"
+      Warn "couldn't clean up $first of an archived project safely; cleanup stays waiting."
+    } else { continue }
+    [void](Invoke-Api 'POST' "/v1/sync/removals/$($removal.Id)" ($Utf8.GetBytes($said)) 'text/plain')
+  }
+}
+
+# Cleans up a folder the session isn't in, and goes on in the session's own
+function Remove-CopiesElsewhere($Removal, [string]$State, [string]$Root) {
+  $was = @($Script:ProjectId, $Script:ProjectRoot, $Script:Scope, $Script:Layer, $Script:SkillsChanged)
+  $Script:ProjectId = $Removal.Project; $Script:ProjectRoot = $Root; $Script:Scope = 'project'; $Script:Layer = 'repo'
+  try {
+    # An app that never synced the project has no record of it
+    $lockLines = @(if (Test-Path -LiteralPath "$State.lock" -PathType Leaf) { [IO.File]::ReadAllLines("$State.lock") })
+    [void](Remove-ProjectCopies $Removal.Id $Removal.Version $State $lockLines)
+  } finally {
+    $Script:ProjectId, $Script:ProjectRoot, $Script:Scope, $Script:Layer, $Script:SkillsChanged = $was
   }
 }
 
@@ -8319,8 +8392,9 @@ try {
   }
   # What an import moves, once the user picked it (G1-208)
   if ($globalOk -eq 0 -and -not $globalFailed) { Move-Imported }
-  Confirm-Removals
+  # A project's copies first, as its skills are gone with them
   Confirm-ProjectRemovals
+  Confirm-Removals
   # How this app runs the sync, for its connection's page, when that changed
   # or a day has passed, after a sync that worked. A daily run says so as it
   # ends.
