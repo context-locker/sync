@@ -681,7 +681,7 @@ describe("a session says each day what differs from its record (CLK-995)", () =>
       const daily = has.slice(has.indexOf("- Once a day a reply gives"));
       assert.match(
         daily,
-        /^- Once a day [^\n]+ send only what differs or you /,
+        /^- Once a day [^\n]+ send only what differs or you checked, and any computer again, the same way:\n/,
       );
       // Each case, with what's sent for it
       assert.deepEqual(
@@ -690,19 +690,21 @@ describe("a session says each day what differs from its record (CLK-995)", () =>
           .filter(([, sent]) => /lacks|nothing|its entry/.test(sent!)),
         [
           [
-            "A connector or repository gone from your tools",
+            "A connector, repository or computer gone from your tools",
             "its entry with lacks true",
           ],
-          [
-            "A browser or computer gone from them is only out of reach",
-            "send nothing",
-          ],
+          ["A browser gone from them is only out of reach", "send nothing"],
           ["A check that works", "its entry, at the access you have"],
           ["A sign-in page, another account or a refusal", "with lacks true"],
           ["Out of reach", "send nothing, as the run finds out"],
         ],
       );
       assert.equal(text.match(/lacks true/g)?.length, 2, setting);
+      // A computer is said whether or not work requires one (CLK-1014)
+      assert.match(
+        has,
+        /\n- Where your tools reach one of (?:the user|[A-Z]\w+)'s computers, send kind computer with the name they give it, asked or not: /,
+      );
       // Which account it's on, for a site and a connector alike, as another
       // account is a loss (Cave Violet's first check, 28 Dec 2026)
       assert.match(daily, /For a sign-in, [^.]+ read the account in its /);

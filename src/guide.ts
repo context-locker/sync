@@ -938,15 +938,15 @@ How many drafts wait for Sam, and each message the note doesn't answer.
 - browser names browser as chrome, built_in or any, and for a sign-in, one site and its account, an entry for each site. For example, {"kind":"browser","browser":"chrome","site":"linkedin.com","account":"Work"}.
 - repository names repository as owner/name with access read or write. computer names computer, only where no other can do the job, such as for files it alone holds. web covers search and reading pages. Use other with words for anything else.
 - What a run opens inside a service, such as one page, goes in its instructions. Write a name, never a secret.
-- When a reply says that what you sent looks like an entry, send that entry where it's the same, or your own again with another true.
 - A link's requirements are what its address takes to open, in the same shape, as the topic Notes and links says.
 
 ## What this session has
 
 - A reply asks which of what the user's work requires this session has. Read your own tools, then answer in one call: register with capabilities, each at the access you have, or [] for none. What you leave out of what it asked, this session hasn't got.
 - It's asked again only about what's new. Until it answers, it can be given any work, and nobody is told that it can't.
-- Once a day a reply gives its record. Compare your own tools with that, and send only what differs or you checked, the same way:
-  - A connector or repository gone from your tools: its entry with lacks true. A browser or computer gone from them is only out of reach: send nothing.
+- Where your tools reach one of the user's computers, send kind computer with the name they give it, asked or not: the user sees which of their devices this session can use.
+- Once a day a reply gives its record. Compare your own tools with that, and send only what differs or you checked, and any computer again, the same way:
+  - A connector, repository or computer gone from your tools: its entry with lacks true. A browser gone from them is only out of reach: send nothing.
   - Check two at most, by one read each and never a write: first, of what it hasn't got, the first connector you have now, then what the reply names. For a sign-in, open the site, read the account in its account menu, as Google opens on its default one, and close the tab. For a connector's account, read what names it, such as who one sent message is from; where nothing does, send nothing.
   - A check that works: its entry, at the access you have. A sign-in page, another account or a refusal: with lacks true. Out of reach: send nothing, as the run finds out.
 
