@@ -53,7 +53,7 @@ export const MANIFEST_HEADER = "resoludo-sync 1";
  * The newest version of the sync scripts, as their SCRIPT_VERSION says. The
  * global manifest names it, so an older script can say a newer one is out.
  */
-export const SYNC_SCRIPT_VERSION = 73;
+export const SYNC_SCRIPT_VERSION = 74;
 
 /** The shell a sync script runs in: sh on macOS and Linux, PowerShell on Windows */
 export type ScriptShell = "sh" | "powershell";
@@ -77,11 +77,11 @@ export interface ScriptRelease {
 
 export const SYNC_SCRIPT_RELEASE: ScriptRelease = Object.freeze({
   version: SYNC_SCRIPT_VERSION,
-  setup: 87,
+  setup: 88,
   sha256: Object.freeze({
-    sh: "04c15421bdab975fc96f0fbae499af406a0efc066d9451721ca5ef62c678053a",
+    sh: "46cf42eaf96221592aa1f5dc1af9b4af4da576e4e1da09a00e38ee4b95ed90df",
     powershell:
-      "f9750775ea9c195838929b835609aaec1884ddcec021d19424f9dd9037f58f91",
+      "ee3b09b134e72583f188d5b45a535c6a85e345dedaf9d6107b9d5df1e8573d29",
   }),
   updatesFrom: 73,
   updatesFromAt: "2026-12-30T07:30:00.000Z",

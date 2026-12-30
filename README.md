@@ -8,7 +8,7 @@ This repository is a published copy of the code Resoludo runs. It's updated with
 
 ## Setting up an app
 
-Paste this line into the AI app you want to connect: `Set up Resoludo: download https://resoludo.com/setup/SKILL.md with curl and follow the steps in it`. That address always has the newest steps, now [`setup/v87`](setup/v87), which runs `resoludo@0.2.0`, on npm since 30 Dec 2026. It bundles script 73, keeps a newer one, and adds the session-start, per-prompt and session-end hooks itself. Connect an AI app in Resoludo gives any app the same steps with a one-time code: `Connect to Resoludo: read https://resoludo.com/setup/SKILL.md and follow its steps for yourself, with this one-time code: <code>`. Since setup 37, their first step finds each app's own way in: file sync, as below, for an app that runs commands on a device it keeps; a key it claims with the code, for an app in the cloud that adds an MCP server with a header; or the person's account connector, whose steps it gives them in the chat, for a chat app or any other app.
+Paste this line into the AI app you want to connect: `Set up Resoludo: download https://resoludo.com/setup/SKILL.md with curl and follow the steps in it`. That address always has the newest steps, now [`setup/v88`](setup/v88), which runs `resoludo@0.2.0`, on npm since 30 Dec 2026. It bundles script 73, keeps a newer one, and adds the session-start, per-prompt and session-end hooks itself. The steps then take script 74 with `update`. Connect an AI app in Resoludo gives any app the same steps with a one-time code: `Connect to Resoludo: read https://resoludo.com/setup/SKILL.md and follow its steps for yourself, with this one-time code: <code>`. Since setup 37, their first step finds each app's own way in: file sync, as below, for an app that runs commands on a device it keeps; a key it claims with the code, for an app in the cloud that adds an MCP server with a header; or the person's account connector, whose steps it gives them in the chat, for a chat app or any other app.
 
 Setup configures only the app running it, when reliable session markers identify it. Otherwise select one explicitly, for example `npx resoludo@0.2.0 setup --app codex`. Installed folders and commands never select other apps. Connection registration, credentials, pending approval, synced files and hooks all belong to the selected app; the shared sync script stays reusable. Run setup separately in another app to connect it. Repeating setup preserves existing connections and does not duplicate hooks.
 
@@ -18,7 +18,7 @@ Without Node, the pinned steps have the app download the script, check its hash,
 
 Any other app connects over MCP instead, at `https://mcp.resoludo.com`, even one that can run commands, such as Claude in Cowork. The steps say how to add it in Claude and ChatGPT, as [resoludo.com/docs](https://resoludo.com/docs) does.
 
-A published version never changes. When a script changes, it's published as a new version, with the hashes of its files in its `SKILL.md`. resoludo.com serves the newest two, which are in [`setup`](setup), and this repository's history has those before them. The tests fail until the newest version matches the scripts in [`scripts`](scripts) and its steps name that script's version, as they do from setup 49.
+A published version never changes. When a script changes, it's published as a new version, with the hashes of its files in its `SKILL.md`. resoludo.com serves the newest two and the last under the earlier name, which are in [`setup`](setup), and this repository's history has the rest. The tests fail until the newest version matches the scripts in [`scripts`](scripts) and its steps name that script's version, as they do from setup 49.
 
 ## Tasks
 
@@ -243,6 +243,10 @@ Script 73, in setup 87, is the first under the new name. It lives in `~/.resolud
 
 Until then, a device set up before goes on syncing through `api.context.locker`, for two weeks from 30 Dec 2026, and each app hears at its next session to run the new setup. An app that connects over MCP is connected again at `https://mcp.resoludo.com`, where you pick which one it was, so it keeps its agents, sessions and memory.
 
+## The names a device gives itself
+
+Script 74, in setup 88, ends the report it sends of how an app's sync runs with the names the computer gives itself, at most three: a Mac's own name, its local host name and its hostname, or elsewhere its hostname. A chat in the cloud can control your computer where its app links the two, as Claude's desktop app does, and it knows the computer by one of those names. So Resoludo can say which of your devices that chat can use, and list the chat on the device. A name that none of your devices has, or two have, stays as the chat gave it. The script sends nothing else new, and what it writes on the device doesn't change.
+
 ## Sessions and their check-ins
 
 The compilers, and the guide and standing rules they write, are the ones Resoludo runs on 30 Dec 2026. What changed most since 8 Dec 2026 is who does an agent's work: its sessions do. Each has a name, which its line at the end of every turn gives, its own check-ins, and a record of what it can use. The guide has new topics on check-ins, on leading a project, on an automation's schedule, requirements and instructions, and on putting work in front of you for review. An app is told your hours and time zone, and gives and books every time by them.
@@ -449,7 +453,7 @@ For the other modes:
 
 [`cli`](cli) is the source of `resoludo` on npm, the setup command that setup steps run with `npx`. It signs one AI app in, saves the sync script from [`scripts`](scripts), writes that app's files, adds its hooks and runs the doctor.
 
-[`cli/package.json`](cli/package.json) names 0.2.0, on npm since 30 Dec 2026, which bundles script 73 and the compilers in [`src`](src), and adds each app's hooks. It moves over a device set up while Resoludo was called Resoludo ([`cli/src/move.ts`](cli/src/move.ts)). When you ticked Bring in, its last line is the session start's: importing is the app's to do in this session, and the Import skill asks nothing in chat.
+[`cli/package.json`](cli/package.json) names 0.2.0, on npm since 30 Dec 2026, which bundles script 73 and the compilers in [`src`](src), and adds each app's hooks. It moves over a device set up while Resoludo was called Context Locker ([`cli/src/move.ts`](cli/src/move.ts)). When you ticked Bring in, its last line is the session start's: importing is the app's to do in this session, and the Import skill asks nothing in chat.
 
 Its files are copied unchanged from the platform's repo with each release of the command. So they build here as they do there, [`compilers/scripts`](compilers/scripts) links to `scripts`, and [`cli/tsconfig.json`](cli/tsconfig.json) points `@internal/compilers` at [`src`](src) and `@internal/shared` at [`cli/shared.ts`](cli/shared.ts), a copy of the few things the command uses from the platform's shared package.
 
