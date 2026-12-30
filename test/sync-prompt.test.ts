@@ -1,9 +1,9 @@
 // The per-prompt hook (G1-271): prompt prints one line while a session runs,
-// when Context Locker says someone left the app something new, in the shape
+// when Resoludo says someone left the app something new, in the shape
 // each app reads from a hook, and nothing otherwise. It asks at most once a
 // minute, sends the app's own id for its session from the JSON the app hands
 // its hook, and never stops a prompt: every way out is quiet, with exit 0.
-// These run the real scripts against a fake Context Locker.
+// These run the real scripts against a fake Resoludo.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import {
@@ -34,10 +34,10 @@ const SHELLS = ["dash", "bash", "pwsh"].filter(
     (!ONLY || ONLY.includes(shell)),
 );
 const LINE =
-  "Context Locker: Alan left you 1 new request to act on. Read it once the step in hand is done: run `sh ~/.contextlocker/sync.sh fix claude-code` in the project and do as the list says.";
+  "Resoludo: Alan left you 1 new request to act on. Read it once the step in hand is done: run `sh ~/.resoludo/sync.sh fix claude-code` in the project and do as the list says.";
 const SESSION = "3f2a9c1e-5b7d-4e8f-a0b1-c2d3e4f5a6b7";
 
-/** A fake Context Locker, which answers the prompt route as it's told */
+/** A fake Resoludo, which answers the prompt route as it's told */
 class Fake {
   status = 200;
   body = `${LINE}\n`;
@@ -90,7 +90,7 @@ describe("the per-prompt hook (G1-271)", () => {
   ) {
     fake = new Fake();
     const home = mkdtempSync(join(work, "home-"));
-    const clHome = join(home, ".contextlocker");
+    const clHome = join(home, ".resoludo");
     mkdirSync(join(clHome, harness), { recursive: true });
     writeFileSync(
       join(clHome, "config"),
@@ -164,7 +164,7 @@ describe("the per-prompt hook (G1-271)", () => {
 
   for (const shell of SHELLS) {
     describe(`in ${shell}`, () => {
-      const agent = `context-locker-sync/${SYNC_SCRIPT_VERSION} (claude-code; ${shell === "pwsh" ? "powershell" : "sh"})`;
+      const agent = `resoludo-sync/${SYNC_SCRIPT_VERSION} (claude-code; ${shell === "pwsh" ? "powershell" : "sh"})`;
 
       it("says the line to Claude Code as its hook's JSON, sending the session's id", async () => {
         const machine = computer(shell, "claude-code");
@@ -245,7 +245,7 @@ describe("the per-prompt hook (G1-271)", () => {
         assert.equal(fake.requests.length, 2);
       });
 
-      it("says nothing, and lets the prompt go on, when nothing's new or Context Locker can't say", async () => {
+      it("says nothing, and lets the prompt go on, when nothing's new or Resoludo can't say", async () => {
         const machine = computer(shell, "claude-code");
         fake.status = 204;
         const quiet = await prompt(shell, machine);
@@ -302,7 +302,7 @@ describe("the per-prompt hook (G1-271)", () => {
         assert.deepEqual(fake.requests, []);
       });
 
-      it("keeps it off once Context Locker turns the hook away, and asks nothing more (G1-298)", async () => {
+      it("keeps it off once Resoludo turns the hook away, and asks nothing more (G1-298)", async () => {
         const machine = computer(shell, "codex");
         fake.status = 403;
         fake.body =

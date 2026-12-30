@@ -50,7 +50,7 @@ test("leaves out what every app can read: public shares, the web and the repo", 
     "https://grok.com/share/7a8b9c",
     "https://claude.ai/",
     "https://www.notion.so/acme/Posting-Queue-1a2b",
-    "https://github.com/v20x/context-locker/pull/198",
+    "https://github.com/v20x/resoludo/pull/198",
     "https://docs.google.com/document/d/1abc/edit",
     "docs/runbook.md",
     "",
@@ -102,5 +102,5 @@ test("a Start here link or a documentation location says when only one app can o
     rule,
     /- Dashboard: http:\/\/localhost:3000\/ \(only the computer that serves it can open it\)/,
   );
-  assert.match(rule, /- Notes \(default\): Context Locker Docs$/m);
+  assert.match(rule, /- Notes \(default\): Resoludo Docs$/m);
 });

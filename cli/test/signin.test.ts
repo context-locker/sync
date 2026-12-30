@@ -20,7 +20,7 @@ const work = mkdtempSync(join(tmpdir(), "ctx-cli-signin-"));
 after(() => rmSync(work, { recursive: true, force: true }));
 
 const API = "https://api.example.test";
-const LINK = "https://app.context.locker/device?code=BCDF-GHJK";
+const LINK = "https://app.resoludo.com/device?code=BCDF-GHJK";
 const TOKEN_A = `ctxl_at_${"A".repeat(43)}`;
 const TOKEN_B = `ctxl_at_${"B".repeat(43)}`;
 
@@ -30,7 +30,7 @@ interface Sent {
   at: number;
 }
 
-/** A Context Locker that answers each path from a list, one answer a request */
+/** A Resoludo that answers each path from a list, one answer a request */
 function fakeApi(
   answers: Record<string, Array<[number, Record<string, unknown>]>>,
   clock: { now: number },
@@ -272,10 +272,7 @@ describe("signing in with a device code", () => {
     assert.equal(ask.path, "/oauth/device_authorization");
     assert.deepEqual(ask.body.harnesses, ["claude-code", "codex"]);
     assert.equal(ask.body.harness, undefined);
-    assert.match(
-      String(ask.body.client_version),
-      /^context-locker \d+\.\d+\.\d+$/,
-    );
+    assert.match(String(ask.body.client_version), /^resoludo \d+\.\d+\.\d+$/);
     assert.equal(ask.body.os, "Linux");
     assert.match(String(ask.body.machine_id), /^[a-f0-9]{32}$/);
     // The same id the sync scripts keep
@@ -438,13 +435,10 @@ describe("signing in with a device code", () => {
       safeLink("http://localhost:3000/device?code=X"),
       "http://localhost:3000/device?code=X",
     );
-    assert.equal(safeLink("http://app.context.locker/device"), null);
+    assert.equal(safeLink("http://app.resoludo.com/device"), null);
     assert.equal(safeLink("javascript:alert(1)"), null);
-    assert.equal(
-      safeLink("https://app.context.locker/device?code=X&y=1"),
-      null,
-    );
-    assert.equal(safeLink('https://app.context.locker/device?code="x"'), null);
+    assert.equal(safeLink("https://app.resoludo.com/device?code=X&y=1"), null);
+    assert.equal(safeLink('https://app.resoludo.com/device?code="x"'), null);
 
     const { place } = computer();
     const clock = { now: 1_000_000 };

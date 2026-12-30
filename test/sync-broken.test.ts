@@ -1,9 +1,9 @@
-// What a session start says when the sync can't get Context Locker's answer
+// What a session start says when the sync can't get Resoludo's answer
 // (G1-258). What a sync writes to stderr never reaches the app, so the line
 // goes where the app reads it: why, since when its files are as they are, and
 // what to offer the user, who says yes before the app does it. A newer
 // script named by an answer that didn't come this time says when it came.
-// These run the real scripts against a fake Context Locker.
+// These run the real scripts against a fake Resoludo.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import {
@@ -38,7 +38,7 @@ const NEXT = SYNC_SCRIPT_VERSION + 1;
 /** When the last sync that worked happened, as the lock says it */
 const LAST = "2026-10-26T09:05:00Z";
 const SETUP_STEPS =
-  "download the newest steps with `curl -fsSL https://context.locker/setup/SKILL.md` and follow them";
+  "download the newest steps with `curl -fsSL https://resoludo.com/setup/SKILL.md` and follow them";
 const CONNECT = `Offer to connect it again: once the user says yes, ${SETUP_STEPS}, and give them the link and code the setup command prints.`;
 
 interface Answer {
@@ -46,12 +46,12 @@ interface Answer {
   body: string;
 }
 
-/** A fake Context Locker */
+/** A fake Resoludo */
 class Fake {
   /** What GET /v1/sync answers, unless it's the manifest */
   sync: Answer | null = null;
   /**
-   * The global manifest, naming a newer script that needs Context Locker set
+   * The global manifest, naming a newer script that needs Resoludo set
    * up again, as one a script can take in place it takes by itself
    * (CLK-531)
    */
@@ -66,7 +66,7 @@ class Fake {
   requests: string[] = [];
 }
 
-describe("a session start when the sync can't get Context Locker's answer", () => {
+describe("a session start when the sync can't get Resoludo's answer", () => {
   let server: Server;
   let baseUrl: string;
   let fake = new Fake();
@@ -115,15 +115,15 @@ describe("a session start when the sync can't get Context Locker's answer", () =
     shell === "pwsh" ? "sync.ps1" : "sync.sh";
   const runLine = (shell: string) =>
     shell === "pwsh"
-      ? "pwsh -NoProfile -File ~/.contextlocker/sync.ps1"
-      : "sh ~/.contextlocker/sync.sh";
+      ? "pwsh -NoProfile -File ~/.resoludo/sync.ps1"
+      : "sh ~/.resoludo/sync.sh";
   const yes = (shell: string) => (shell === "pwsh" ? "-Yes" : "--yes");
 
   /** A computer with the app connected, and this script where setup puts it */
   function computer(shell: string, harness: string) {
     fake = new Fake();
     const home = mkdtempSync(join(work, "home-"));
-    const clHome = join(home, ".contextlocker");
+    const clHome = join(home, ".resoludo");
     mkdirSync(join(clHome, harness), { recursive: true });
     writeFileSync(join(clHome, "config"), `api=${baseUrl}\nsite=${baseUrl}\n`);
     writeFileSync(join(clHome, harness, "token"), "ctxl_at_test\n", {
@@ -202,7 +202,7 @@ describe("a session start when the sync can't get Context Locker's answer", () =
 
   for (const shell of SHELLS) {
     describe(`in ${shell}`, () => {
-      it("offers to take Context Locker off when the connection was revoked in Context Locker", async () => {
+      it("offers to take Resoludo off when the connection was revoked in Resoludo", async () => {
         const machine = computer(shell, "claude-code");
         await syncedOnce(shell, machine);
         fake.sync = { status: 401, body: '{"error":"connection_revoked"}' };
@@ -213,9 +213,9 @@ describe("a session start when the sync can't get Context Locker's answer", () =
         // answer named comes with setting up again, or not at all
         assert.equal(
           additional(session.stdout),
-          `Context Locker: the agent Claude Code on ${computerName(shell)} was revoked in Context Locker, so nothing syncs there any more, and Claude Code's files are as they were on 26 Oct 2026. Offer to take Context Locker off ${computerName(shell)}: run \`${runLine(shell)} remove claude-code\`, which says what it would take out and changes nothing, and only once the user says yes, run it again with \`${yes(shell)}\`.`,
+          `Resoludo: the agent Claude Code on ${computerName(shell)} was revoked in Resoludo, so nothing syncs there any more, and Claude Code's files are as they were on 26 Oct 2026. Offer to take Resoludo off ${computerName(shell)}: run \`${runLine(shell)} remove claude-code\`, which says what it would take out and changes nothing, and only once the user says yes, run it again with \`${yes(shell)}\`.`,
         );
-        assert.match(session.stderr, /was revoked in Context Locker/);
+        assert.match(session.stderr, /was revoked in Resoludo/);
       });
 
       it("offers to connect again when the connection has expired, or its token is missing or damaged", async () => {
@@ -227,10 +227,10 @@ describe("a session start when the sync can't get Context Locker's answer", () =
         assert.equal(expired.status, 0, expired.stderr);
         assert.equal(
           expired.stdout,
-          `Context Locker: the agent Codex on ${computerName(shell)} was revoked or has expired, so Codex's files are as they were on 26 Oct 2026. ${CONNECT}\n`,
+          `Resoludo: the agent Codex on ${computerName(shell)} was revoked or has expired, so Codex's files are as they were on 26 Oct 2026. ${CONNECT}\n`,
         );
 
-        // Without a token, it never asks Context Locker
+        // Without a token, it never asks Resoludo
         const token = join(machine.clHome, "codex", "token");
         rmSync(token);
         fake.requests = [];
@@ -238,7 +238,7 @@ describe("a session start when the sync can't get Context Locker's answer", () =
         assert.equal(unset.status, 0, unset.stderr);
         assert.equal(
           unset.stdout,
-          `Context Locker: Codex isn't connected on ${computerName(shell)}, so Codex's files are as they were on 26 Oct 2026. ${CONNECT}\n`,
+          `Resoludo: Codex isn't connected on ${computerName(shell)}, so Codex's files are as they were on 26 Oct 2026. ${CONNECT}\n`,
         );
         assert.ok(
           unset.stderr.includes(`isn't connected on ${computerName(shell)}.`),
@@ -250,7 +250,7 @@ describe("a session start when the sync can't get Context Locker's answer", () =
         const damaged = await run(shell, machine, ["codex"]);
         assert.equal(
           damaged.stdout,
-          `Context Locker: the saved token for Codex is damaged, so Codex's files are as they were on 26 Oct 2026. ${CONNECT}\n`,
+          `Resoludo: the saved token for Codex is damaged, so Codex's files are as they were on 26 Oct 2026. ${CONNECT}\n`,
         );
 
         // A daily job and the doctor don't print it
@@ -266,7 +266,7 @@ describe("a session start when the sync can't get Context Locker's answer", () =
         assert.equal(session.status, 0, session.stderr);
         assert.equal(
           additional(session.stdout),
-          `Context Locker: Claude Code isn't connected on ${computerName(shell)}, so nothing has synced yet. ${CONNECT}`,
+          `Resoludo: Claude Code isn't connected on ${computerName(shell)}, so nothing has synced yet. ${CONNECT}`,
         );
         assert.equal(
           JSON.parse(session.stdout).hookSpecificOutput.hookEventName,
@@ -274,28 +274,28 @@ describe("a session start when the sync can't get Context Locker's answer", () =
         );
       });
 
-      it("says when Context Locker can't be reached, and when the newer script it named was named", async () => {
+      it("says when Resoludo can't be reached, and when the newer script it named was named", async () => {
         const machine = computer(shell, "codex");
         await syncedOnce(shell, machine);
 
         const offline = await run(shell, machine, ["codex"], {
-          CONTEXT_LOCKER_API: "http://127.0.0.1:9",
+          RESOLUDO_API: "http://127.0.0.1:9",
         });
         assert.equal(offline.status, 0, offline.stderr);
         assert.equal(
           offline.stdout,
-          `Context Locker: can't reach Context Locker, so Codex's files are as they were on 26 Oct 2026. The next sync tries again. If it keeps happening, offer to look into it with \`${runLine(shell)} doctor codex\`.\n` +
+          `Resoludo: can't reach Resoludo, so Codex's files are as they were on 26 Oct 2026. The next sync tries again. If it keeps happening, offer to look into it with \`${runLine(shell)} doctor codex\`.\n` +
             "\n" +
-            "Context Locker: as of the last sync, on 26 Oct 2026, a newer version of its sync script is out. When it suits the user, offer to set Context Locker up again for them: once they say yes, download the newest steps with `curl -fsSL https://context.locker/setup/SKILL.md` and follow them. The one installed keeps working until then.\n",
+            "Resoludo: as of the last sync, on 26 Oct 2026, a newer version of its sync script is out. When it suits the user, offer to set Resoludo up again for them: once they say yes, download the newest steps with `curl -fsSL https://resoludo.com/setup/SKILL.md` and follow them. The one installed keeps working until then.\n",
         );
-        assert.match(offline.stderr, /can't reach Context Locker/);
+        assert.match(offline.stderr, /can't reach Resoludo/);
 
         fake.sync = { status: 503, body: '{"error":"unavailable"}' };
         const down = await run(shell, machine, ["codex"]);
         assert.equal(down.status, 0, down.stderr);
         assert.ok(
           down.stdout.startsWith(
-            `Context Locker: Context Locker answered 503, so Codex's files are as they were on 26 Oct 2026. The next sync tries again.`,
+            `Resoludo: Resoludo answered 503, so Codex's files are as they were on 26 Oct 2026. The next sync tries again.`,
           ),
           down.stdout,
         );
@@ -305,7 +305,7 @@ describe("a session start when the sync can't get Context Locker's answer", () =
         const back = await run(shell, machine, ["codex"]);
         assert.equal(
           back.stdout,
-          "Context Locker: a newer version of its sync script is out. When it suits the user, offer to set Context Locker up again for them: once they say yes, download the newest steps with `curl -fsSL https://context.locker/setup/SKILL.md` and follow them. The one installed keeps working until then.\n",
+          "Resoludo: a newer version of its sync script is out. When it suits the user, offer to set Resoludo up again for them: once they say yes, download the newest steps with `curl -fsSL https://resoludo.com/setup/SKILL.md` and follow them. The one installed keeps working until then.\n",
         );
       });
 
@@ -335,7 +335,7 @@ describe("a session start when the sync can't get Context Locker's answer", () =
         assert.equal(readFileSync(lock, "utf8"), before);
         assert.ok(
           waiting.stdout.startsWith(
-            "Context Locker: a newer version of its sync script is out. When it suits the user, offer to set Context Locker up again for them: once they say yes, download the newest steps with `curl -fsSL https://context.locker/setup/SKILL.md` and follow them. The one installed keeps working until then.\n",
+            "Resoludo: a newer version of its sync script is out. When it suits the user, offer to set Resoludo up again for them: once they say yes, download the newest steps with `curl -fsSL https://resoludo.com/setup/SKILL.md` and follow them. The one installed keeps working until then.\n",
           ),
           waiting.stdout,
         );
@@ -348,7 +348,7 @@ describe("a session start when the sync can't get Context Locker's answer", () =
         assert.equal(revoked.status, 1);
         assert.ok(
           revoked.stderr.includes(
-            `Context Locker: the agent Codex on ${computerName(shell)} was revoked in Context Locker, so nothing syncs there any more. Offer to take Context Locker off ${computerName(shell)}: run \`${runLine(shell)} remove codex\``,
+            `Resoludo: the agent Codex on ${computerName(shell)} was revoked in Resoludo, so nothing syncs there any more. Offer to take Resoludo off ${computerName(shell)}: run \`${runLine(shell)} remove codex\``,
           ),
           revoked.stderr,
         );
@@ -358,7 +358,7 @@ describe("a session start when the sync can't get Context Locker's answer", () =
         assert.equal(expired.status, 1);
         assert.ok(
           expired.stderr.includes(
-            `Context Locker: the agent Codex on ${computerName(shell)} was revoked or has expired. ${CONNECT}`,
+            `Resoludo: the agent Codex on ${computerName(shell)} was revoked or has expired. ${CONNECT}`,
           ),
           expired.stderr,
         );
@@ -369,7 +369,7 @@ describe("a session start when the sync can't get Context Locker's answer", () =
         assert.match(
           update.stderr,
           new RegExp(
-            `on ${computerPattern(shell)} was revoked in Context Locker, so the sync script stays as it is, and nothing syncs there any more\\. Offer to take Context Locker off ${computerPattern(shell)}:`,
+            `on ${computerPattern(shell)} was revoked in Resoludo, so the sync script stays as it is, and nothing syncs there any more\\. Offer to take Resoludo off ${computerPattern(shell)}:`,
           ),
         );
       });

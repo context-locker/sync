@@ -3,7 +3,7 @@
 // wrote, fetches only what changed, and sends the manifest's hash back next
 // time, so an unchanged playbook costs one small request.
 //
-//   context-locker-sync 1
+//   resoludo-sync 1
 //   workspace <workspace id>
 //   auto-sync off                                    only when it's off: a check that finds changes
 //                                                    says so, and leaves the files as they are
@@ -47,13 +47,13 @@ import {
 } from "./hash.js";
 import type { ItemRef, Output, SkillFile, SkillFileDigest } from "./types.js";
 
-export const MANIFEST_HEADER = "context-locker-sync 1";
+export const MANIFEST_HEADER = "resoludo-sync 1";
 
 /**
  * The newest version of the sync scripts, as their SCRIPT_VERSION says. The
  * global manifest names it, so an older script can say a newer one is out.
  */
-export const SYNC_SCRIPT_VERSION = 71;
+export const SYNC_SCRIPT_VERSION = 73;
 
 /** The shell a sync script runs in: sh on macOS and Linux, PowerShell on Windows */
 export type ScriptShell = "sh" | "powershell";
@@ -61,27 +61,30 @@ export type ScriptShell = "sh" | "powershell";
 /**
  * Where the newest sync scripts are published, for the scripts' update
  * command, from script 20 (G1-112): the setup version whose folder at
- * context.locker/setup/v<setup>/ holds them, each one's SHA-256, and the
+ * resoludo.com/setup/v<setup>/ holds them, each one's SHA-256, and the
  * oldest script that can take them in place. A release that changes what
  * setup adds, such as a hook or a daily job, raises updatesFrom to its own
- * version, so an older script is told to set Context Locker up again instead.
+ * version, and updatesFromAt to when it came out, so an older script is told to
+ * set Resoludo up again instead, and its device says since when (CLK-1013).
  */
 export interface ScriptRelease {
   version: number;
   setup: number;
   sha256: Readonly<Record<ScriptShell, string>>;
   updatesFrom: number;
+  updatesFromAt: string;
 }
 
 export const SYNC_SCRIPT_RELEASE: ScriptRelease = Object.freeze({
   version: SYNC_SCRIPT_VERSION,
-  setup: 85,
+  setup: 87,
   sha256: Object.freeze({
-    sh: "77902562b40eaddf6b3d49a49ad2385d1e5e7ebc67ce46978c56cbd2ff77a1a5",
+    sh: "04c15421bdab975fc96f0fbae499af406a0efc066d9451721ca5ef62c678053a",
     powershell:
-      "cbc7bd69c4496e268cd038fdc6afab057839ee2345e9b83fef7fb456d444e7d3",
+      "f9750775ea9c195838929b835609aaec1884ddcec021d19424f9dd9037f58f91",
   }),
-  updatesFrom: 62,
+  updatesFrom: 73,
+  updatesFromAt: "2026-12-30T07:30:00.000Z",
 });
 
 export type ManifestEntry =
@@ -164,6 +167,8 @@ function checkRepoPath(path: string): string {
 /** What a manifest is built from */
 type ManifestInput = {
   workspaceId: string;
+  /** Its first line, for a script that knows an earlier one (CLK-1026) */
+  header?: string;
   outputs: readonly Output[];
   projectGeneration?: number;
   removedProject?: { id: string; version: number };
@@ -286,7 +291,10 @@ export function buildManifest(input: ManifestInput): Manifest {
     ...holds,
   ];
 
-  const lines = [MANIFEST_HEADER, `workspace ${input.workspaceId}`];
+  const lines = [
+    input.header ?? MANIFEST_HEADER,
+    `workspace ${input.workspaceId}`,
+  ];
   if (input.projectGeneration !== undefined) {
     if (
       !Number.isSafeInteger(input.projectGeneration) ||
@@ -455,7 +463,7 @@ export function parseManifest(text: string): {
 } {
   const [header, ...lines] = text.split("\n");
   if (header !== MANIFEST_HEADER) {
-    throw new Error("Not a Context Locker sync manifest");
+    throw new Error("Not a Resoludo sync manifest");
   }
   let workspaceId: string | null = null;
   let autoSync = true;

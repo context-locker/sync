@@ -1,10 +1,10 @@
-// A session of an agent, as the sync scripts tell Context Locker of it
+// A session of an agent, as the sync scripts tell Resoludo of it
 // (CLK-585): the hook at a session's end tells it the session stopped, in one
 // short call that prints nothing and always ends well; Claude Code's
 // session-start hook keeps the session's id in the file Claude Code hands
 // it, for the commands the session runs; and every request carries that id
-// while CONTEXT_LOCKER_SESSION holds one Context Locker takes. These run the
-// real scripts against a fake Context Locker.
+// while RESOLUDO_SESSION holds one Resoludo takes. These run the
+// real scripts against a fake Resoludo.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import {
@@ -47,7 +47,7 @@ interface Heard {
   session: string | undefined;
 }
 
-/** A fake Context Locker, which answers as it's told */
+/** A fake Resoludo, which answers as it's told */
 class Fake {
   /** How the session's end is answered; hang never answers */
   end: number | "hang" = 204;
@@ -74,8 +74,7 @@ describe("a session's end and its id (CLK-585)", () => {
           type: request.headers["content-type"] ?? "",
           agent: request.headers["user-agent"] ?? "",
           auth: request.headers.authorization ?? "",
-          session: request.headers["x-context-locker-session"] as
-            string | undefined,
+          session: request.headers["x-resoludo-session"] as string | undefined,
         });
         if (route === "POST /v1/sync/session/end") {
           if (fake.end === "hang") return;
@@ -115,7 +114,7 @@ describe("a session's end and its id (CLK-585)", () => {
   ) {
     fake = new Fake();
     const home = mkdtempSync(join(work, "home-"));
-    const clHome = join(home, ".contextlocker");
+    const clHome = join(home, ".resoludo");
     mkdirSync(join(clHome, harness), { recursive: true });
     writeFileSync(
       join(clHome, "config"),
@@ -204,7 +203,7 @@ describe("a session's end and its id (CLK-585)", () => {
     describe(`in ${shell}`, () => {
       const scriptShell = shell === "pwsh" ? "powershell" : "sh";
 
-      it("tells Context Locker a session ended, from the JSON the app hands its hook, and prints nothing", async () => {
+      it("tells Resoludo a session ended, from the JSON the app hands its hook, and prints nothing", async () => {
         for (const harness of ["claude-code", "codex"]) {
           const machine = computer(shell, harness);
           const done = await run(shell, machine, ["end", harness], {
@@ -223,7 +222,7 @@ describe("a session's end and its id (CLK-585)", () => {
           assert.equal(call?.auth, "Bearer ctxl_at_test");
           assert.equal(
             call?.agent,
-            `context-locker-sync/${SYNC_SCRIPT_VERSION} (${harness}; ${scriptShell})`,
+            `resoludo-sync/${SYNC_SCRIPT_VERSION} (${harness}; ${scriptShell})`,
           );
           // Nothing else is asked, and nothing is kept on the computer
           assert.equal(fake.requests.length, 1);
@@ -265,7 +264,7 @@ describe("a session's end and its id (CLK-585)", () => {
         assert.deepEqual(fake.requests, []);
       });
 
-      it("ends well, within a moment, whatever Context Locker does", async () => {
+      it("ends well, within a moment, whatever Resoludo does", async () => {
         const machine = computer(shell, "codex");
         fake.end = 500;
         const refused = await run(shell, machine, ["end", "codex"], {
@@ -314,11 +313,11 @@ describe("a session's end and its id (CLK-585)", () => {
           input: started(),
           env,
         });
-        // Context Locker can't be reached here, and the session start goes on
+        // Resoludo can't be reached here, and the session start goes on
         assert.equal(first.status, 0, first.stderr);
         assert.equal(
           readFileSync(envFile, "utf8"),
-          `export NODE_ENV=production\nexport CONTEXT_LOCKER_SESSION=${SESSION}\n`,
+          `export NODE_ENV=production\nexport RESOLUDO_SESSION=${SESSION}\n`,
         );
 
         // The same session again, as after compaction, keeps it once
@@ -330,7 +329,7 @@ describe("a session's end and its id (CLK-585)", () => {
         });
         assert.equal(
           readFileSync(envFile, "utf8"),
-          `export NODE_ENV=production\nexport CONTEXT_LOCKER_SESSION=${SESSION}\nexport CONTEXT_LOCKER_SESSION=${OTHER}\n`,
+          `export NODE_ENV=production\nexport RESOLUDO_SESSION=${SESSION}\nexport RESOLUDO_SESSION=${OTHER}\n`,
         );
       });
 
@@ -357,10 +356,10 @@ describe("a session's end and its id (CLK-585)", () => {
         assert.equal(existsSync(envFile), false);
       });
 
-      it("sends the session's id with every request while CONTEXT_LOCKER_SESSION holds one", async () => {
+      it("sends the session's id with every request while RESOLUDO_SESSION holds one", async () => {
         const machine = computer(shell, "codex");
         const asked = await run(shell, machine, ["whoami", "codex"], {
-          env: { CONTEXT_LOCKER_SESSION: SESSION },
+          env: { RESOLUDO_SESSION: SESSION },
         });
         assert.equal(asked.status, 0, asked.stderr);
         assert.equal(asked.stdout, "You're Codex on a computer.\n");
@@ -369,11 +368,11 @@ describe("a session's end and its id (CLK-585)", () => {
           [["POST /v1/sync/whoami", SESSION]],
         );
 
-        // None that Context Locker wouldn't take, and none without one
+        // None that Resoludo wouldn't take, and none without one
         for (const value of ["", "not one", "a".repeat(201), `${SESSION}\n`]) {
           fake.requests = [];
           const plain = await run(shell, machine, ["whoami", "codex"], {
-            env: value ? { CONTEXT_LOCKER_SESSION: value } : {},
+            env: value ? { RESOLUDO_SESSION: value } : {},
           });
           assert.equal(plain.status, 0, plain.stderr);
           assert.deepEqual(

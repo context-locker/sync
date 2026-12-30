@@ -1,6 +1,6 @@
 == context
 items: b1111111-1111-4111-8111-111111111111@1, b2222222-2222-4222-8222-222222222222@2, b3333333-3333-4333-8333-333333333333@1, d1111111-1111-4111-8111-111111111111@3, 66666666-6666-4666-8666-666666666666@1
-Context Locker preferences for Docs site. Where one has the same name as a general preference, it replaces that one here. These lines aren't in a file you can edit, so to change one, ask the user to edit it in Context Locker.
+Resoludo preferences for Docs site. Where one has the same name as a general preference, it replaces that one here. These lines aren't in a file you can edit, so to change one, ask the user to edit it in Resoludo.
 
 ### Start here
 
@@ -17,4 +17,4 @@ Read the Start here descriptions above now, and open an entry only when the work
 
 ### Docs home
 
-Keep lasting docs in Context Locker Docs, this project's docs home. Save each with the sync script's `notes <app> write`.
+Keep lasting docs in Resoludo Docs, this project's docs home. Save each with the sync script's `notes <app> write`.

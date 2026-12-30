@@ -54,7 +54,7 @@ describe("the sync manifest", () => {
         ours?.kind === "skill",
     );
 
-    // Context Locker's own skills, its guide (G1-309) and Import, go with
+    // Resoludo's own skills, its guide (G1-309) and Import, go with
     // the user's
     assert.equal(
       manifest.text,
@@ -63,8 +63,8 @@ describe("the sync manifest", () => {
         `workspace ${WORKSPACE_ID}`,
         `block ${blockHash(block.text)} {codex}/AGENTS.md`,
         `skill ${treeHash(skill.files)} {agents}/skills/code-review ${skill.item.id} 2`,
-        `skill ${treeHash(guide.files)} {agents}/skills/context-locker ${GUIDE_SKILL_ID} ${GUIDE_SKILL_VERSION}`,
-        `skill ${treeHash(ours.files)} {agents}/skills/context-locker-import ${IMPORT_SKILL_ID} ${IMPORT_SKILL_VERSION}`,
+        `skill ${treeHash(guide.files)} {agents}/skills/resoludo ${GUIDE_SKILL_ID} ${GUIDE_SKILL_VERSION}`,
+        `skill ${treeHash(ours.files)} {agents}/skills/resoludo-import ${IMPORT_SKILL_ID} ${IMPORT_SKILL_VERSION}`,
         `hold ${"a".repeat(64)} {agents}/skills/code-review`,
         "",
       ].join("\n"),
@@ -126,12 +126,12 @@ describe("the sync manifest", () => {
       manifest.entries.map((entry) => entry.kind),
       ["block"],
     );
-    assert.doesNotMatch(manifest.text, /\.context-locker\/notes/);
+    assert.doesNotMatch(manifest.text, /\.resoludo\/notes/);
     // A line for a notes folder, as an older manifest had, reads as one it
     // doesn't know
     assert.deepEqual(
       parseManifest(
-        `${manifest.text}file ${"a".repeat(64)} {project}/.context-locker/notes/README.md\nnote ${"b".repeat(64)} {project}/.context-locker/notes/plan.md d1111111-1111-4111-8111-111111111111 3\n`,
+        `${manifest.text}file ${"a".repeat(64)} {project}/.resoludo/notes/README.md\nnote ${"b".repeat(64)} {project}/.resoludo/notes/plan.md d1111111-1111-4111-8111-111111111111 3\n`,
       ).entries,
       manifest.entries,
     );
@@ -466,10 +466,7 @@ describe("targets an app may write", () => {
   });
 
   it("refuse other apps' files and bad skill names", () => {
-    assert.equal(
-      parseTarget("codex", "{claude}/rules/context-locker.md"),
-      null,
-    );
+    assert.equal(parseTarget("codex", "{claude}/rules/resoludo.md"), null);
     assert.equal(parseTarget("claude-code", "{codex}/AGENTS.md"), null);
     assert.equal(parseTarget("codex", "{agents}/skills/Bad_Name"), null);
     assert.equal(parseTarget("codex", "{agents}/skills/a/b"), null);
@@ -478,9 +475,9 @@ describe("targets an app may write", () => {
 
   it("allow no file in a project's notes folder, as a computer keeps no copies of notes (CLK-423)", () => {
     for (const target of [
-      "{project}/.context-locker/notes/README.md",
-      "{project}/.context-locker/notes/everywhere/writing-voice.md",
-      "{project}/.context-locker/notes/release-plan.md",
+      "{project}/.resoludo/notes/README.md",
+      "{project}/.resoludo/notes/everywhere/writing-voice.md",
+      "{project}/.resoludo/notes/release-plan.md",
     ]) {
       assert.equal(parseTarget("claude-code", target), null, target);
       assert.equal(parseTarget("hermes", target), null, target);

@@ -2,14 +2,14 @@
 // each file a line with its size and path, its bytes and a newline. A shell
 // script can write this with printf, wc and cat, and nothing has to escape.
 //
-//   context-locker-bundle 1
+//   resoludo-bundle 1
 //   file <bytes> <path>
 //   <the file's bytes>
 import type { SkillFile } from "./types.js";
 import { fileBytes, sha256 } from "./hash.js";
 
-export const BUNDLE_HEADER = "context-locker-bundle 1";
-export const DELTA_BUNDLE_HEADER = "context-locker-bundle 2";
+export const BUNDLE_HEADER = "resoludo-bundle 1";
+export const DELTA_BUNDLE_HEADER = "resoludo-bundle 2";
 
 export class BundleError extends Error {
   constructor(message: string) {
@@ -50,7 +50,7 @@ export function parseBundle(
   let { line, next } = readLine(data, 0);
   const delta = line === DELTA_BUNDLE_HEADER;
   if (line !== BUNDLE_HEADER && !(delta && base)) {
-    throw new BundleError("That isn't a Context Locker skill bundle.");
+    throw new BundleError("That isn't a Resoludo skill bundle.");
   }
   const previous = new Map(base?.map((file) => [file.path, file]));
 

@@ -1,5 +1,5 @@
 // The sync scripts' tools: the doctor's checks of the playbook's limits, the
-// files Context Locker doesn't manage and what has drifted since the last
+// files Resoludo doesn't manage and what has drifted since the last
 // sync; export; moving a project's notes out into its repo; and Tidy-up,
 // with fix. These run
 // the real scripts against a fake API, which can answer in ways the real one
@@ -103,7 +103,7 @@ function tarOf(entries: Entry[]): Buffer {
   return Buffer.concat(chunks);
 }
 
-/** An export as Context Locker sends one, or with whatever else is asked for */
+/** An export as Resoludo sends one, or with whatever else is asked for */
 function exportArchive(top: string, extra: Entry[] = []): Buffer {
   const counts = {
     preferences: 4,
@@ -124,9 +124,9 @@ function exportArchive(top: string, extra: Entry[] = []): Buffer {
       { path: `${top}/history/events.jsonl`, data: '{"action":"x"}\n' },
       {
         path: `${top}/export.json`,
-        data: `${JSON.stringify({ format: "context-locker-export 1", counts }, null, 2)}\n`,
+        data: `${JSON.stringify({ format: "resoludo-export 1", counts }, null, 2)}\n`,
       },
-      { path: `${top}/README.md`, data: "# Context Locker export\n" },
+      { path: `${top}/README.md`, data: "# Resoludo export\n" },
       ...extra,
     ]),
   );
@@ -139,7 +139,7 @@ interface MoveNote {
   text: string;
 }
 
-/** A fake Context Locker for the doctor, export and notes-move-out */
+/** A fake Resoludo for the doctor, export and notes-move-out */
 class FakeLocker {
   requests: string[] = [];
   tickets = { status: 200, text: "Ticket command completed.\n" };
@@ -148,11 +148,11 @@ class FakeLocker {
   manifest: string;
   caps = {
     status: 200,
-    text: "context-locker-caps 1\nPASS  Preferences: 1 of 50 everywhere.\nPASS  Skills: 1 of 20.\n",
+    text: "resoludo-caps 1\nPASS  Preferences: 1 of 50 everywhere.\nPASS  Skills: 1 of 20.\n",
   };
   exported: { status: number; body: Buffer } = {
     status: 200,
-    body: exportArchive(`Context Locker export ${dayOf(new Date())}`),
+    body: exportArchive(`Resoludo export ${dayOf(new Date())}`),
   };
   /** The project's notes, as GET /v1/sync/move-out sends them */
   notes: MoveNote[] = [];
@@ -179,7 +179,7 @@ class FakeLocker {
   ) => ({
     status: 200,
     text: [
-      "context-locker-move-out 2",
+      "resoludo-move-out 2",
       ...body
         .split("\n")
         .filter((line) => line.startsWith("note "))
@@ -232,7 +232,7 @@ class FakeLocker {
 
   moveOutTar(): Buffer {
     if (this.moveArchive) return this.moveArchive;
-    const index = ["context-locker-move-out 2", `project ${PROJECT} Docs site`];
+    const index = ["resoludo-move-out 2", `project ${PROJECT} Docs site`];
     const entries: Entry[] = [];
     for (const note of this.notes) {
       const hash = sha256(note.text);
@@ -391,17 +391,13 @@ describe("the sync scripts' tools", () => {
   function computer(shell: string) {
     fake = new FakeLocker();
     const home = mkdtempSync(join(work, "home-"));
-    mkdirSync(join(home, ".contextlocker", "codex"), { recursive: true });
-    writeFileSync(join(home, ".contextlocker", "config"), `api=${baseUrl}\n`);
-    writeFileSync(
-      join(home, ".contextlocker", "codex", "token"),
-      "ctxl_at_test\n",
-      {
-        mode: 0o600,
-      },
-    );
+    mkdirSync(join(home, ".resoludo", "codex"), { recursive: true });
+    writeFileSync(join(home, ".resoludo", "config"), `api=${baseUrl}\n`);
+    writeFileSync(join(home, ".resoludo", "codex", "token"), "ctxl_at_test\n", {
+      mode: 0o600,
+    });
     const script = shell === "pwsh" ? "sync.ps1" : "sync.sh";
-    copyFileSync(join(SCRIPTS, script), join(home, ".contextlocker", script));
+    copyFileSync(join(SCRIPTS, script), join(home, ".resoludo", script));
     return { home };
   }
 
@@ -484,8 +480,8 @@ describe("the sync scripts' tools", () => {
   const read = (path: string) => readFileSync(path, "utf8");
   const runLine = (shell: string) =>
     shell === "pwsh"
-      ? "pwsh -NoProfile -File ~/.contextlocker/sync.ps1"
-      : "sh ~/.contextlocker/sync.sh";
+      ? "pwsh -NoProfile -File ~/.resoludo/sync.ps1"
+      : "sh ~/.resoludo/sync.sh";
   const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
   /**
@@ -537,17 +533,14 @@ describe("the sync scripts' tools", () => {
 
   /** A repo linked to the project, on a computer whose last sync knows the workspace */
   function project(home: string) {
-    const lock = join(home, ".contextlocker", "codex", "global.lock");
+    const lock = join(home, ".resoludo", "codex", "global.lock");
     if (!existsSync(lock)) {
-      writeFileSync(
-        lock,
-        `context-locker-lock 1\nentry workspace ${WORKSPACE}\n`,
-      );
+      writeFileSync(lock, `resoludo-lock 1\nentry workspace ${WORKSPACE}\n`);
     }
     const repo = join(home, "repo");
     mkdirSync(repo, { recursive: true });
     writeFileSync(
-      join(repo, ".contextlocker.json"),
+      join(repo, ".resoludo.json"),
       JSON.stringify({ workspace: WORKSPACE, project: PROJECT }),
     );
     return repo;
@@ -1219,7 +1212,7 @@ describe("the sync scripts' tools", () => {
           const refused = await run(shell, machine, { mode: "fix", args });
           assert.equal(refused.status, 2, args.join(" "));
         }
-        // None of them reached Context Locker
+        // None of them reached Resoludo
         assert.equal(fake.marks.length, marked);
         const outside = await run(shell, machine, {
           mode: "tasks",
@@ -1237,7 +1230,7 @@ describe("the sync scripts' tools", () => {
           ),
         );
 
-        // What Context Locker says when it refuses, and when it can't be reached
+        // What Resoludo says when it refuses, and when it can't be reached
         fake.marked = {
           status: 409,
           text: '{"error":"already_closed","message":"This Tidy-up item is already done with."}',
@@ -1249,7 +1242,7 @@ describe("the sync scripts' tools", () => {
         assert.equal(closed.status, 1);
         assert.equal(
           closed.stderr,
-          "Context Locker: This Tidy-up item is already done with.\n",
+          "Resoludo: This Tidy-up item is already done with.\n",
         );
         fake.marked = { status: 403, text: '{"error":"forbidden"}' };
         const reader = await run(shell, machine, {
@@ -1266,7 +1259,7 @@ describe("the sync scripts' tools", () => {
         assert.equal(down.status, 1);
         assert.equal(
           down.stderr,
-          "Context Locker answered 500. Try again in a minute.\n",
+          "Resoludo answered 500. Try again in a minute.\n",
         );
       });
 
@@ -1310,7 +1303,7 @@ describe("the sync scripts' tools", () => {
           /^PASS {2}Preferences: 1 of 50 everywhere\.$/m,
         );
         assert.match(doctor.stdout, /^PASS {2}Skills: 1 of 20\.$/m);
-        // code-review, and Context Locker's own Import skill
+        // code-review, and Resoludo's own Import skill
         assert.match(
           doctor.stdout,
           /^PASS {2}1 block and 3 skills in place\.$/m,
@@ -1328,7 +1321,7 @@ describe("the sync scripts' tools", () => {
         addHook(machine.home, shell);
 
         fake.caps.text =
-          "context-locker-caps 1\nPASS  Preferences: 1 of 50 everywhere.\nWARN  Notes and pointers: 913 of the 1,000 the Free plan holds. Retire the ones you no longer need before it fills up.\n";
+          "resoludo-caps 1\nPASS  Preferences: 1 of 50 everywhere.\nWARN  Notes and pointers: 913 of the 1,000 the Free plan holds. Retire the ones you no longer need before it fills up.\n";
         const near = await run(shell, machine, { mode: "doctor" });
         assert.equal(near.status, 0, near.stdout + near.stderr);
         assert.match(
@@ -1341,7 +1334,7 @@ describe("the sync scripts' tools", () => {
         );
 
         fake.caps.text =
-          "context-locker-caps 1\nFAIL  Preferences: 51 everywhere, over the 50 a scope holds. Merge or retire some to get back under it.\nWARN  Skills: 19 of 20.\n";
+          "resoludo-caps 1\nFAIL  Preferences: 51 everywhere, over the 50 a scope holds. Merge or retire some to get back under it.\nWARN  Skills: 19 of 20.\n";
         const over = await run(shell, machine, { mode: "doctor" });
         assert.equal(over.status, 1, over.stdout + over.stderr);
         assert.match(
@@ -1354,25 +1347,25 @@ describe("the sync scripts' tools", () => {
         );
 
         // An answer that isn't the caps is a warning, and nothing it says shows
-        fake.caps = { status: 200, text: "FAIL  Not from Context Locker.\n" };
+        fake.caps = { status: 200, text: "FAIL  Not from Resoludo.\n" };
         const odd = await run(shell, machine, { mode: "doctor" });
         assert.equal(odd.status, 0, odd.stdout + odd.stderr);
-        assert.doesNotMatch(odd.stdout, /Not from Context Locker/);
+        assert.doesNotMatch(odd.stdout, /Not from Resoludo/);
         assert.match(
           odd.stdout,
-          /^WARN {2}Couldn't check how full your account's limits are: Context Locker answered 200\.$/m,
+          /^WARN {2}Couldn't check how full your account's limits are: Resoludo answered 200\.$/m,
         );
         fake.caps = { status: 500, text: '{"error":"x"}' };
         const down = await run(shell, machine, { mode: "doctor" });
         assert.equal(down.status, 0, down.stdout + down.stderr);
         assert.match(
           down.stdout,
-          /^WARN {2}Couldn't check how full your account's limits are: Context Locker answered 500\.$/m,
+          /^WARN {2}Couldn't check how full your account's limits are: Resoludo answered 500\.$/m,
         );
       });
 
       it(
-        "warns about instruction and memory files with lines Context Locker doesn't manage",
+        "warns about instruction and memory files with lines Resoludo doesn't manage",
         { skip: !HAVE_GIT && "git isn't installed" },
         async () => {
           const machine = computer(shell);
@@ -1417,26 +1410,26 @@ describe("the sync scripts' tools", () => {
           assert.equal(doctor.status, 0, doctor.stdout + doctor.stderr);
           const choice = (path: string) =>
             escape(
-              `Bring them into Context Locker with Import (${runLine(shell)} import codex), or keep them in Codex only (${runLine(shell)} keep codex ${path}).`,
+              `Bring them into Resoludo with Import (${runLine(shell)} import codex), or keep them in Codex only (${runLine(shell)} keep codex ${path}).`,
             );
           assert.match(
             doctor.stdout,
             new RegExp(
-              `^WARN {2}~/\\.codex/AGENTS\\.md has 2 lines outside Context Locker's block\\. ${choice("~/.codex/AGENTS.md")}$`,
+              `^WARN {2}~/\\.codex/AGENTS\\.md has 2 lines outside Resoludo's block\\. ${choice("~/.codex/AGENTS.md")}$`,
               "m",
             ),
           );
           assert.match(
             doctor.stdout,
             new RegExp(
-              `^WARN {2}Codex's memories, in ~/\\.codex/memories, 2 files hold 4 lines outside Context Locker\\. ${choice("~/.codex/memories")}$`,
+              `^WARN {2}Codex's memories, in ~/\\.codex/memories, 2 files hold 4 lines outside Resoludo\\. ${choice("~/.codex/memories")}$`,
               "m",
             ),
           );
           assert.match(
             doctor.stdout,
             new RegExp(
-              `^WARN {2}~/repo/CLAUDE\\.md has 2 lines outside Context Locker's block\\. ${choice("~/repo/CLAUDE.md")}$`,
+              `^WARN {2}~/repo/CLAUDE\\.md has 2 lines outside Resoludo's block\\. ${choice("~/repo/CLAUDE.md")}$`,
               "m",
             ),
           );
@@ -1460,7 +1453,7 @@ describe("the sync scripts' tools", () => {
         const today = escape(dayOf(new Date()));
         const choice = (path: string) =>
           escape(
-            `Bring them into Context Locker with Import (${runLine(shell)} import codex), or keep them in Codex only (${runLine(shell)} keep codex ${path}).`,
+            `Bring them into Resoludo with Import (${runLine(shell)} import codex), or keep them in Codex only (${runLine(shell)} keep codex ${path}).`,
           );
         const memoriesAsked = (what: string) =>
           new RegExp(
@@ -1476,7 +1469,7 @@ describe("the sync scripts' tools", () => {
         assert.equal(asked.status, 0, asked.stdout + asked.stderr);
         assert.match(
           asked.stdout,
-          memoriesAsked("2 files hold 3 lines outside Context Locker\\."),
+          memoriesAsked("2 files hold 3 lines outside Resoludo\\."),
         );
         assert.ok(
           asked.stdout.endsWith("\nWorking, with 1 warning.\n"),
@@ -1491,16 +1484,16 @@ describe("the sync scripts' tools", () => {
         assert.equal(kept.status, 0, kept.stdout + kept.stderr);
         assert.equal(
           kept.stdout,
-          `Kept in Codex only: 2 files in ~/.codex/memories. The doctor asks about them again only once one is new or changes. To bring them into Context Locker later, run Import: ${runLine(shell)} import codex\n`,
+          `Kept in Codex only: 2 files in ~/.codex/memories. The doctor asks about them again only once one is new or changes. To bring them into Resoludo later, run Import: ${runLine(shell)} import codex\n`,
         );
-        const sources = read(join(machine.home, ".contextlocker", "sources"))
+        const sources = read(join(machine.home, ".resoludo", "sources"))
           .split("\n")
           .filter(Boolean);
         const day = new Date().toISOString().slice(0, 10);
         assert.deepEqual(
           sources.sort(),
           [
-            "context-locker-sources 1",
+            "resoludo-sources 1",
             `keep\t${day}\t${sha256("One.\nTwo.\n")}\t${join(memories, "notes.md")}`,
             `keep\t${day}\t${sha256("Three.\n")}\t${join(memories, "tools.md")}`,
           ].sort(),
@@ -1526,25 +1519,25 @@ describe("the sync scripts' tools", () => {
         assert.match(
           (await run(shell, machine, { mode: "doctor" })).stdout,
           memoriesAsked(
-            `have 1 new or changed file since you kept them in Codex on ${today}, with 2 lines outside Context Locker\\.`,
+            `have 1 new or changed file since you kept them in Codex on ${today}, with 2 lines outside Resoludo\\.`,
           ),
         );
         writeFileSync(join(memories, "notes.md"), "One.\nTwo, now.\n");
         assert.match(
           (await run(shell, machine, { mode: "doctor" })).stdout,
           memoriesAsked(
-            `have 2 new or changed files since you kept them in Codex on ${today}, with 4 lines outside Context Locker\\.`,
+            `have 2 new or changed files since you kept them in Codex on ${today}, with 4 lines outside Resoludo\\.`,
           ),
         );
 
         // A file of its own, kept by its full path, with only what's outside
-        // Context Locker's block counted
+        // Resoludo's block counted
         const agents = join(machine.home, ".codex", "AGENTS.md");
         writeFileSync(agents, `# Mine\n\nKeep this.\n\n${read(agents)}`);
         assert.match(
           (await run(shell, machine, { mode: "doctor" })).stdout,
           new RegExp(
-            `^WARN {2}~/\\.codex/AGENTS\\.md has 2 lines outside Context Locker's block\\. ${choice("~/.codex/AGENTS.md")}$`,
+            `^WARN {2}~/\\.codex/AGENTS\\.md has 2 lines outside Resoludo's block\\. ${choice("~/.codex/AGENTS.md")}$`,
             "m",
           ),
         );
@@ -1555,7 +1548,7 @@ describe("the sync scripts' tools", () => {
         assert.equal(keptFile.status, 0, keptFile.stdout + keptFile.stderr);
         assert.equal(
           keptFile.stdout,
-          `Kept in Codex only: ~/.codex/AGENTS.md. The doctor asks about it again only once it changes. To bring it into Context Locker later, run Import: ${runLine(shell)} import codex\n`,
+          `Kept in Codex only: ~/.codex/AGENTS.md. The doctor asks about it again only once it changes. To bring it into Resoludo later, run Import: ${runLine(shell)} import codex\n`,
         );
         assert.match(
           (await run(shell, machine, { mode: "doctor" })).stdout,
@@ -1568,7 +1561,7 @@ describe("the sync scripts' tools", () => {
         assert.match(
           (await run(shell, machine, { mode: "doctor" })).stdout,
           new RegExp(
-            `^WARN {2}~/\\.codex/AGENTS\\.md has changed since you kept it in Codex on ${today}, and has 2 lines outside Context Locker's block\\. ${choice("~/.codex/AGENTS.md")}$`,
+            `^WARN {2}~/\\.codex/AGENTS\\.md has changed since you kept it in Codex on ${today}, and has 2 lines outside Resoludo's block\\. ${choice("~/.codex/AGENTS.md")}$`,
             "m",
           ),
         );
@@ -1576,7 +1569,7 @@ describe("the sync scripts' tools", () => {
         // Nothing to keep, nothing there, a link, or no path at all
         writeFileSync(
           join(machine.home, "ours.md"),
-          "<!-- context-locker:start -->\nOurs.\n<!-- context-locker:end -->\n\n",
+          "<!-- resoludo:start -->\nOurs.\n<!-- resoludo:end -->\n\n",
         );
         const ours = await run(shell, machine, {
           mode: "keep",
@@ -1585,7 +1578,7 @@ describe("the sync scripts' tools", () => {
         assert.equal(ours.status, 0, ours.stdout + ours.stderr);
         assert.equal(
           ours.stdout,
-          "~/ours.md holds nothing outside Context Locker's blocks, so there's nothing to keep.\n",
+          "~/ours.md holds nothing outside Resoludo's blocks, so there's nothing to keep.\n",
         );
         const nothing = await run(shell, machine, {
           mode: "keep",
@@ -1604,7 +1597,7 @@ describe("the sync scripts' tools", () => {
         assert.equal(linked.status, 1);
         assert.match(
           linked.stderr,
-          /~\/linked is a link, and Context Locker doesn't follow links, so nothing was kept\./,
+          /~\/linked is a link, and Resoludo doesn't follow links, so nothing was kept\./,
         );
         const bare = await run(shell, machine, { mode: "keep" });
         assert.equal(bare.status, 2);
@@ -1631,7 +1624,7 @@ describe("the sync scripts' tools", () => {
         );
         const lock = join(
           machine.home,
-          ".contextlocker",
+          ".resoludo",
           "codex",
           "projects",
           `${PROJECT}.lock`,
@@ -1639,37 +1632,37 @@ describe("the sync scripts' tools", () => {
         mkdirSync(join(lock, ".."), { recursive: true });
         writeFileSync(
           lock,
-          `context-locker-lock 1\nentry link ${randomUUID()} AGENTS.md\n`,
+          `resoludo-lock 1\nentry link ${randomUUID()} AGENTS.md\n`,
         );
         const choice = (path: string) =>
           escape(
-            `Bring them into Context Locker with Import (${runLine(shell)} import codex), or keep them in Codex only (${runLine(shell)} keep codex ${path}).`,
+            `Bring them into Resoludo with Import (${runLine(shell)} import codex), or keep them in Codex only (${runLine(shell)} keep codex ${path}).`,
           );
 
         const linked = await run(shell, machine, { mode: "doctor", cwd: repo });
         assert.match(
           linked.stdout,
-          /^PASS {2}~\/repo\/AGENTS\.md is in Context Locker as a link\.$/m,
+          /^PASS {2}~\/repo\/AGENTS\.md is in Resoludo as a link\.$/m,
         );
         assert.match(
           linked.stdout,
-          /^PASS {2}~\/repo\/CLAUDE\.md only points at AGENTS\.md, which Context Locker links to\.$/m,
+          /^PASS {2}~\/repo\/CLAUDE\.md only points at AGENTS\.md, which Resoludo links to\.$/m,
         );
         assert.match(
           linked.stdout,
-          /^PASS {2}~\/repo\/\.claude\/CLAUDE\.md only points at AGENTS\.md, which Context Locker links to\.$/m,
+          /^PASS {2}~\/repo\/\.claude\/CLAUDE\.md only points at AGENTS\.md, which Resoludo links to\.$/m,
         );
         // A line of its own besides the import is something to ask about
         assert.match(
           linked.stdout,
           new RegExp(
-            `^WARN {2}~/repo/CLAUDE\\.local\\.md has 2 lines outside Context Locker's block\\. ${choice("~/repo/CLAUDE.local.md")}$`,
+            `^WARN {2}~/repo/CLAUDE\\.local\\.md has 2 lines outside Resoludo's block\\. ${choice("~/repo/CLAUDE.local.md")}$`,
             "m",
           ),
         );
 
         // Without the link, each one is asked about
-        writeFileSync(lock, "context-locker-lock 1\n");
+        writeFileSync(lock, "resoludo-lock 1\n");
         const unlinked = await run(shell, machine, {
           mode: "doctor",
           cwd: repo,
@@ -1677,14 +1670,14 @@ describe("the sync scripts' tools", () => {
         assert.match(
           unlinked.stdout,
           new RegExp(
-            `^WARN {2}~/repo/AGENTS\\.md has 3 lines outside Context Locker's block\\. ${choice("~/repo/AGENTS.md")}$`,
+            `^WARN {2}~/repo/AGENTS\\.md has 3 lines outside Resoludo's block\\. ${choice("~/repo/AGENTS.md")}$`,
             "m",
           ),
         );
         assert.match(
           unlinked.stdout,
           new RegExp(
-            `^WARN {2}~/repo/CLAUDE\\.md has 3 lines outside Context Locker's block\\. ${choice("~/repo/CLAUDE.md")}$`,
+            `^WARN {2}~/repo/CLAUDE\\.md has 3 lines outside Resoludo's block\\. ${choice("~/repo/CLAUDE.md")}$`,
             "m",
           ),
         );
@@ -1725,19 +1718,19 @@ describe("the sync scripts' tools", () => {
         assert.equal(planned.status, 0, planned.stdout + planned.stderr);
         assert.match(
           planned.stdout,
-          /^- Take 1 line you brought into Context Locker out of ~\/\.codex\/AGENTS\.md\. A copy of the file goes in .+\/backups first\.$/m,
+          /^- Take 1 line you brought into Resoludo out of ~\/\.codex\/AGENTS\.md\. A copy of the file goes in .+\/backups first\.$/m,
         );
         assert.match(
           planned.stdout,
-          /^- Leave 1 line in ~\/\.codex\/AGENTS\.md as they are: they changed since you brought them into Context Locker\.$/m,
+          /^- Leave 1 line in ~\/\.codex\/AGENTS\.md as they are: they changed since you brought them into Resoludo\.$/m,
         );
         assert.equal(read(agents), mine);
         assert.equal(fake.movesSaid.length, 0);
 
         const synced = await run(shell, machine);
         assert.equal(synced.status, 0, synced.stdout + synced.stderr);
-        // The picked line goes, after a backup; the rest, and Context
-        // Locker's block, stay
+        // The picked line goes, after a backup; the rest, and
+        // Resoludo's block, stay
         const after = read(agents);
         assert.ok(!after.includes("- Use plain words.\n"), after);
         assert.ok(
@@ -1746,9 +1739,9 @@ describe("the sync scripts' tools", () => {
           ),
           after,
         );
-        assert.ok(after.includes("<!-- context-locker:start"), after);
+        assert.ok(after.includes("<!-- resoludo:start"), after);
         assert.equal(read(notes), "Ada uses fish.\r\n");
-        const backups = join(home, ".contextlocker", "backups");
+        const backups = join(home, ".resoludo", "backups");
         const [stamp] = readdirSync(backups);
         const kept = readdirSync(join(backups, stamp!, "codex")).filter(
           (name) => name.startsWith(`moved-${ids[0]}`),
@@ -1766,25 +1759,25 @@ describe("the sync scripts' tools", () => {
         );
         assert.match(
           synced.stdout,
-          /Context Locker: took 1 line you brought into Context Locker out of ~\/\.codex\/AGENTS\.md, so Codex doesn't read them twice\. A copy of the file is in ~\/\.contextlocker\/backups\./,
+          /Resoludo: took 1 line you brought into Resoludo out of ~\/\.codex\/AGENTS\.md, so Codex doesn't read them twice\. A copy of the file is in ~\/\.resoludo\/backups\./,
         );
         assert.match(
           synced.stdout,
-          /Context Locker: 1 line you brought into Context Locker from ~\/\.codex\/AGENTS\.md changed there since, or are there more than once, so they stay as they are\./,
+          /Resoludo: 1 line you brought into Resoludo from ~\/\.codex\/AGENTS\.md changed there since, or are there more than once, so they stay as they are\./,
         );
         assert.ok(
           synced.stdout.includes(
-            "Context Locker: you brought 1 line from ~/repo/AGENTS.md into Context Locker. The file stays as it is, as it's in a code repository, which others may share. If they shouldn't be there any more, take them out:\n    - Use tabs.\n",
+            "Resoludo: you brought 1 line from ~/repo/AGENTS.md into Resoludo. The file stays as it is, as it's in a code repository, which others may share. If they shouldn't be there any more, take them out:\n    - Use tabs.\n",
           ),
           synced.stdout,
         );
         assert.ok(
           synced.stdout.includes(
-            "from ~/elsewhere/notes.md into Context Locker. The file stays as it is, as it isn't one of Codex's own files.",
+            "from ~/elsewhere/notes.md into Resoludo. The file stays as it is, as it isn't one of Codex's own files.",
           ),
           synced.stdout,
         );
-        // Context Locker hears what came of each
+        // Resoludo hears what came of each
         assert.deepEqual(
           fake.movesSaid.map(
             ({ id, body }) => `${ids.indexOf(id)} ${body.trim()}`,
@@ -1809,7 +1802,7 @@ describe("the sync scripts' tools", () => {
         fake.moves = "";
         assert.equal((await run(shell, machine)).status, 0);
         assert.equal(
-          existsSync(join(home, ".contextlocker", "codex", "moved")),
+          existsSync(join(home, ".resoludo", "codex", "moved")),
           false,
         );
       });
@@ -1820,12 +1813,7 @@ describe("the sync scripts' tools", () => {
         addHook(machine.home, shell);
         const agents = join(machine.home, ".codex", "AGENTS.md");
         const skill = join(machine.home, ".agents", "skills", "code-review");
-        const lock = join(
-          machine.home,
-          ".contextlocker",
-          "codex",
-          "global.lock",
-        );
+        const lock = join(machine.home, ".resoludo", "codex", "global.lock");
 
         // Edits in the block and the skill that no sync has sent yet
         writeFileSync(
@@ -1841,19 +1829,19 @@ describe("the sync scripts' tools", () => {
         assert.match(
           edited.stdout,
           new RegExp(
-            `^WARN {2}Context Locker's block in ${escape(agents)} has an edit that isn't saved in Context Locker yet\\. The next sync sends it\\.$`,
+            `^WARN {2}Resoludo's block in ${escape(agents)} has an edit that isn't saved in Resoludo yet\\. The next sync sends it\\.$`,
             "m",
           ),
         );
         assert.match(
           edited.stdout,
           new RegExp(
-            `^WARN {2}The skill code-review at ${escape(skill)} has an edit that isn't saved in Context Locker yet\\. The next sync sends it\\.$`,
+            `^WARN {2}The skill code-review at ${escape(skill)} has an edit that isn't saved in Resoludo yet\\. The next sync sends it\\.$`,
             "m",
           ),
         );
 
-        // One that waits for approval, and one Context Locker couldn't take
+        // One that waits for approval, and one Resoludo couldn't take
         const blockNow = blockHash(extractBlock(read(agents)) as string);
         writeFileSync(
           lock,
@@ -1863,7 +1851,7 @@ describe("the sync scripts' tools", () => {
         assert.match(
           held.stdout,
           new RegExp(
-            `^PASS {2}Your edit to Context Locker's block in ${escape(agents)} is saved in Context Locker, and waits for approval in its inbox\\.$`,
+            `^PASS {2}Your edit to Resoludo's block in ${escape(agents)} is saved in Resoludo, and waits for approval in its inbox\\.$`,
             "m",
           ),
         );
@@ -1875,7 +1863,7 @@ describe("the sync scripts' tools", () => {
         assert.match(
           refused.stdout,
           new RegExp(
-            `^WARN {2}Context Locker couldn't take the edit to Context Locker's block in ${escape(agents)}, so it won't update until the edit is undone or fixed\\.$`,
+            `^WARN {2}Resoludo couldn't take the edit to Resoludo's block in ${escape(agents)}, so it won't update until the edit is undone or fixed\\.$`,
             "m",
           ),
         );
@@ -1946,11 +1934,11 @@ describe("the sync scripts' tools", () => {
           cwd: here,
         });
         assert.equal(exported.status, 0, exported.stdout + exported.stderr);
-        const folder = join(here, `Context Locker export ${dayOf(new Date())}`);
+        const folder = join(here, `Resoludo export ${dayOf(new Date())}`);
         assert.equal(
           exported.stdout,
           [
-            `Context Locker exported Personal context and every project to ${folder}:`,
+            `Resoludo exported Personal context and every project to ${folder}:`,
             "- 4 preferences, 2 of them About facts",
             "- 1 skill",
             "- 3 notes and 2 pointers",
@@ -2012,7 +2000,7 @@ describe("the sync scripts' tools", () => {
         assert.equal(named.status, 0, named.stdout + named.stderr);
         assert.ok(existsSync(join(here, "backups", "october", "export.json")));
 
-        // What Context Locker says when it refuses
+        // What Resoludo says when it refuses
         fake.exported = {
           status: 429,
           body: Buffer.from(
@@ -2027,7 +2015,7 @@ describe("the sync scripts' tools", () => {
         assert.equal(limited.status, 1, limited.stdout);
         assert.equal(
           limited.stderr,
-          "Context Locker: This playbook was exported 10 times in the last hour, the most it can be. Try again in 5 minutes.\n",
+          "Resoludo: This playbook was exported 10 times in the last hour, the most it can be. Try again in 5 minutes.\n",
         );
         assert.ok(!existsSync(join(here, "later")));
       });
@@ -2036,7 +2024,7 @@ describe("the sync scripts' tools", () => {
         const machine = computer(shell);
         const here = join(machine.home, "work");
         mkdirSync(here);
-        const top = "Context Locker export 21 Oct 2026";
+        const top = "Resoludo export 21 Oct 2026";
         const cases: Array<[string, Buffer, RegExp]> = [
           [
             "a path up a folder",
@@ -2110,7 +2098,7 @@ describe("the sync scripts' tools", () => {
         fake.watch = decisions;
         fake.answer = () => ({
           status: 200,
-          text: `context-locker-move-out 2\nmoved ${plan.id} release-plan.md\nchanged ${idea.id} dark-mode.md\ndocs-home notes docs/decisions\n`,
+          text: `resoludo-move-out 2\nmoved ${plan.id} release-plan.md\nchanged ${idea.id} dark-mode.md\ndocs-home notes docs/decisions\n`,
         });
         const moved = await run(shell, machine, {
           mode: "notes-move-out",
@@ -2119,7 +2107,7 @@ describe("the sync scripts' tools", () => {
         });
         assert.equal(moved.status, 0, moved.stdout + moved.stderr);
         assert.equal(moved.stderr, "");
-        // Every file was there when Context Locker heard of the move
+        // Every file was there when Resoludo heard of the move
         assert.equal(fake.posted.length, 1);
         assert.deepEqual(fake.posted[0]?.files, [
           "dark-mode.md",
@@ -2127,16 +2115,16 @@ describe("the sync scripts' tools", () => {
         ]);
         assert.equal(
           fake.posted[0]?.body,
-          `context-locker-move-out 2\nfolder docs/decisions\nnote ${idea.id} 3 dark-mode.md\nnote ${plan.id} 1 release-plan.md\n`,
+          `resoludo-move-out 2\nfolder docs/decisions\nnote ${idea.id} 3 dark-mode.md\nnote ${plan.id} 1 release-plan.md\n`,
         );
         assert.equal(
           moved.stdout,
           [
-            "Moved 1 note from Context Locker into docs/decisions:",
+            "Moved 1 note from Resoludo into docs/decisions:",
             "- docs/decisions/release-plan.md",
-            "Each one is a pointer in Context Locker now, to its file here, with the same id, and Activity says where each one went. Restoring an earlier version in Context Locker brings a note's text back.",
+            "Each one is a pointer in Resoludo now, to its file here, with the same id, and Activity says where each one went. Restoring an earlier version in Resoludo brings a note's text back.",
             "The docs home for Docs site is docs/decisions now, instead of Notes.",
-            "1 note changed in Context Locker while it was moving, so it stays there: dark-mode.md. The file this move wrote for it came out again. Run this again to move it.",
+            "1 note changed in Resoludo while it was moving, so it stays there: dark-mode.md. The file this move wrote for it came out again. Run this again to move it.",
             "",
           ].join("\n"),
         );
@@ -2163,13 +2151,13 @@ describe("the sync scripts' tools", () => {
         assert.equal(over.status, 1, over.stdout);
         assert.match(
           over.stderr,
-          /^Context Locker: nothing moved, as notes-move-out never writes over anything, and a different file or folder is there already: docs\/decisions\/release-plan\.md\. Move it away, or name another folder\.$/m,
+          /^Resoludo: nothing moved, as notes-move-out never writes over anything, and a different file or folder is there already: docs\/decisions\/release-plan\.md\. Move it away, or name another folder\.$/m,
         );
         assert.deepEqual(readdirSync(decisions), ["release-plan.md"]);
         assert.equal(read(join(decisions, "release-plan.md")), "Mine.\n");
         rmSync(join(repo, "docs"), { recursive: true });
 
-        // Nowhere outside the project, nor its top folder, .git or .context-locker
+        // Nowhere outside the project, nor its top folder, .git or .resoludo
         const refusals: Array<[string, RegExp]> = [
           ["../elsewhere", /isn't inside the project's folder/],
           [
@@ -2178,11 +2166,8 @@ describe("the sync scripts' tools", () => {
           ],
           [".", /not its top folder/],
           ["docs/..", /not its top folder/],
-          [".git/notes", /can't move into \.context-locker or \.git/],
-          [
-            ".context-locker/notes",
-            /can't move into \.context-locker or \.git/,
-          ],
+          [".git/notes", /can't move into \.resoludo or \.git/],
+          [".resoludo/notes", /can't move into \.resoludo or \.git/],
         ];
         for (const [to, said] of refusals) {
           const result = await moveOut(to);
@@ -2217,7 +2202,7 @@ describe("the sync scripts' tools", () => {
         );
         assert.equal(read(join(machine.home, "theirs.md")), "Theirs.\n");
 
-        // None of it got as far as Context Locker
+        // None of it got as far as Resoludo
         assert.deepEqual(fake.posted, []);
       });
 
@@ -2242,7 +2227,7 @@ describe("the sync scripts' tools", () => {
             { path: sha256(text), data: text },
             {
               path: "index",
-              data: `context-locker-move-out 2\nproject ${PROJECT} Docs site\n${index}\n`,
+              data: `resoludo-move-out 2\nproject ${PROJECT} Docs site\n${index}\n`,
             },
           ]);
           const bad = await moveOut();
@@ -2266,7 +2251,7 @@ describe("the sync scripts' tools", () => {
         assert.equal(refused.status, 1, refused.stdout);
         assert.equal(
           refused.stderr,
-          "Context Locker: nothing moved: The folder's path must be at most 500 characters. The files it wrote came out again.\n",
+          "Resoludo: nothing moved: The folder's path must be at most 500 characters. The files it wrote came out again.\n",
         );
         assert.ok(!existsSync(join(repo, "docs")));
 
@@ -2276,7 +2261,7 @@ describe("the sync scripts' tools", () => {
         assert.equal(dropped.status, 1, dropped.stdout);
         assert.match(
           dropped.stderr,
-          /the notes are written in docs\/decisions, but Context Locker couldn't be reached to turn them into pointers, so it isn't known whether they moved\. Run the same command again/,
+          /the notes are written in docs\/decisions, but Resoludo couldn't be reached to turn them into pointers, so it isn't known whether they moved\. Run the same command again/,
         );
         assert.deepEqual(readdirSync(decisions), ["release-plan.md"]);
         fake.answer = new FakeLocker().answer;
@@ -2284,7 +2269,7 @@ describe("the sync scripts' tools", () => {
         assert.equal(again.status, 0, again.stdout + again.stderr);
         assert.match(
           again.stdout,
-          /^Moved 1 note from Context Locker into docs\/decisions:$/m,
+          /^Moved 1 note from Resoludo into docs\/decisions:$/m,
         );
         assert.deepEqual(readdirSync(decisions), ["release-plan.md"]);
 
@@ -2294,7 +2279,7 @@ describe("the sync scripts' tools", () => {
         assert.equal(none.status, 0, none.stdout + none.stderr);
         assert.equal(
           none.stdout,
-          "Docs site has no notes of its own in Context Locker to move.\n",
+          "Docs site has no notes of its own in Resoludo to move.\n",
         );
       });
 

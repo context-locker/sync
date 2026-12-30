@@ -83,7 +83,7 @@ describe("setup in a Claude cloud session (G1-260)", () => {
       out: (line) => said.push(line),
       fetch: async () => {
         asked = true;
-        throw new Error("setup asked Context Locker for something");
+        throw new Error("setup asked Resoludo for something");
       },
     }).catch(() => null);
     return {

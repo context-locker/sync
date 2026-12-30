@@ -1,4 +1,4 @@
-// The parts of Context Locker's shared package that the setup command uses,
+// The parts of Resoludo's shared package that the setup command uses,
 // copied unchanged from the platform repo's packages/shared/src: the
 // environments from connections.ts, and the harnesses, their names and the
 // one-time code grant from identity.ts. cli/tsconfig.json points

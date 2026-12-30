@@ -1,26 +1,29 @@
-// Context Locker's command line: what each command and option means.
+// Resoludo's command line: what each command and option means.
 import { appList, parseApp, type App } from "./apps.js";
 import type { Environment } from "@internal/shared";
 import { VERSION } from "./http.js";
 import { placeFrom } from "./place.js";
 import { DONE, FAILED, USAGE, setup } from "./setup.js";
 
-const HELP = `Context Locker setup: connect one agent.
+const HELP = `Resoludo setup: connect one agent.
 
-  npx context-locker setup [options]
+  npx resoludo setup [options]
 
 Sets up only the app running this command. If it cannot be identified,
 choose one with --app. Other installed apps stay as they are. Setup connects
 the selected app with your browser approval, saves the shared sync script,
 writes that app's files, adds its hooks and checks everything.
 
+A computer set up under Resoludo's earlier name moves over first, with every
+app there, so run setup on it without --app.
+
 Options:
   --app <name>      Set up one app: ${appList()}.
                     Run setup separately for each app you want to connect.
   --environment <computer|cloud>  Where this app runs; otherwise a cloud
                     session is detected, or it runs on a computer.
-  --code <code>     Connect one app with a one-time code made in Context
-                    Locker, with nothing to approve.
+  --code <code>     Connect one app with a one-time code made in
+                    Resoludo, with nothing to approve.
   --no-browser      Show the approval link without opening it.
   --wait <seconds>  How long to wait for the approval. Run the command again
                     to keep waiting.
@@ -30,7 +33,7 @@ Options:
 Exit codes: 0 done, 1 a problem, 2 the command was used wrongly, 3 still
 waiting for approval.
 
-More at https://context.locker/setup`;
+More at https://resoludo.com/setup`;
 
 export interface Parsed {
   command: "setup" | "help" | "version";
@@ -60,7 +63,7 @@ export function parse(args: string[]): Parsed | { problem: string } {
   }
   if (first !== "setup") {
     return {
-      problem: `There's no command ${first}. Run: npx context-locker setup`,
+      problem: `There's no command ${first}. Run: npx resoludo setup`,
     };
   }
   parsed.command = "setup";
@@ -104,7 +107,7 @@ export function parse(args: string[]): Parsed | { problem: string } {
         if (!given || !/^ctxl_ic_[A-Za-z0-9_-]{43}$/.test(given)) {
           return {
             problem:
-              "--code takes the one-time code made in Context Locker, which starts with ctxl_ic_.",
+              "--code takes the one-time code made in Resoludo, which starts with ctxl_ic_.",
           };
         }
         parsed.code = given;
@@ -126,7 +129,7 @@ export function parse(args: string[]): Parsed | { problem: string } {
         return { ...parsed, command: "help" };
       default:
         return {
-          problem: `setup has no option ${name}. Run: npx context-locker --help`,
+          problem: `setup has no option ${name}. Run: npx resoludo --help`,
         };
     }
   }

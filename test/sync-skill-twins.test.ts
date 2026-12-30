@@ -1,8 +1,8 @@
-// A skill Context Locker syncs and the app also gets elsewhere (G1-221):
-// listed once when the copies match, as Context Locker's copy is left out on
+// A skill Resoludo syncs and the app also gets elsewhere (G1-221):
+// listed once when the copies match, as Resoludo's copy is left out on
 // that computer until they differ or the other goes, and named once, with
 // where to turn the other off, when they don't. The other copy is only read.
-// These run the real scripts against a fake Context Locker.
+// These run the real scripts against a fake Resoludo.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import {
@@ -40,7 +40,7 @@ const SHELLS = ["dash", "bash", "pwsh"].filter(
     (!ONLY || ONLY.includes(shell)),
 );
 
-/** The skill as Context Locker keeps it, with its description in quotes */
+/** The skill as Resoludo keeps it, with its description in quotes */
 const SKILL_MD =
   '---\nname: motion\ndescription: "Animate interfaces well."\n---\n\nUse transforms.\n';
 /** The same skill as another source keeps it, unquoted */
@@ -48,7 +48,7 @@ const SKILL_MD_PLAIN =
   "---\nname: motion\ndescription: Animate interfaces well.\n---\n\nUse transforms.\n";
 const NOTES = "Prefer opacity and transform.\n";
 
-/** A fake Context Locker serving one skill, motion, for Claude Code */
+/** A fake Resoludo serving one skill, motion, for Claude Code */
 class Fake {
   built = buildManifest({
     workspaceId: WORKSPACE,
@@ -154,7 +154,7 @@ describe("a skill the app also gets elsewhere (G1-221)", () => {
   function computer(shell: string) {
     fake = new Fake();
     const home = mkdtempSync(join(work, "home-"));
-    const clHome = join(home, ".contextlocker");
+    const clHome = join(home, ".resoludo");
     mkdirSync(join(clHome, "claude-code"), { recursive: true });
     writeFileSync(join(clHome, "config"), `api=${baseUrl}\n`);
     writeFileSync(join(clHome, "claude-code", "token"), "ctxl_at_test\n", {
@@ -280,10 +280,10 @@ describe("a skill the app also gets elsewhere (G1-221)", () => {
         // The next finds the same skill, and takes its own copy out
         const second = await run(shell, machine);
         assert.equal(second.status, 0, second.stderr);
-        assert.ok(!existsSync(mine), "Context Locker's copy is left out");
+        assert.ok(!existsSync(mine), "Resoludo's copy is left out");
         assert.match(
           said(second.stdout),
-          /Context Locker: left Context Locker's copy of the skill motion out, as the plugin design@acme has the same skill, so sessions list it once\./,
+          /Resoludo: left Resoludo's copy of the skill motion out, as the plugin design@acme has the same skill, so sessions list it once\./,
         );
         assert.match(
           readFileSync(lock, "utf8"),
@@ -305,10 +305,10 @@ describe("a skill the app also gets elsewhere (G1-221)", () => {
         const doctor = await run(shell, machine, ["doctor", "claude-code"]);
         assert.match(
           doctor.stdout,
-          /^PASS {2}Context Locker's copy of the skill motion is left out here, as the plugin design@acme has the same skill, so sessions list it once\.$/m,
+          /^PASS {2}Resoludo's copy of the skill motion is left out here, as the plugin design@acme has the same skill, so sessions list it once\.$/m,
         );
 
-        // The plugin's copy changes: Context Locker's comes back, then the
+        // The plugin's copy changes: Resoludo's comes back, then the
         // session start says once that the skill is listed twice
         writeFileSync(
           join(theirs, "SKILL.md"),
@@ -320,7 +320,7 @@ describe("a skill the app also gets elsewhere (G1-221)", () => {
         const twice = await run(shell, machine);
         assert.match(
           said(twice.stdout),
-          /Context Locker: the skill motion is listed twice, as the plugin design@acme has a copy too, which differs from Context Locker's\. Context Locker keeps its own copy up to date\. Tell the user once, in plain words, that to list it once they can turn the plugin off in Claude Code with \/plugin, if its other skills aren't needed\./,
+          /Resoludo: the skill motion is listed twice, as the plugin design@acme has a copy too, which differs from Resoludo's\. Resoludo keeps its own copy up to date\. Tell the user once, in plain words, that to list it once they can turn the plugin off in Claude Code with \/plugin, if its other skills aren't needed\./,
         );
         const quiet = await run(shell, machine);
         assert.doesNotMatch(said(quiet.stdout), /listed twice/);
@@ -328,7 +328,7 @@ describe("a skill the app also gets elsewhere (G1-221)", () => {
         const warned = await run(shell, machine, ["doctor", "claude-code"]);
         assert.match(
           warned.stdout,
-          /^WARN {2}The skill motion is listed twice, as the plugin design@acme has a copy too, which differs from Context Locker's\. To list it once, turn the plugin off in Claude Code with \/plugin, if its other skills aren't needed\.$/m,
+          /^WARN {2}The skill motion is listed twice, as the plugin design@acme has a copy too, which differs from Resoludo's\. To list it once, turn the plugin off in Claude Code with \/plugin, if its other skills aren't needed\.$/m,
         );
 
         // The other source's copy is only ever read
@@ -363,7 +363,7 @@ describe("a skill the app also gets elsewhere (G1-221)", () => {
         const doctor = await run(shell, machine, ["doctor", "claude-code"]);
         assert.match(
           doctor.stdout,
-          /^PASS {2}Context Locker's copy of the skill motion is left out here, as the Claude app, from the skills uploaded to claude\.ai has the same skill, so sessions list it once\. A Claude Code session outside the Claude app doesn't list it while it's left out\.$/m,
+          /^PASS {2}Resoludo's copy of the skill motion is left out here, as the Claude app, from the skills uploaded to claude\.ai has the same skill, so sessions list it once\. A Claude Code session outside the Claude app doesn't list it while it's left out\.$/m,
         );
 
         rmSync(app, { recursive: true });
@@ -392,7 +392,7 @@ describe("a skill the app also gets elsewhere (G1-221)", () => {
         const project = join(machine.home, "site");
         mkdirSync(project);
         writeFileSync(
-          join(project, ".contextlocker.json"),
+          join(project, ".resoludo.json"),
           JSON.stringify({ workspace: WORKSPACE, project: PROJECT_ID }),
         );
         const linked = await run(

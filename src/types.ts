@@ -1,4 +1,4 @@
-/** The AI apps that get compiled files. Others reach Context Locker over MCP. */
+/** The AI apps that get compiled files. Others reach Resoludo over MCP. */
 export const COMPILED_HARNESSES = [
   "claude-code",
   "codex",
@@ -117,7 +117,7 @@ export interface NoteInput extends ItemRef {
 }
 
 /**
- * Where a project's lasting docs go: Context Locker Docs, a place such as a
+ * Where a project's lasting docs go: Resoludo Docs, a place such as a
  * folder in the repo or a web address, or null when the owner hasn't said yet.
  */
 export type DocsHome =
@@ -125,7 +125,7 @@ export type DocsHome =
 
 /**
  * Where a project's compiled files go. "repo": into the repo's own files,
- * because the repo is linked to this workspace with a .contextlocker.json.
+ * because the repo is linked to this workspace with a .resoludo.json.
  * "personal": nowhere in the repo; the session-start output carries them.
  */
 export type ProjectLayer = "repo" | "personal";
@@ -140,7 +140,7 @@ export interface DocsLocation {
   is_default: boolean;
 }
 
-/** A place a project's work is tracked: Context Locker's board, or an address elsewhere (G1-151) */
+/** A place a project's work is tracked: Resoludo's board, or an address elsewhere (G1-151) */
 export interface WorkPlace {
   id: string;
   name: string;
@@ -200,7 +200,7 @@ export interface CompileInput {
   persona?: string | null;
   /**
    * For the global sync: whether the app's memory switch is on, which adds
-   * the built-in line on keeping what it learns in Context Locker to the
+   * the built-in line on keeping what it learns in Resoludo to the
    * block's rules (CLK-615)
    */
   memoryHome?: boolean;
@@ -224,7 +224,7 @@ export interface CompileInput {
 export type Output =
   | {
       kind: "block";
-      /** A file holding a managed block between Context Locker's markers. */
+      /** A file holding a managed block between Resoludo's markers. */
       target: string;
       /** The whole block, markers included, ending with a newline. */
       text: string;
@@ -251,7 +251,7 @@ export type Output =
        * keeps as a note, in the app's own format (G1-299)
        */
       target: string;
-      /** The file as the app keeps it, or for a file that holds Context Locker's block too, the rest of it */
+      /** The file as the app keeps it, or for a file that holds Resoludo's block too, the rest of it */
       text: string;
       item: ItemRef;
     };

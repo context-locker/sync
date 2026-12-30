@@ -245,7 +245,7 @@ export const RETIRED_WORDS = Object.freeze([
   { word: "suggestion", say: "a change" },
   // A change is never a proposal, as the glossary says (CLK-640)
   { word: "proposal", say: "a change" },
-  // What Context Locker tells agents has names of its own (CLK-640)
+  // What Resoludo tells agents has names of its own (CLK-640)
   {
     word: "system prompt",
     say: "the standing rules or the guide",
@@ -332,11 +332,11 @@ export const RETIRED_WORDS = Object.freeze([
 
 /**
  * A bare app: one with no word before it that says which, such as AI, web,
- * phone or notes, and never an address such as app.context.locker or a flag
+ * phone or notes, and never an address such as app.resoludo.com or a flag
  * such as --app
  */
 const BARE_APP =
-  /(?<!\b(?:AI|web|desktop|mobile|phone|authenticator|notes)\s+)(?<!-)\bapps?\b(?!\.\w)/gi;
+  /(?<!\b(?:AI|coding|web|desktop|mobile|phone|authenticator|notes)\s+)(?<!-)\bapps?\b(?!\.\w)/gi;
 
 /** Owner as a team's role: the team's owner, or beside admins */
 const TEAM_OWNER = [

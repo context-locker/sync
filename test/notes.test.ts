@@ -51,7 +51,7 @@ describe("a note's file, as an export and notes-move-out write it", () => {
         )
         .join("\n"),
     );
-    // Moved out of Context Locker, a note's file is the repo's own, with no
+    // Moved out of Resoludo, a note's file is the repo's own, with no
     // id or version
     assert.doesNotMatch(
       renderNoteFile(plan, "Docs site", { ids: false }),
@@ -118,14 +118,14 @@ describe("a project's sync", () => {
           skills: [],
         }).outputs) {
           assert.ok(
-            !("target" in output) || !output.target.includes(".context-locker"),
+            !("target" in output) || !output.target.includes(".resoludo"),
             `${harness} ${layer}`,
           );
         }
         // Nor may an app's sync write one
         for (const target of [
-          "{project}/.context-locker/notes/release-plan.md",
-          "{project}/.context-locker/notes/README.md",
+          "{project}/.resoludo/notes/release-plan.md",
+          "{project}/.resoludo/notes/README.md",
         ]) {
           assert.equal(parseTarget(harness, target), null, target);
         }
@@ -154,12 +154,9 @@ describe("the answer to an app's own memory file", () => {
     assert.equal(parsed.version, 4);
     assert.equal(parsed.file.toString("utf8"), file);
     assert.equal(
-      parseNoteReply(Buffer.from("context-locker-note 2\nsaved x\n")),
+      parseNoteReply(Buffer.from("resoludo-note 2\nsaved x\n")),
       null,
     );
-    assert.equal(
-      parseNoteReply(Buffer.from("context-locker-note 1\nsaved\n")),
-      null,
-    );
+    assert.equal(parseNoteReply(Buffer.from("resoludo-note 1\nsaved\n")), null);
   });
 });

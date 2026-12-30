@@ -1,4 +1,4 @@
-// The Import skill: Context Locker writes it into every app's skills folder
+// The Import skill: Resoludo writes it into every app's skills folder
 // at the global sync, word for word as these fixed files hold it.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -8,12 +8,12 @@ import { fileURLToPath } from "node:url";
 
 import {
   COMPILED_HARNESSES,
+  GUIDE_SKILL_NAME,
   IMPORT_SKILL_DESCRIPTION,
   IMPORT_SKILL_ID,
   IMPORT_SKILL_LIMITS,
   IMPORT_SKILL_NAME,
   IMPORT_SKILL_VERSION,
-  LEGACY_IMPORT_SKILL_NAME,
   TARGETS,
   compile,
   importSkillFiles,
@@ -63,7 +63,7 @@ const HERMES_SKILL_WARNINGS = [
   "]]>",
 ];
 
-describe("the Import skill, context-locker-import", () => {
+describe("the Import skill, resoludo-import", () => {
   it("claude-code: sets its own model and effort", () =>
     golden("import-skill-claude-code", importSkillFiles("claude-code")));
 
@@ -86,7 +86,7 @@ describe("the Import skill, context-locker-import", () => {
     }
     assert.match(
       importSkillFiles("claude-code")[0]?.content ?? "",
-      /^---\nname: context-locker-import\ndescription: .+\nmodel: opus\neffort: high\n---\n/,
+      /^---\nname: resoludo-import\ndescription: .+\nmodel: opus\neffort: high\n---\n/,
     );
     assert.doesNotMatch(codex[0]?.content ?? "", /^model:|^effort:/m);
     assert.match(
@@ -146,7 +146,7 @@ describe("the Import skill, context-locker-import", () => {
     assert.equal(treeHash(codex.files), treeHash(openclaw.files));
   });
 
-  it("takes the place of a playbook skill with its name, or its name before G1-206, and says so", () => {
+  it("takes the place of a skill of the user's with its name or the guide's, and says so", () => {
     const mine = (id: string, name: string) => ({
       id,
       version: 1,
@@ -165,20 +165,13 @@ describe("the Import skill, context-locker-import", () => {
       preferences: [],
       skills: [
         mine("88888888-8888-4888-8888-888888888888", IMPORT_SKILL_NAME),
-        mine("99999999-9999-4999-8999-999999999999", LEGACY_IMPORT_SKILL_NAME),
+        mine("99999999-9999-4999-8999-999999999999", GUIDE_SKILL_NAME),
       ],
     });
     assert.equal(importOutput(compiled.outputs).item.id, IMPORT_SKILL_ID);
-    assert.ok(
-      compiled.outputs.every(
-        (output) =>
-          !("target" in output) ||
-          !output.target.endsWith(`/${LEGACY_IMPORT_SKILL_NAME}`),
-      ),
-    );
     assert.deepEqual(compiled.notes, [
-      "Your skill context-locker-gather has the name of one of Context Locker's own skills, so it was left out of Codex's files.",
-      "Your skill context-locker-import has the name of one of Context Locker's own skills, so it was left out of Codex's files.",
+      "Your skill resoludo has the name of one of Resoludo's own skills, so it was left out of Codex's files.",
+      "Your skill resoludo-import has the name of one of Resoludo's own skills, so it was left out of Codex's files.",
     ]);
     assert.equal(isReservedSkillName(IMPORT_SKILL_NAME), true);
     assert.equal(isReservedSkillName("code-review"), false);
@@ -219,7 +212,7 @@ describe("the Import skill, context-locker-import", () => {
             `${file.path}: ${warning}`,
           );
         }
-        // Plain words, as everything Context Locker writes
+        // Plain words, as everything Resoludo writes
         assert.doesNotMatch(file.content, /[–—]/, file.path);
       }
     }

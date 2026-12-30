@@ -1,7 +1,7 @@
 // A note as a Markdown file with YAML front matter, as an export and
 // notes-move-out write it, and the answer the API gives for an app's own
 // memory file. Computers keep no copies of notes: an agent reads them from
-// Context Locker with the sync script's notes commands (CLK-423).
+// Resoludo with the sync script's notes commands (CLK-423).
 import type { NoteInput } from "./types.js";
 
 /** What a note's file may hold, as the store's limits set it. */
@@ -47,7 +47,7 @@ export function yamlString(value: string): string {
  * A note's file: front matter with every string double-quoted, then a blank
  * line and the note. The fields come in a fixed order, so the same note
  * always makes the same file. Without ids, the file leaves out the note's id
- * and version, as a note moved out of Context Locker into a repo is the
+ * and version, as a note moved out of Resoludo into a repo is the
  * repo's own file from then on.
  */
 export function renderNoteFile(
@@ -81,14 +81,14 @@ export function renderNoteFile(
  * of the file it keeps and where it goes, then that file's bytes. A shell
  * script can read it with read and tail, and nothing has to be unescaped.
  *
- *   context-locker-note 1
+ *   resoludo-note 1
  *   saved <note id> <version> <sha256> <target>
  *   <the file>
  *
  * "saved" is a new version or a new note; "same" means the file held nothing
  * new, and the file is the note as it stands.
  */
-export const NOTE_REPLY_HEADER = "context-locker-note 1";
+export const NOTE_REPLY_HEADER = "resoludo-note 1";
 
 export interface NoteReply {
   status: "saved" | "same";

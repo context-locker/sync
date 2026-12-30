@@ -206,7 +206,7 @@ describe("the checks of Writing for AI apps (G1-310)", () => {
     // Your AI, an AI app, an agent's own name, and apps that aren't agents
     assert.deepEqual(
       found(
-        "Ask your AI, or paste it into an AI app such as Claude Code. The web app, a desktop or phone app, an authenticator app and a notes app stay, as do app.context.locker and setup --app.",
+        "Ask your AI, or paste it into an AI app such as Claude Code. Each coding app's files, the web app, a desktop or phone app, an authenticator app and a notes app stay, as do app.resoludo.com and setup --app.",
         "people",
       ),
       [],
@@ -293,7 +293,7 @@ describe("the checks of Writing for AI apps (G1-310)", () => {
       { id: "the standing rules", text: rules, source: "the standing rules" },
       {
         id: "server instructions",
-        text: `Context Locker keeps the user's preferences.\n\n${rules}`,
+        text: `Resoludo keeps the user's preferences.\n\n${rules}`,
         includes: rules,
         budget: "promptLine",
       },

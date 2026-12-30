@@ -10,7 +10,7 @@ export const FIRST_SENTENCE_MAX = 200;
  * A text's first sentence and what follows it, so that first + rest is the
  * text. The sentence ends at the first full stop, question mark or
  * exclamation mark with a space or the line's end after it, or at the first
- * line break, whichever comes first, so context.locker and
+ * line break, whichever comes first, so resoludo.com and
  * docs/releases.md don't end one. rest starts with the space or line break
  * after it, and is empty when the text is one sentence.
  */

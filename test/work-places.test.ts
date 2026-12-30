@@ -40,7 +40,7 @@ test("a project's files say where its work is tracked once that's recorded", () 
     });
     const text = recorded.outputs.map((o) => JSON.stringify(o)).join("\n");
     assert.match(text, /### Where work is tracked/);
-    assert.match(text, /Board \(default\): Context Locker's board/);
+    assert.match(text, /Board \(default\): Resoludo's board/);
     assert.match(
       text,
       /GitHub Issues: https:\/\/github\.com\/acme\/app\/issues\. For: Bugs people report/,

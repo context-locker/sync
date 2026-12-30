@@ -1,4 +1,5 @@
 import { OPENCLAW_USER_MD, TARGETS } from "./compile.js";
+import { earlierTarget } from "./earlier-name.js";
 import type { CompiledHarness } from "./types.js";
 
 /** Skill names, as the Agent Skills format and the store require. */
@@ -14,6 +15,9 @@ export function allowedTargets(harness: CompiledHarness): {
   // Its block's old file, so an edit made there before it moved reads back
   if (harness === "openclaw") blocks.push(OPENCLAW_USER_MD);
   if (targets.projectBlock) blocks.push(targets.projectBlock);
+  // Its rules file by its earlier name too, on a device not moved over yet
+  // (CLK-1026)
+  if (harness === "claude-code") blocks.push(...blocks.map(earlierTarget));
   const skillRoots = [targets.skills];
   if (targets.projectSkills) skillRoots.push(targets.projectSkills);
   return { blocks, skillRoots };

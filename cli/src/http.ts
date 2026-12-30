@@ -1,4 +1,4 @@
-// Talking to Context Locker's API: JSON in and out, a time limit on each
+// Talking to Resoludo's API: JSON in and out, a time limit on each
 // request, and an answer of 0 when it can't be reached at all.
 import { readFileSync } from "node:fs";
 
@@ -15,7 +15,7 @@ export const VERSION: string = (() => {
 })();
 
 export interface Reply {
-  /** The HTTP status, or 0 when Context Locker couldn't be reached */
+  /** The HTTP status, or 0 when Resoludo couldn't be reached */
   status: number;
   body: Record<string, unknown>;
 }
@@ -35,7 +35,7 @@ export async function call(
 ): Promise<Reply> {
   const headers: Record<string, string> = {
     accept: "application/json",
-    "user-agent": `context-locker/${VERSION}`,
+    "user-agent": `resoludo/${VERSION}`,
   };
   if (options.token) headers.authorization = `Bearer ${options.token}`;
   if (options.json !== undefined) headers["content-type"] = "application/json";

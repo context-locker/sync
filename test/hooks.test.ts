@@ -24,18 +24,18 @@ import {
 
 const windows: HookTarget = {
   shell: "windows",
-  clHome: "C:\\Users\\Ada\\.contextlocker",
+  clHome: "C:\\Users\\Ada\\.resoludo",
   usualHome: true,
 };
 const sh: HookTarget = {
   shell: "sh",
-  clHome: "/Users/ada/.contextlocker",
+  clHome: "/Users/ada/.resoludo",
   usualHome: true,
 };
 
 describe("hooks", () => {
   it("runs sync.ps1 in Windows PowerShell on Windows", () => {
-    const script = "C:\\Users\\Ada\\.contextlocker\\sync.ps1";
+    const script = "C:\\Users\\Ada\\.resoludo\\sync.ps1";
     assert.equal(installedScript(windows), script);
     assert.equal(
       hookRun(windows),
@@ -73,7 +73,7 @@ describe("hooks", () => {
     );
     assert.ok(
       openclawHandler(windows).includes(
-        `    execFile("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\\\Users\\\\Ada\\\\.contextlocker\\\\sync.ps1", "openclaw", "-Hook"], { timeout: 60000, windowsHide: true }, () => resolve());\n`,
+        `    execFile("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\\\Users\\\\Ada\\\\.resoludo\\\\sync.ps1", "openclaw", "-Hook"], { timeout: 60000, windowsHide: true }, () => resolve());\n`,
       ),
       openclawHandler(windows),
     );
@@ -87,25 +87,25 @@ describe("hooks", () => {
     });
     assert.deepEqual(promptHook("claude-code", sh), {
       type: "command",
-      command: "sh ~/.contextlocker/sync.sh prompt claude-code",
+      command: "sh ~/.resoludo/sync.sh prompt claude-code",
       timeout: 10,
     });
     assert.deepEqual(promptHook("codex", sh), {
       type: "command",
-      command: "sh ~/.contextlocker/sync.sh prompt codex",
+      command: "sh ~/.resoludo/sync.sh prompt codex",
       timeout: 10,
     });
     assert.equal(
       hermesPromptCommand(sh),
-      "sh /Users/ada/.contextlocker/sync.sh prompt hermes",
+      "sh /Users/ada/.resoludo/sync.sh prompt hermes",
     );
     assert.equal(
       hermesHookYaml(sh, { prompt: true }),
-      '"sh /Users/ada/.contextlocker/sync.sh prompt hermes"',
+      '"sh /Users/ada/.resoludo/sync.sh prompt hermes"',
     );
 
     // On Windows, as sync.ps1 prints it there
-    const script = "C:\\Users\\Ada\\.contextlocker\\sync.ps1";
+    const script = "C:\\Users\\Ada\\.resoludo\\sync.ps1";
     assert.deepEqual(promptHook("claude-code", windows), {
       type: "command",
       command: "powershell.exe",
@@ -141,17 +141,17 @@ describe("hooks", () => {
     });
     assert.deepEqual(endHook("claude-code", sh), {
       type: "command",
-      command: "sh ~/.contextlocker/sync.sh end claude-code",
+      command: "sh ~/.resoludo/sync.sh end claude-code",
       timeout: 5,
     });
     assert.deepEqual(endHook("codex", sh), {
       type: "command",
-      command: "sh ~/.contextlocker/sync.sh end codex",
+      command: "sh ~/.resoludo/sync.sh end codex",
       timeout: 1,
     });
 
     // On Windows, as sync.ps1 prints it there
-    const script = "C:\\Users\\Ada\\.contextlocker\\sync.ps1";
+    const script = "C:\\Users\\Ada\\.resoludo\\sync.ps1";
     assert.deepEqual(endHook("claude-code", windows), {
       type: "command",
       command: "powershell.exe",
@@ -178,19 +178,19 @@ describe("hooks", () => {
   it("puts a value with a single quote in double quotes, in YAML", () => {
     const quoted: HookTarget = {
       shell: "windows",
-      clHome: "C:\\Users\\O'Brien\\.contextlocker",
+      clHome: "C:\\Users\\O'Brien\\.resoludo",
       usualHome: true,
     };
     assert.equal(
       hermesHookYaml(quoted),
-      `"powershell.exe -NoProfile -ExecutionPolicy Bypass -File \\"C:\\\\Users\\\\O'Brien\\\\.contextlocker\\\\sync.ps1\\" hermes -Hook"`,
+      `"powershell.exe -NoProfile -ExecutionPolicy Bypass -File \\"C:\\\\Users\\\\O'Brien\\\\.resoludo\\\\sync.ps1\\" hermes -Hook"`,
     );
   });
 
   it("names the usual folder with ~, and quotes any other for sh", () => {
     assert.deepEqual(sessionStartHook("claude-code", sh), {
       type: "command",
-      command: "sh ~/.contextlocker/sync.sh claude-code",
+      command: "sh ~/.resoludo/sync.sh claude-code",
       timeout: 60,
     });
     const elsewhere: HookTarget = {
@@ -205,7 +205,7 @@ describe("hooks", () => {
     // Hermes and OpenClaw run it with no shell to expand ~
     assert.equal(
       hermesHookCommand(sh),
-      "sh /Users/ada/.contextlocker/sync.sh hermes --hook",
+      "sh /Users/ada/.resoludo/sync.sh hermes --hook",
     );
     assert.equal(
       hermesHookYaml(elsewhere),
@@ -213,7 +213,7 @@ describe("hooks", () => {
     );
     assert.ok(
       openclawHandler(sh).includes(
-        'execFile("sh", ["/Users/ada/.contextlocker/sync.sh", "openclaw", "--hook"], { timeout: 60000 }, () => resolve());',
+        'execFile("sh", ["/Users/ada/.resoludo/sync.sh", "openclaw", "--hook"], { timeout: 60000 }, () => resolve());',
       ),
     );
   });
@@ -227,7 +227,7 @@ describe("hooks", () => {
 
   it("names OpenClaw's events in its HOOK.md", () => {
     const md = openclawHookMd();
-    assert.match(md, /^---\nname: context-locker-sync\n/);
+    assert.match(md, /^---\nname: resoludo-sync\n/);
     for (const event of HOOK_EVENTS.openclaw) {
       assert.ok(md.includes(`"${event}"`), event);
     }

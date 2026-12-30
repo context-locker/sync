@@ -1,22 +1,22 @@
-== block {project}/.claude/rules/context-locker.md
+== block {project}/.claude/rules/resoludo.md
 items: b1111111-1111-4111-8111-111111111111@1, 66666666-6666-4666-8666-666666666666@1
-<!-- context-locker:start v1 -->
-## Context Locker: Docs site
+<!-- resoludo:start v1 -->
+## Resoludo: Docs site
 
-Preferences for this project, kept in sync by Context Locker and edited here as your own are. Where one has the same name as a general preference, it replaces that one here.
+Preferences for this project, kept in sync by Resoludo and edited here as your own are. Where one has the same name as a general preference, it replaces that one here.
 
 ### Start here
 
 - [Agent guide](AGENTS.md) (onboarding): How to build, test and ship the docs site.
 
-3 Start here entries were left out here because some agents refuse to load files with wording like theirs. They're in Context Locker.
+3 Start here entries were left out here because some agents refuse to load files with wording like theirs. They're in Resoludo.
 
 Read the Start here descriptions above now, and open an entry only when the work needs it. When the work needs more of the map, run the sync script's `map <app>`.
 
 ### Preferences
 
 - short-sentences: Steps in the docs may use longer sentences when they need to.
-<!-- context-locker:end -->
+<!-- resoludo:end -->
 
 == notes
-- 3 Start here entries were left out of {project}/.claude/rules/context-locker.md for wording or an address some apps refuse: Ops channel, Status page, Admin notes.
+- 3 Start here entries were left out of {project}/.claude/rules/resoludo.md for wording or an address some apps refuse: Ops channel, Status page, Admin notes.

@@ -15,7 +15,7 @@ export function safeLink(raw: string | null): string | null {
     return null;
   }
   if (url.protocol === "https:") return raw;
-  // A local Context Locker, for working on it
+  // A local Resoludo, for working on it
   if (
     url.protocol === "http:" &&
     ["localhost", "127.0.0.1"].includes(url.hostname)
@@ -34,7 +34,7 @@ export function canOpenBrowser(
   env: NodeJS.ProcessEnv,
   platform: NodeJS.Platform,
 ): boolean {
-  if (env.CI || env.CONTEXT_LOCKER_NO_BROWSER) return false;
+  if (env.CI || env.RESOLUDO_NO_BROWSER) return false;
   if (env.SSH_CONNECTION || env.SSH_TTY) return false;
   if (platform === "linux" && !env.DISPLAY && !env.WAYLAND_DISPLAY) {
     return false;

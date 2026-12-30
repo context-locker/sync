@@ -36,19 +36,19 @@ function computer() {
 const read = (path: string) => readFileSync(path, "utf8");
 const CLAUDE_HOOK = {
   type: "command",
-  command: "sh ~/.contextlocker/sync.sh claude-code",
+  command: "sh ~/.resoludo/sync.sh claude-code",
   timeout: 60,
 };
 // The per-prompt hook, which tells a session that's running of a new ask (G1-271)
 const CLAUDE_PROMPT_HOOK = {
   type: "command",
-  command: "sh ~/.contextlocker/sync.sh prompt claude-code",
+  command: "sh ~/.resoludo/sync.sh prompt claude-code",
   timeout: 10,
 };
-// The session-end hook, which tells Context Locker the session stopped (CLK-585)
+// The session-end hook, which tells Resoludo the session stopped (CLK-585)
 const CLAUDE_END_HOOK = {
   type: "command",
-  command: "sh ~/.contextlocker/sync.sh end claude-code",
+  command: "sh ~/.resoludo/sync.sh end claude-code",
   timeout: 5,
 };
 
@@ -69,7 +69,7 @@ describe("adding Claude Code's and Codex's hooks", () => {
       },
     });
     // Nothing of the user's to back up
-    assert.equal(existsSync(join(home, ".contextlocker", "backups")), false);
+    assert.equal(existsSync(join(home, ".resoludo", "backups")), false);
 
     const again = await addHook("claude-code", place, "20261025T120100Z");
     assert.equal(again.state, "present");
@@ -126,7 +126,7 @@ describe("adding Claude Code's and Codex's hooks", () => {
     mkdirSync(join(home, ".claude"));
     const file = join(home, ".claude", "settings.json");
     const mine = {
-      permissions: { allow: ["Bash(sh ~/.contextlocker/sync.sh claude-code)"] },
+      permissions: { allow: ["Bash(sh ~/.resoludo/sync.sh claude-code)"] },
       hooks: {
         PreToolUse: [
           { matcher: "Bash", hooks: [{ type: "command", command: "x" }] },
@@ -157,7 +157,7 @@ describe("adding Claude Code's and Codex's hooks", () => {
         read(
           join(
             home,
-            ".contextlocker",
+            ".resoludo",
             "backups",
             "20261025T120000Z",
             "claude-code",
@@ -208,7 +208,7 @@ describe("adding Claude Code's and Codex's hooks", () => {
     mkdirSync(join(home, ".codex"));
     writeFileSync(
       join(home, ".codex", "config.toml"),
-      '[[hooks.PreToolUse]]\ncommand = "sh ~/.contextlocker/sync.sh codex"\n',
+      '[[hooks.PreToolUse]]\ncommand = "sh ~/.resoludo/sync.sh codex"\n',
     );
     const added = await addHook("codex", place, "t");
     assert.equal(added.state, "added");
@@ -220,7 +220,7 @@ describe("adding Claude Code's and Codex's hooks", () => {
             hooks: [
               {
                 type: "command",
-                command: "sh ~/.contextlocker/sync.sh codex",
+                command: "sh ~/.resoludo/sync.sh codex",
                 timeout: 60,
               },
             ],
@@ -231,7 +231,7 @@ describe("adding Claude Code's and Codex's hooks", () => {
             hooks: [
               {
                 type: "command",
-                command: "sh ~/.contextlocker/sync.sh prompt codex",
+                command: "sh ~/.resoludo/sync.sh prompt codex",
                 timeout: 10,
               },
             ],
@@ -243,7 +243,7 @@ describe("adding Claude Code's and Codex's hooks", () => {
             hooks: [
               {
                 type: "command",
-                command: "sh ~/.contextlocker/sync.sh end codex",
+                command: "sh ~/.resoludo/sync.sh end codex",
                 timeout: 1,
               },
             ],
@@ -260,19 +260,19 @@ describe("adding Claude Code's and Codex's hooks", () => {
     const toml = join(other.home, ".codex", "config.toml");
     writeFileSync(
       toml,
-      'model = "x"\n\n[[hooks.SessionStart]]\ncommand = "sh ~/.contextlocker/sync.sh codex"\n',
+      'model = "x"\n\n[[hooks.SessionStart]]\ncommand = "sh ~/.resoludo/sync.sh codex"\n',
     );
     const left = await addHook("codex", other.place, "t");
     assert.equal(left.state, "manual");
     assert.match(left.said, /config\.toml, which setup leaves as it is/);
     writeFileSync(
       toml,
-      `${read(toml)}\n[[hooks.UserPromptSubmit]]\ncommand = "sh ~/.contextlocker/sync.sh prompt codex"\n`,
+      `${read(toml)}\n[[hooks.UserPromptSubmit]]\ncommand = "sh ~/.resoludo/sync.sh prompt codex"\n`,
     );
     assert.equal((await addHook("codex", other.place, "t")).state, "manual");
     writeFileSync(
       toml,
-      `${read(toml)}\n[[hooks.SessionEnd]]\ncommand = "sh ~/.contextlocker/sync.sh end codex"\n`,
+      `${read(toml)}\n[[hooks.SessionEnd]]\ncommand = "sh ~/.resoludo/sync.sh end codex"\n`,
     );
     const present = await addHook("codex", other.place, "t");
     assert.equal(present.state, "present");
@@ -284,24 +284,24 @@ describe("adding Claude Code's and Codex's hooks", () => {
   });
 
   it("reads Codex's config.toml as the doctor does", () => {
-    const installed = "/home/a/.contextlocker/sync.sh";
+    const installed = "/home/a/.resoludo/sync.sh";
     assert.equal(
       tomlHookIn(
-        '[[hooks.SessionStart]]\ncommand_windows = "x"\ncommand = "sh /home/a/.contextlocker/sync.sh codex"\n',
+        '[[hooks.SessionStart]]\ncommand_windows = "x"\ncommand = "sh /home/a/.resoludo/sync.sh codex"\n',
         installed,
       ),
       true,
     );
     assert.equal(
       tomlHookIn(
-        '[[hooks.SessionStart]]\ncommand = "echo"\n[[hooks.Stop]]\ncommand = "sh ~/.contextlocker/sync.sh codex"\n',
+        '[[hooks.SessionStart]]\ncommand = "echo"\n[[hooks.Stop]]\ncommand = "sh ~/.resoludo/sync.sh codex"\n',
         installed,
       ),
       false,
     );
     assert.equal(
       tomlHookIn(
-        '[[hooks.UserPromptSubmit]]\ncommand = "sh ~/.contextlocker/sync.sh prompt codex"\n',
+        '[[hooks.UserPromptSubmit]]\ncommand = "sh ~/.resoludo/sync.sh prompt codex"\n',
         installed,
         "UserPromptSubmit",
       ),
@@ -311,10 +311,10 @@ describe("adding Claude Code's and Codex's hooks", () => {
 });
 
 describe("adding Hermes's hooks", () => {
-  const value = '"sh /home/a/.contextlocker/sync.sh hermes --hook"';
-  const installed = "/home/a/.contextlocker/sync.sh";
+  const value = '"sh /home/a/.resoludo/sync.sh hermes --hook"';
+  const installed = "/home/a/.resoludo/sync.sh";
   const events = ["on_session_start", "post_compaction"];
-  const command = "sh /home/a/.contextlocker/sync.sh hermes --hook";
+  const command = "sh /home/a/.resoludo/sync.sh hermes --hook";
 
   it("adds a hooks section, or adds to the one there", () => {
     const fresh = withHermesHooks("", value, events) as string;
@@ -393,7 +393,7 @@ describe("adding Hermes's hooks", () => {
     const { home, place } = computer();
     const config = join(home, ".hermes", "config.yaml");
     mkdirSync(join(home, ".hermes"));
-    const ours = `sh ${join(home, ".contextlocker", "sync.sh")} hermes --hook`;
+    const ours = `sh ${join(home, ".resoludo", "sync.sh")} hermes --hook`;
     writeFileSync(
       config,
       `hooks:\n  on_session_start:\n    - command: "${ours}"\n`,
@@ -402,7 +402,7 @@ describe("adding Hermes's hooks", () => {
     assert.equal(added.state, "added");
     assert.match(added.said, /approve them in a chat first/);
     // With the per-prompt hook, before each turn (G1-271)
-    const prompt = `sh ${join(home, ".contextlocker", "sync.sh")} prompt hermes`;
+    const prompt = `sh ${join(home, ".resoludo", "sync.sh")} prompt hermes`;
     assert.deepEqual(parseYaml(read(config)), {
       hooks: {
         on_session_start: [{ command: ours }],
@@ -413,7 +413,7 @@ describe("adding Hermes's hooks", () => {
     assert.equal((await addHook("hermes", place, "t")).state, "present");
     assert.ok(
       readdirSync(
-        join(home, ".contextlocker", "backups", "20261025T120000Z", "hermes"),
+        join(home, ".resoludo", "backups", "20261025T120000Z", "hermes"),
       ).includes("config.yaml"),
     );
   });
@@ -424,12 +424,12 @@ describe("adding OpenClaw's hook", () => {
     const { home, place } = computer();
     const added = await addHook("openclaw", place, "t");
     assert.equal(added.state, "added");
-    assert.match(added.said, /openclaw hooks enable context-locker-sync/);
-    const folder = join(home, ".openclaw", "hooks", "context-locker-sync");
+    assert.match(added.said, /openclaw hooks enable resoludo-sync/);
+    const folder = join(home, ".openclaw", "hooks", "resoludo-sync");
     assert.match(read(join(folder, "HOOK.md")), /"session:compact:before"/);
     assert.ok(
       read(join(folder, "handler.js")).includes(
-        `execFile("sh", ["${join(home, ".contextlocker", "sync.sh")}", "openclaw", "--hook"]`,
+        `execFile("sh", ["${join(home, ".resoludo", "sync.sh")}", "openclaw", "--hook"]`,
       ),
     );
     assert.equal((await addHook("openclaw", place, "t")).state, "present");
@@ -445,6 +445,6 @@ describe("adding OpenClaw's hook", () => {
     const place = placeFrom({ HOME: home, PATH: bin }, "linux");
     const added = await addHook("openclaw", place, "t");
     assert.match(added.said, /and turned it on\. Restart the OpenClaw gateway/);
-    assert.equal(read(log).trim(), "hooks enable context-locker-sync");
+    assert.equal(read(log).trim(), "hooks enable resoludo-sync");
   });
 });
