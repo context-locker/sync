@@ -179,8 +179,7 @@ describe("the skill bundle", () => {
       BundleError,
     );
     assert.throws(
-      () =>
-        parseBundle(Buffer.from("context-locker-bundle 1\nfile x a\n"), limits),
+      () => parseBundle(Buffer.from("resoludo-bundle 1\nfile x a\n"), limits),
       BundleError,
     );
     assert.throws(

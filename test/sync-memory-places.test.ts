@@ -1,7 +1,7 @@
 // The sync scripts keep their own copy of where each app keeps its own
 // memory (G1-299), which must stay the same as MEMORY_PLACES: the same
 // places, the same endings, and the same targets in them as memoryPlaceOf
-// finds. A file that holds Context Locker's block too syncs only the text
+// finds. A file that holds Resoludo's block too syncs only the text
 // outside it, which both scripts read and write back the same way: the
 // memory text of a file rebuilt from a text is that text again, byte for
 // byte, and the block stays as it was.
@@ -106,7 +106,7 @@ const TARGETS = [
   "{claude}/projects/x/memory/MEMORY.md.conflict",
   "{claude}/projects/x/memory",
   "{claude}/projects/memory/x.md",
-  "{claude}/rules/context-locker.md",
+  "{claude}/rules/resoludo.md",
   "{claude}/CLAUDE.md",
   "{codex}/memories/notes.md",
   "{codex}/memories/people/mia.Markdown",
@@ -144,7 +144,7 @@ function expected(harness: CompiledHarness): string {
   }).join("\n");
 }
 
-// Files that hold Context Locker's block, or don't, and the memory texts
+// Files that hold Resoludo's block, or don't, and the memory texts
 // that go in their place: each line keeps its carriage return, if it has one
 const BLOCK = `${BLOCK_START}\n- plain-words: Use plain words.\n${BLOCK_END}\n`;
 const FILES = [
@@ -153,7 +153,7 @@ const FILES = [
   `${BLOCK}\nAfter the block.\n`,
   `Before.\n${BLOCK}After.\n`,
   `\n\n${BLOCK}\n\n`,
-  "Before.\r\n\r\n<!-- context-locker:start v2 -->\r\n- a: b\r\n<!-- context-locker:end -->\r\n\r\nAfter.\r\n",
+  "Before.\r\n\r\n<!-- resoludo:start v2 -->\r\n- a: b\r\n<!-- resoludo:end -->\r\n\r\nAfter.\r\n",
   "No block at all.\n",
   "No block, and no newline at the end",
   "",
@@ -299,7 +299,7 @@ describe("an app's own memory places in the sync scripts (G1-299)", () => {
   /** The block's lines in a file, without their carriage returns, as its hash reads them */
   const blockOf = (bytes: Buffer) => {
     const text = bytes.toString("latin1");
-    const start = text.search(/^<!-- context-locker:start/m);
+    const start = text.search(/^<!-- resoludo:start/m);
     if (start < 0) return "";
     const end = text.indexOf(BLOCK_END, start);
     return text.slice(start, end + BLOCK_END.length).replace(/\r/g, "");
@@ -317,7 +317,7 @@ describe("an app's own memory places in the sync scripts (G1-299)", () => {
       // and with no text, the block alone, with no blank line before it
       if (text.length === 0 && blockOf(file))
         assert.ok(
-          built.toString("latin1").startsWith("<!-- context-locker:start"),
+          built.toString("latin1").startsWith("<!-- resoludo:start"),
           what,
         );
     }

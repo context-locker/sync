@@ -1,9 +1,9 @@
 {
-  "name": "context-locker",
-  "version": "0.1.21",
-  "description": "Set up Context Locker for one AI app, with your approval",
+  "name": "resoludo",
+  "version": "0.2.0",
+  "description": "Set up Resoludo for one AI app, with your approval",
   "keywords": [
-    "context-locker",
+    "resoludo",
     "ai-agents",
     "claude-code",
     "codex",
@@ -12,10 +12,10 @@
     "skills",
     "cli"
   ],
-  "homepage": "https://context.locker/setup",
+  "homepage": "https://resoludo.com/setup",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/context-locker/sync.git"
+    "url": "git+https://github.com/resoludo/sync.git"
   },
   "license": "MIT",
   "type": "module",
@@ -23,7 +23,7 @@
     "node": ">=20"
   },
   "bin": {
-    "context-locker": "dist/cli.js"
+    "resoludo": "dist/cli.js"
   },
   "files": [
     "dist",

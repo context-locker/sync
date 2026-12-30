@@ -1,7 +1,7 @@
 {
-  "name": "context-locker-sync",
+  "name": "resoludo-sync",
   "version": "0.1.0",
-  "description": "Context Locker's setup steps, sync scripts and compilers: what each AI app's files should hold, and the script that writes them",
+  "description": "Resoludo's setup steps, sync scripts and compilers: what each AI app's files should hold, and the script that writes them",
   "license": "MIT",
   "private": true,
   "type": "module",

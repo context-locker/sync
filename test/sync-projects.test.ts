@@ -51,7 +51,7 @@ const SHELLS = ["dash", "bash", "pwsh"].filter(
 );
 const HAVE_GIT = spawnSync("sh", ["-c", "command -v git"]).status === 0;
 const NEWER_LINE =
-  "Context Locker: a newer version of its sync script is out. When it suits the user, offer to set Context Locker up again for them: once they say yes, download the newest steps with `curl -fsSL https://context.locker/setup/SKILL.md` and follow them. The one installed keeps working until then.";
+  "Resoludo: a newer version of its sync script is out. When it suits the user, offer to set Resoludo up again for them: once they say yes, download the newest steps with `curl -fsSL https://resoludo.com/setup/SKILL.md` and follow them. The one installed keeps working until then.";
 
 interface FakeProject {
   id: string;
@@ -64,7 +64,7 @@ interface FakeProject {
   fail?: number;
 }
 
-/** A fake Context Locker that knows some projects, their remotes and pointers to paths in their repos */
+/** A fake Resoludo that knows some projects, their remotes and pointers to paths in their repos */
 class FakeLocker {
   projects = new Map<string, FakeProject>();
   /** The newest script the global manifest names */
@@ -178,13 +178,12 @@ describe("a project in the sync", () => {
         const json = (status: number, value: unknown) =>
           send(status, "application/json", JSON.stringify(value));
         const route = `${request.method} ${url.pathname}`;
-        const room = request.headers["context-locker-agents-md-bytes"] as
+        const room = request.headers["resoludo-agents-md-bytes"] as
           string | undefined;
         fake.rooms.push({ path: `${url.pathname}${url.search}`, room });
         fake.globalRooms.push({
           path: `${url.pathname}${url.search}`,
-          room: request.headers["context-locker-global-bytes"] as
-            string | undefined,
+          room: request.headers["resoludo-global-bytes"] as string | undefined,
         });
         if (route === "GET /v1/sync") {
           const { status, text } = fake.manifest(url, harness, room);
@@ -278,14 +277,11 @@ describe("a project in the sync", () => {
   function computer(apps: string[] = ["claude-code"]) {
     fake = new FakeLocker();
     const home = mkdtempSync(join(work, "home-"));
-    mkdirSync(join(home, ".contextlocker"));
-    writeFileSync(join(home, ".contextlocker", "config"), `api=${baseUrl}\n`);
+    mkdirSync(join(home, ".resoludo"));
+    writeFileSync(join(home, ".resoludo", "config"), `api=${baseUrl}\n`);
     for (const app of apps) {
-      mkdirSync(join(home, ".contextlocker", app), { recursive: true });
-      writeFileSync(
-        join(home, ".contextlocker", app, "token"),
-        "ctxl_at_test\n",
-      );
+      mkdirSync(join(home, ".resoludo", app), { recursive: true });
+      writeFileSync(join(home, ".resoludo", app, "token"), "ctxl_at_test\n");
     }
     return { home };
   }
@@ -339,12 +335,12 @@ describe("a project in the sync", () => {
 
   const linkFile = (dir: string, project: string) =>
     writeFileSync(
-      join(dir, ".contextlocker.json"),
+      join(dir, ".resoludo.json"),
       JSON.stringify({ workspace: WORKSPACE, project }),
     );
 
   const linked = (home: string) => {
-    const file = join(home, ".contextlocker", "projects");
+    const file = join(home, ".resoludo", "projects");
     return existsSync(file) ? readFileSync(file, "utf8") : "";
   };
 
@@ -418,7 +414,7 @@ describe("a project in the sync", () => {
       () => {
         it("says how much room Hermes's SOUL.md and OpenClaw's AGENTS.md leave for the block (G1-309)", async () => {
           const block =
-            "<!-- context-locker:start v1 -->\n## Context Locker\n<!-- context-locker:end -->\n";
+            "<!-- resoludo:start v1 -->\n## Resoludo\n<!-- resoludo:end -->\n";
           for (const [harness, file] of [
             ["hermes", ".hermes/SOUL.md"],
             ["openclaw", ".openclaw/workspace/AGENTS.md"],
@@ -523,15 +519,13 @@ describe("a project in the sync", () => {
             harness: "codex",
           });
           assert.equal(none.status, 0, none.stderr);
-          assert.ok(
-            !readFileSync(file, "utf8").includes("context-locker:start"),
-          );
+          assert.ok(!readFileSync(file, "utf8").includes("resoludo:start"));
           assert.ok(readFileSync(file, "utf8").startsWith(filler(34000)));
           assert.match(none.stdout, /block is not loaded/);
           const offlineCopy = readFileSync(
             join(
               machine.home,
-              ".contextlocker/codex/projects",
+              ".resoludo/codex/projects",
               `${project.id}.context`,
             ),
             "utf8",
@@ -598,7 +592,7 @@ describe("a project in the sync", () => {
           assert.equal(first.status, 0, first.stderr);
           assert.equal(
             first.stderr,
-            `Context Locker: linked ${clone} to Docs site by its git remote, github.com/acme/docs.\n`,
+            `Resoludo: linked ${clone} to Docs site by its git remote, github.com/acme/docs.\n`,
           );
           // Only the remote went, with no user name, password, query or fragment
           assert.deepEqual(fake.sent.find, [
@@ -649,7 +643,7 @@ describe("a project in the sync", () => {
           assert.deepEqual(fake.sent.find, ["github.com:acme/other.git"]);
         });
 
-        it("takes --project first, then .contextlocker.json, then a linked folder, then the remote", async () => {
+        it("takes --project first, then .resoludo.json, then a linked folder, then the remote", async () => {
           const machine = computer();
           const byFile = fake.add({ name: "By file" });
           const byFlag = fake.add({ name: "By flag" });
@@ -700,10 +694,10 @@ describe("a project in the sync", () => {
           ]);
 
           // Then the link, to a checkout of the project's repository
-          rmSync(join(clone, ".contextlocker.json"));
+          rmSync(join(clone, ".resoludo.json"));
           byLink.remote = "github.com/acme/docs";
           writeFileSync(
-            join(machine.home, ".contextlocker", "projects"),
+            join(machine.home, ".resoludo", "projects"),
             `${byLink.id} ${clone}\n`,
           );
           fake.requests = [];
@@ -714,7 +708,7 @@ describe("a project in the sync", () => {
 
           // And last the remote, which links the folder
           delete byLink.remote;
-          rmSync(join(machine.home, ".contextlocker", "projects"));
+          rmSync(join(machine.home, ".resoludo", "projects"));
           fake.requests = [];
           const found = await run(shell, machine, { cwd: sub });
           assert.match(
@@ -776,10 +770,10 @@ describe("a project in the sync", () => {
           assert.equal(first.status, 0, first.stderr);
           assert.equal(
             first.stderr,
-            `Context Locker: 3 of this project's links lead to paths that aren't on origin/main, the default branch ${clone} last fetched: docs/feature.md, docs/missing.md, shared/notes.md. If they moved, change their addresses in Context Locker.\n`,
+            `Resoludo: 3 of this project's links lead to paths that aren't on origin/main, the default branch ${clone} last fetched: docs/feature.md, docs/missing.md, shared/notes.md. If they moved, change their addresses in Resoludo.\n`,
           );
           // In the manifest's order, by path, with the folder's remote for
-          // Context Locker to check, without its user name
+          // Resoludo to check, without its user name
           assert.deepEqual(linkLines(fake.sent.done?.at(-1)), [
             "repo-links 7",
             "repo-remote github.com:acme/docs.git",
@@ -802,7 +796,7 @@ describe("a project in the sync", () => {
           const third = await run(shell, machine, { cwd: clone });
           assert.match(
             third.stderr,
-            /1 of this project's links leads to a path that isn't on origin\/main, the default branch .* last fetched: shared\/notes\.md\. If it moved, change the link's address in Context Locker\./,
+            /1 of this project's links leads to a path that isn't on origin\/main, the default branch .* last fetched: shared\/notes\.md\. If it moved, change the link's address in Resoludo\./,
           );
           assert.equal(fake.sent.done?.length, reports + 1);
           assert.deepEqual(linkLines(fake.sent.done?.at(-1)), [
@@ -885,13 +879,13 @@ describe("a project in the sync", () => {
           assert.match(
             wrong.stderr,
             new RegExp(
-              `^Context Locker: didn't link ${other.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} to the project: it isn't a checkout of github\\.com/acme/docs, the project's repository\\. Run ${flag} in a checkout of it, or read the project for one call instead with \`.+ context claude-code ${flag} ${docs.id}\`\\.$`,
+              `^Resoludo: didn't link ${other.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} to the project: it isn't a checkout of github\\.com/acme/docs, the project's repository\\. Run ${flag} in a checkout of it, or read the project for one call instead with \`.+ context claude-code ${flag} ${docs.id}\`\\.$`,
               "m",
             ),
           );
           assert.equal(linked(machine.home), `${docs.id} ${clone}\n`);
           assert.deepEqual(projectSyncs(), []);
-          assert.equal(existsSync(join(other, ".context-locker")), false);
+          assert.equal(existsSync(join(other, ".resoludo")), false);
           assert.equal(existsSync(join(other, "CLAUDE.md")), false);
 
           // Nor is a folder with no repo at all
@@ -905,14 +899,14 @@ describe("a project in the sync", () => {
             bare.stderr,
             /didn't link .* to the project: it isn't a checkout of github\.com\/acme\/docs/,
           );
-          // And when Context Locker can't say, nothing is linked either
+          // And when Resoludo can't say, nothing is linked either
           const unknown = await run(shell, machine, {
             cwd: plain,
             args: [flag, randomUUID()],
           });
           assert.match(
             unknown.stderr,
-            /didn't link .* to the project, as Context Locker couldn't say whether it's a checkout of the project's repository\./,
+            /didn't link .* to the project, as Resoludo couldn't say whether it's a checkout of the project's repository\./,
           );
           assert.equal(linked(machine.home), `${docs.id} ${clone}\n`);
 
@@ -920,7 +914,7 @@ describe("a project in the sync", () => {
           // gets none of the project's files and sends nothing, so what this
           // agent found in the clone stands (CLK-423)
           writeFileSync(
-            join(machine.home, ".contextlocker", "projects"),
+            join(machine.home, ".resoludo", "projects"),
             `${docs.id} ${clone}\n${docs.id} ${other}\n`,
           );
           const reports = fake.sent.done?.length ?? 0;
@@ -930,7 +924,7 @@ describe("a project in the sync", () => {
           assert.match(
             before.stderr,
             new RegExp(
-              `^Context Locker: unlinked ${other.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} from its project, as it isn't a checkout of github\\.com/acme/docs, the project's repository, so it gets none of the project's files\\. Read the project with \`.+ context claude-code ${flag} ${docs.id}\`\\.$`,
+              `^Resoludo: unlinked ${other.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} from its project, as it isn't a checkout of github\\.com/acme/docs, the project's repository, so it gets none of the project's files\\. Read the project with \`.+ context claude-code ${flag} ${docs.id}\`\\.$`,
               "m",
             ),
           );
@@ -961,7 +955,7 @@ describe("a project in the sync", () => {
           assert.match(
             named.stderr,
             new RegExp(
-              `^Context Locker: didn't link ${clone.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} to the project, which has no repository, so no folder gets its files\\. Read it with \`.+ context claude-code ${flag} ${site.id}\`\\. To link this folder, which records its git remote as the project's repository, run ${flag} with ${linkFlag}, only on the user's word\\.$`,
+              `^Resoludo: didn't link ${clone.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} to the project, which has no repository, so no folder gets its files\\. Read it with \`.+ context claude-code ${flag} ${site.id}\`\\. To link this folder, which records its git remote as the project's repository, run ${flag} with ${linkFlag}, only on the user's word\\.$`,
               "m",
             ),
           );
@@ -1048,10 +1042,7 @@ describe("a project in the sync", () => {
             `GET /v1/sync?project=${project.id}&layer=personal`,
           ]);
           assert.deepEqual(readdirSync(plain), []);
-          assert.match(
-            linkedNow.stdout,
-            /Context Locker preferences for Scratch/,
-          );
+          assert.match(linkedNow.stdout, /Resoludo preferences for Scratch/);
 
           // A session started there, or in a folder in it, gets the project
           // at its start, checks no links, and the link stays
@@ -1061,7 +1052,7 @@ describe("a project in the sync", () => {
           const later = await run(shell, machine, { cwd: sub });
           assert.equal(later.status, 0, later.stderr);
           assert.equal(later.stderr, "");
-          assert.match(later.stdout, /Context Locker preferences for Scratch/);
+          assert.match(later.stdout, /Resoludo preferences for Scratch/);
           assert.deepEqual(projectSyncs(), [
             `GET /v1/sync?project=${project.id}&layer=personal`,
           ]);
@@ -1162,7 +1153,7 @@ describe("a project in the sync", () => {
           const third = repo(machine.home, "three");
           linkFile(third, inRepo.id);
           writeFileSync(
-            join(machine.home, ".contextlocker", "projects"),
+            join(machine.home, ".resoludo", "projects"),
             [
               `${one.id} ${first}`,
               `${two.id} ${second}`,
@@ -1189,7 +1180,7 @@ describe("a project in the sync", () => {
             ].sort(),
           );
 
-          // Hermes only in repos linked with a .contextlocker.json, OpenClaw in none
+          // Hermes only in repos linked with a .resoludo.json, OpenClaw in none
           fake.requests = [];
           const hermes = await run(shell, machine, {
             harness: "hermes",
@@ -1214,7 +1205,7 @@ describe("a project in the sync", () => {
             args: [shell === "pwsh" ? "-Daily" : "--daily"],
           });
           assert.equal(failed.status, 1);
-          assert.match(failed.stdout, /Context Locker answered 500/);
+          assert.match(failed.stdout, /Resoludo answered 500/);
           assert.match(
             failed.stdout,
             new RegExp(
@@ -1250,11 +1241,11 @@ describe("a project in the sync", () => {
           });
           assert.match(
             doctor.stdout,
-            /^WARN  A newer version of the sync script is out\. When it suits the user, offer to set Context Locker up again for them: once they say yes, download the newest steps with `curl -fsSL https:\/\/context\.locker\/setup\/SKILL\.md` and follow them\. This one keeps working until then\.$/m,
+            /^WARN  A newer version of the sync script is out\. When it suits the user, offer to set Resoludo up again for them: once they say yes, download the newest steps with `curl -fsSL https:\/\/resoludo\.com\/setup\/SKILL\.md` and follow them\. This one keeps working until then\.$/m,
           );
           // Nothing was saved over the script or anywhere else
           assert.equal(
-            existsSync(join(machine.home, ".contextlocker", "sync.sh")),
+            existsSync(join(machine.home, ".resoludo", "sync.sh")),
             false,
           );
         });
@@ -1270,7 +1261,7 @@ describe("a project in the sync", () => {
           const path = join(dir, "AGENTS.md");
           const codex = (mode?: string) =>
             run(shell, machine, { cwd: dir, harness: "codex", mode });
-          const told = `Context Locker: Codex doesn't read all of Context Locker's block in ${path}. Read the block there in full before you start.`;
+          const told = `Resoludo: Codex doesn't read all of Resoludo's block in ${path}. Read the block there in full before you start.`;
 
           const first = await codex();
           assert.equal(first.status, 0, first.stderr);
@@ -1293,7 +1284,7 @@ describe("a project in the sync", () => {
           const doctor = await codex("doctor");
           assert.ok(
             lines(doctor.stdout).includes(
-              `WARN  Codex reads the first 32,768 bytes of a repo's AGENTS.md files, so it misses the last 1 byte of Context Locker's block in ${path}. Shortening the text outside the block lets Codex read all of it.`,
+              `WARN  Codex reads the first 32,768 bytes of a repo's AGENTS.md files, so it misses the last 1 byte of Resoludo's block in ${path}. Shortening the text outside the block lets Codex read all of it.`,
             ),
             doctor.stdout,
           );
@@ -1304,7 +1295,7 @@ describe("a project in the sync", () => {
           assert.equal(added.status, 0, added.stderr);
           assert.ok(
             lines(added.stderr).includes(
-              `Context Locker: Codex reads the first 32,768 bytes of a repo's AGENTS.md files, so it stops before Context Locker's block in ${path}. Shortening the text outside the block lets Codex read all of it.`,
+              `Resoludo: Codex reads the first 32,768 bytes of a repo's AGENTS.md files, so it stops before Resoludo's block in ${path}. Shortening the text outside the block lets Codex read all of it.`,
             ),
             added.stderr,
           );
@@ -1317,7 +1308,7 @@ describe("a project in the sync", () => {
           assert.ok(lines(shadowed.stdout).includes(told), shadowed.stdout);
           assert.ok(
             lines((await codex("doctor")).stdout).includes(
-              `WARN  Codex reads ${join(dir, "AGENTS.override.md")} instead of ${path}, so it never sees Context Locker's block there.`,
+              `WARN  Codex reads ${join(dir, "AGENTS.override.md")} instead of ${path}, so it never sees Resoludo's block there.`,
             ),
           );
         });
@@ -1343,7 +1334,7 @@ describe("a project in the sync", () => {
           const size = Buffer.byteLength(readFileSync(path, "utf8"));
           assert.ok(
             lines(synced.stderr).includes(
-              `Context Locker: Codex reads 32,768 bytes of a repo's AGENTS.md files, and the ones in the folders above ${app} use 32,700 of them, so it misses the last ${grouped(size - 68)} bytes of Context Locker's block in ${path}. Shortening the text outside the block lets Codex read all of it.`,
+              `Resoludo: Codex reads 32,768 bytes of a repo's AGENTS.md files, and the ones in the folders above ${app} use 32,700 of them, so it misses the last ${grouped(size - 68)} bytes of Resoludo's block in ${path}. Shortening the text outside the block lets Codex read all of it.`,
             ),
             synced.stderr,
           );
@@ -1368,7 +1359,7 @@ describe("a project in the sync", () => {
           const doctor = await hermes("doctor");
           assert.ok(
             lines(doctor.stdout).includes(
-              `WARN  Unless its model has a large context window, Hermes keeps the first 14,000 and last 4,000 characters of a file over 20,000, so it misses ${grouped([...block].length)} characters of Context Locker's block in ${path}. Shortening the text outside the block lets Hermes read all of it.`,
+              `WARN  Unless its model has a large context window, Hermes keeps the first 14,000 and last 4,000 characters of a file over 20,000, so it misses ${grouped([...block].length)} characters of Resoludo's block in ${path}. Shortening the text outside the block lets Hermes read all of it.`,
             ),
             doctor.stdout,
           );
@@ -1377,7 +1368,7 @@ describe("a project in the sync", () => {
           writeFileSync(join(dir, ".hermes.md"), "# Mine\n");
           assert.ok(
             lines((await hermes("doctor")).stdout).includes(
-              `WARN  Hermes reads ${join(dir, ".hermes.md")} instead of ${path}, so it never sees Context Locker's block there.`,
+              `WARN  Hermes reads ${join(dir, ".hermes.md")} instead of ${path}, so it never sees Resoludo's block there.`,
             ),
           );
         });
@@ -1393,9 +1384,9 @@ describe("a project in the sync", () => {
 
           const synced = await run(shell, machine, { harness: "openclaw" });
           assert.equal(synced.status, 0, synced.stderr);
-          const said = `OpenClaw reads up to 20,000 characters of ${agents}, which has ${grouped([...readFileSync(agents, "utf8")].length)}, so it can miss part of Context Locker's block. Shortening the text outside the block lets OpenClaw read all of it.`;
+          const said = `OpenClaw reads up to 20,000 characters of ${agents}, which has ${grouped([...readFileSync(agents, "utf8")].length)}, so it can miss part of Resoludo's block. Shortening the text outside the block lets OpenClaw read all of it.`;
           assert.ok(
-            lines(synced.stderr).includes(`Context Locker: ${said}`),
+            lines(synced.stderr).includes(`Resoludo: ${said}`),
             synced.stderr,
           );
           assert.ok(

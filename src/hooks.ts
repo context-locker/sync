@@ -1,4 +1,4 @@
-// The hooks that run Context Locker's sync on each app's own events: what the
+// The hooks that run Resoludo's sync on each app's own events: what the
 // sync scripts' plan shows for an app to add, and what the setup command adds
 // itself. Each must match what sync.sh and sync.ps1 print, character for
 // character, which the sync script tests check, so a hook added either way is
@@ -8,7 +8,7 @@
 //   claude-code  settings.json, under SessionStart       startup, resume, clear, compact
 //   codex        hooks.json, under SessionStart          startup, resume, clear, compact
 //   hermes       config.yaml, under hooks                on_session_start, post_compaction
-//   openclaw     ~/.openclaw/hooks/context-locker-sync   gateway:startup, command:new,
+//   openclaw     ~/.openclaw/hooks/resoludo-sync         gateway:startup, command:new,
 //                                                        command:reset, session:compact:before
 //
 // A second hook tells a session that's running of a new ask (G1-271): the
@@ -16,7 +16,7 @@
 // Hermes's pre_llm_call, which runs before each turn. OpenClaw has no hook
 // that hands the model a line, only a plugin's, so it has none.
 //
-// A third tells Context Locker a session ended (CLK-585): the script's end
+// A third tells Resoludo a session ended (CLK-585): the script's end
 // mode, on Claude Code's and Codex's SessionEnd, so another session of the
 // same agent can take over its tasks at once. Hermes and OpenClaw have none.
 import { posix, win32 } from "node:path";
@@ -32,9 +32,9 @@ export type HookShell = "sh" | "pwsh" | "windows";
 
 export interface HookTarget {
   shell: HookShell;
-  /** Context Locker's folder on the computer, where setup saves the script */
+  /** Resoludo's folder on the computer, where setup saves the script */
   clHome: string;
-  /** Whether that's the usual folder, ~/.contextlocker, which hooks name with ~ */
+  /** Whether that's the usual folder, ~/.resoludo, which hooks name with ~ */
   usualHome: boolean;
 }
 
@@ -74,10 +74,10 @@ export const END_HOOKS: Readonly<
 );
 
 /** Text that runs a sync script, as the doctor looks for it in a hook */
-export const SYNC_SCRIPT_PATTERN = /contextlocker[/\\]+sync\.(sh|ps1)/;
+export const SYNC_SCRIPT_PATTERN = /resoludo[/\\]+sync\.(sh|ps1)/;
 
 /** OpenClaw's hook folder, in its managed hooks folder */
-export const OPENCLAW_HOOK_NAME = "context-locker-sync";
+export const OPENCLAW_HOOK_NAME = "resoludo-sync";
 
 /** The script a hook runs: sync.sh for sh, sync.ps1 for PowerShell */
 export function scriptName(shell: HookShell): "sync.sh" | "sync.ps1" {
@@ -110,11 +110,11 @@ export function hookRun(target: HookTarget): string {
   switch (target.shell) {
     case "sh":
       return target.usualHome
-        ? "sh ~/.contextlocker/sync.sh"
+        ? "sh ~/.resoludo/sync.sh"
         : `sh ${shellQuote(installed)}`;
     case "pwsh":
       return target.usualHome
-        ? "pwsh -NoProfile -File ~/.contextlocker/sync.ps1"
+        ? "pwsh -NoProfile -File ~/.resoludo/sync.ps1"
         : `pwsh -NoProfile -File ${shellQuote(installed)}`;
     case "windows":
       return `powershell -NoProfile -ExecutionPolicy Bypass -File "${installed}"`;
@@ -211,7 +211,7 @@ export function promptHook(
 
 /**
  * The hook at a session's end for Claude Code or Codex (CLK-585): the
- * script's end mode, which tells Context Locker the session stopped and
+ * script's end mode, which tells Resoludo the session stopped and
  * prints nothing
  */
 export function endHook(
@@ -264,13 +264,13 @@ export function openclawHookMd(): string {
   return [
     "---",
     `name: ${OPENCLAW_HOOK_NAME}`,
-    `description: "Keeps OpenClaw's files in step with your context in Context Locker"`,
+    `description: "Keeps OpenClaw's files in step with your context in Resoludo"`,
     `metadata: { "openclaw": { "events": [${events}] } }`,
     "---",
     "",
-    "# Context Locker sync",
+    "# Resoludo sync",
     "",
-    "Runs Context Locker's sync when the gateway starts, when a session starts or resets, and before compaction, so OpenClaw's files hold your context as it is now.",
+    "Runs Resoludo's sync when the gateway starts, when a session starts or resets, and before compaction, so OpenClaw's files hold your context as it is now.",
     "",
   ].join("\n");
 }

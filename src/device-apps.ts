@@ -17,7 +17,7 @@ export interface MemoryPlace {
   path: string;
   /** For a folder: how deep its files go, 1 for only its own */
   depth?: number;
-  /** For a file that holds Context Locker's block too: its note holds the rest */
+  /** For a file that holds Resoludo's block too: its note holds the rest */
   outsideBlock?: true;
 }
 
@@ -25,7 +25,7 @@ export interface DeviceApp {
   name: string;
   /** Where its files go; roots in braces are resolved by the sync script */
   targets: {
-    /** The file it loads in every session, which holds Context Locker's block */
+    /** The file it loads in every session, which holds Resoludo's block */
     global: string;
     skills: string;
     projectBlock: string | null;
@@ -51,9 +51,9 @@ export const DEVICE_APPS: Readonly<Record<CompiledHarness, DeviceApp>> =
     "claude-code": {
       name: "Claude Code",
       targets: {
-        global: "{claude}/rules/context-locker.md",
+        global: "{claude}/rules/resoludo.md",
         skills: "{claude}/skills",
-        projectBlock: "{project}/.claude/rules/context-locker.md",
+        projectBlock: "{project}/.claude/rules/resoludo.md",
         projectSkills: "{project}/.claude/skills",
       },
       // Claude Code loads rule files whole; this keeps 100 one-line

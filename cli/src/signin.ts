@@ -1,6 +1,6 @@
 // Connecting the selected app: one device code, which the
 // person approves in their browser (RFC 8628), or a one-time code they made
-// in Context Locker. Only the link and the code the user checks are shown:
+// in Resoludo. Only the link and the code the user checks are shown:
 // each token goes straight into a file only this account can read, where the
 // sync script finds it, and never on screen.
 import { execFileSync } from "node:child_process";
@@ -52,7 +52,7 @@ export interface Connection {
 
 /**
  * An app's connection, from its saved token: null when it has none or it
- * stopped working, such as one revoked in Context Locker
+ * stopped working, such as one revoked in Resoludo
  */
 export async function connectionOf(
   place: Place,
@@ -66,12 +66,12 @@ export async function connectionOf(
   if (reply.status === 401) return null;
   if (reply.status === 0) {
     return {
-      problem: `Can't reach Context Locker at ${api}. Check the internet connection and try again.`,
+      problem: `Can't reach Resoludo at ${api}. Check the internet connection and try again.`,
     };
   }
   if (reply.status !== 200) {
     return {
-      problem: `Context Locker answered ${reply.status}. Try again in a minute.`,
+      problem: `Resoludo answered ${reply.status}. Try again in a minute.`,
     };
   }
   const agent = (reply.body.agent ?? {}) as Record<string, unknown>;
@@ -169,7 +169,7 @@ function about(place: Place, chosen?: Environment): Record<string, string> {
   const name = machineName(place);
   const id = machineId(place);
   return {
-    client_version: `context-locker ${VERSION}`,
+    client_version: `resoludo ${VERSION}`,
     ...(environment ? { environment } : {}),
     ...(name ? { machine_name: name } : {}),
     ...(id ? { machine_id: id } : {}),
@@ -288,7 +288,7 @@ export async function deviceSignin(
     });
     if (reply.status === 0) {
       return failed(
-        `Can't reach Context Locker at ${api}. Check the internet connection and try again.`,
+        `Can't reach Resoludo at ${api}. Check the internet connection and try again.`,
       );
     }
     if (reply.status === 429) {
@@ -299,7 +299,7 @@ export async function deviceSignin(
     if (reply.status !== 200) {
       const said = text(reply.body, "error_description");
       return failed(
-        `Couldn't start the sign-in: ${said ? clean(said) : `Context Locker answered ${reply.status}.`}`,
+        `Couldn't start the sign-in: ${said ? clean(said) : `Resoludo answered ${reply.status}.`}`,
       );
     }
     const deviceCode = text(reply.body, "device_code") ?? "";
@@ -396,7 +396,7 @@ export async function deviceSignin(
       if (unreachable >= 3) {
         savePending(place, pending);
         return failed(
-          `Can't reach Context Locker at ${api}. Run this command again to keep waiting.`,
+          `Can't reach Resoludo at ${api}. Run this command again to keep waiting.`,
         );
       }
     } else {
@@ -421,7 +421,7 @@ export async function deviceSignin(
       } else if (error !== "authorization_pending") {
         savePending(place, pending);
         return failed(
-          `Context Locker answered ${reply.status}. Run this command again to keep waiting.`,
+          `Resoludo answered ${reply.status}. Run this command again to keep waiting.`,
         );
       }
     }
@@ -465,7 +465,7 @@ function tokensFrom(
 }
 
 /**
- * Connects one app with a one-time code the user made in Context Locker,
+ * Connects one app with a one-time code the user made in Resoludo,
  * for a connection they named, so there's nothing to approve. The code is
  * never printed.
  */
@@ -490,12 +490,12 @@ export async function claimCode(options: {
   });
   if (reply.status === 0) {
     return failed(
-      `Can't reach Context Locker at ${api}. Check the internet connection and try again.`,
+      `Can't reach Resoludo at ${api}. Check the internet connection and try again.`,
     );
   }
   if (reply.status === 400) {
     return failed(
-      "That code can't be used. It works once, for 15 minutes. Ask for a new one: the user makes it in Context Locker, from the connection's New code.",
+      "That code can't be used. It works once, for 15 minutes. Ask for a new one: the user makes it in Resoludo, from the connection's New code.",
     );
   }
   if (reply.status === 429) {
@@ -507,7 +507,7 @@ export async function claimCode(options: {
   if (reply.status !== 200 || !token || !TOKEN.test(token)) {
     const said = text(reply.body, "error_description");
     return failed(
-      `Couldn't connect with the code: ${said ? clean(said) : `Context Locker answered ${reply.status}.`}`,
+      `Couldn't connect with the code: ${said ? clean(said) : `Resoludo answered ${reply.status}.`}`,
     );
   }
   saveToken(place, app, token);

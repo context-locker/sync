@@ -1,10 +1,10 @@
 // A Claude cloud session never gets a device connection by mistake (G1-260):
 // the sync scripts' signin stops in Claude in Cowork unless told to connect
 // the sandbox on purpose, and says where it runs; the doctor offers to take
-// Context Locker off a computer whose connection was revoked, never to set it
+// Resoludo off a computer whose connection was revoked, never to set it
 // up again; and remove takes off what the sync wrote, its hook and the
 // install, once the user says yes, keeping what changed and the backups.
-// These run the real scripts against a fake Context Locker.
+// These run the real scripts against a fake Resoludo.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import {
@@ -40,13 +40,13 @@ const SHELLS = ["dash", "bash", "pwsh"].filter(
     spawnSync("sh", ["-c", `command -v ${shell}`]).status === 0 &&
     (!ONLY || ONLY.includes(shell)),
 );
-const BLOCK = "{claude}/rules/context-locker.md";
+const BLOCK = "{claude}/rules/resoludo.md";
 const COWORK = {
   CLAUDE_CODE_REMOTE: "true",
   CLAUDE_CODE_ENTRYPOINT: "remote_cowork",
 };
 
-/** A fake Context Locker: the global manifest, sign-in and the connection */
+/** A fake Resoludo: the global manifest, sign-in and the connection */
 class Fake {
   built = buildManifest({
     workspaceId: WORKSPACE,
@@ -55,7 +55,7 @@ class Fake {
         kind: "block",
         target: BLOCK,
         // As the compilers write a block, between its markers
-        text: "<!-- context-locker:start v1 -->\n## Context Locker\n\n- dates-with-year: Give dates with the year.\n<!-- context-locker:end -->\n",
+        text: "<!-- resoludo:start v1 -->\n## Resoludo\n\n- dates-with-year: Give dates with the year.\n<!-- resoludo:end -->\n",
         items: [],
       },
     ],
@@ -110,7 +110,7 @@ describe("signin in a Claude cloud session, the doctor and remove (G1-260)", () 
           if (fake.agent === "revoked") {
             json(401, {
               error: "connection_revoked",
-              message: "This connection was revoked in Context Locker.",
+              message: "This connection was revoked in Resoludo.",
             });
           } else {
             json(200, {
@@ -150,7 +150,7 @@ describe("signin in a Claude cloud session, the doctor and remove (G1-260)", () 
   function computer(shell: string, connected = true) {
     fake = new Fake();
     const home = mkdtempSync(join(work, "home-"));
-    const clHome = join(home, ".contextlocker");
+    const clHome = join(home, ".resoludo");
     mkdirSync(join(clHome, "claude-code"), { recursive: true });
     writeFileSync(join(clHome, "config"), `api=${baseUrl}\nsite=${baseUrl}\n`);
     if (connected) {
@@ -216,7 +216,7 @@ describe("signin in a Claude cloud session, the doctor and remove (G1-260)", () 
         assert.equal(stopped.status, 1, stopped.stdout + stopped.stderr);
         assert.match(
           stopped.stderr,
-          /this is a Claude cloud session, such as Cowork or Claude on the web\. It gets Context Locker from your account's Claude connector, which covers every chat, so device sync isn't needed here\. To connect this sandbox on purpose, add -?-[eE]nvironment cloud\./,
+          /this is a Claude cloud session, such as Cowork or Claude on the web\. It gets Resoludo from your account's Claude connector, which covers every chat, so device sync isn't needed here\. To connect this sandbox on purpose, add -?-[eE]nvironment cloud\./,
         );
         assert.equal(started().length, 0);
 
@@ -266,22 +266,17 @@ describe("signin in a Claude cloud session, the doctor and remove (G1-260)", () 
         assert.match(
           doctor.stdout,
           new RegExp(
-            `FAIL {2}The agent Claude Code on ${computerPattern(shell)} was revoked in Context Locker, so nothing syncs there any more\\. To take Context Locker off ${computerPattern(shell)}, run .*remove claude-code to see what it takes out, and only once the user says yes, run it again with -?-[yY]es\\.`,
+            `FAIL {2}The agent Claude Code on ${computerPattern(shell)} was revoked in Resoludo, so nothing syncs there any more\\. To take Resoludo off ${computerPattern(shell)}, run .*remove claude-code to see what it takes out, and only once the user says yes, run it again with -?-[yY]es\\.`,
           ),
         );
         assert.doesNotMatch(doctor.stdout, /signin claude-code/);
       });
 
-      it("takes Context Locker off the computer once the user says yes", async () => {
+      it("takes Resoludo off the computer once the user says yes", async () => {
         const machine = computer(shell);
         const synced = await run(shell, machine, ["claude-code", "--now"]);
         assert.equal(synced.status, 0, synced.stdout + synced.stderr);
-        const rules = join(
-          machine.home,
-          ".claude",
-          "rules",
-          "context-locker.md",
-        );
+        const rules = join(machine.home, ".claude", "rules", "resoludo.md");
         assert.ok(
           existsSync(rules),
           `the sync wrote its block: ${synced.stderr}`,
@@ -300,7 +295,7 @@ describe("signin in a Claude cloud session, the doctor and remove (G1-260)", () 
                     hooks: [
                       {
                         type: "command",
-                        command: `sh ~/.contextlocker/${scriptName(shell)} claude-code --hook`,
+                        command: `sh ~/.resoludo/${scriptName(shell)} claude-code --hook`,
                         timeout: 60,
                       },
                     ],
@@ -312,7 +307,7 @@ describe("signin in a Claude cloud session, the doctor and remove (G1-260)", () 
                     hooks: [
                       {
                         type: "command",
-                        command: `sh ~/.contextlocker/${scriptName(shell)} prompt claude-code`,
+                        command: `sh ~/.resoludo/${scriptName(shell)} prompt claude-code`,
                         timeout: 10,
                       },
                     ],
@@ -323,7 +318,7 @@ describe("signin in a Claude cloud session, the doctor and remove (G1-260)", () 
                     hooks: [
                       {
                         type: "command",
-                        command: `sh ~/.contextlocker/${scriptName(shell)} end claude-code`,
+                        command: `sh ~/.resoludo/${scriptName(shell)} end claude-code`,
                         timeout: 5,
                       },
                     ],
@@ -341,11 +336,11 @@ describe("signin in a Claude cloud session, the doctor and remove (G1-260)", () 
         const listed = await run(shell, machine, ["remove", "claude-code"]);
         assert.equal(listed.status, 0, listed.stdout + listed.stderr);
         assert.match(listed.stdout, /takes out:/);
-        assert.match(listed.stdout, /context-locker\.md/);
+        assert.match(listed.stdout, /resoludo\.md/);
         assert.match(listed.stdout, /session-start hook in .*settings\.json/);
         assert.match(listed.stdout, /per-prompt hook in .*settings\.json/);
         assert.match(listed.stdout, /session-end hook in .*settings\.json/);
-        assert.match(listed.stdout, /The agent stays in Context Locker/);
+        assert.match(listed.stdout, /The agent stays in Resoludo/);
         assert.ok(existsSync(rules));
         assert.ok(existsSync(machine.installed));
 
@@ -358,15 +353,15 @@ describe("signin in a Claude cloud session, the doctor and remove (G1-260)", () 
         assert.match(
           removed.stdout,
           new RegExp(
-            `Context Locker is off ${computerPattern(shell)} for Claude Code`,
+            `Resoludo is off ${computerPattern(shell)} for Claude Code`,
           ),
         );
-        assert.match(removed.stdout, /The agent stays in Context Locker/);
+        assert.match(removed.stdout, /The agent stays in Resoludo/);
         assert.ok(!existsSync(rules), "the block's own file is gone");
         assert.ok(!existsSync(join(machine.clHome, "claude-code")));
         assert.ok(!existsSync(machine.installed));
         assert.ok(!existsSync(join(machine.clHome, "config")));
-        // The user's own settings and hook stay; only Context Locker's goes
+        // The user's own settings and hook stay; only Resoludo's goes
         const left = JSON.parse(readFileSync(settings, "utf8"));
         assert.equal(left.theme, "dark");
         assert.deepEqual(left.hooks.SessionStart, [
@@ -378,7 +373,7 @@ describe("signin in a Claude cloud session, the doctor and remove (G1-260)", () 
         ]);
         // The backups stay, with a copy of what was taken out
         assert.ok(readdirSync(join(machine.clHome, "backups")).length > 0);
-        // No request went to Context Locker: the connection stays as it was
+        // No request went to Resoludo: the connection stays as it was
         assert.ok(
           !fake.requests.some(
             (r) => r.route.includes("revoke") || r.route.startsWith("DELETE"),
@@ -389,12 +384,7 @@ describe("signin in a Claude cloud session, the doctor and remove (G1-260)", () 
       it("keeps what changed since the sync wrote it", async () => {
         const machine = computer(shell);
         await run(shell, machine, ["claude-code", "--now"]);
-        const rules = join(
-          machine.home,
-          ".claude",
-          "rules",
-          "context-locker.md",
-        );
+        const rules = join(machine.home, ".claude", "rules", "resoludo.md");
         writeFileSync(
           rules,
           readFileSync(rules, "utf8").replace(
@@ -410,7 +400,7 @@ describe("signin in a Claude cloud session, the doctor and remove (G1-260)", () 
         assert.equal(removed.status, 0, removed.stdout + removed.stderr);
         assert.match(
           removed.stdout,
-          /It left:\n- Context Locker's part of .*context-locker\.md, which changed since the sync wrote it/,
+          /It left:\n- Resoludo's part of .*resoludo\.md, which changed since the sync wrote it/,
         );
         assert.ok(existsSync(rules));
       });

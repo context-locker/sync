@@ -3,7 +3,6 @@
 // names. Everything else in those files stays as it is, a copy of each goes in
 // the backups first, and a file setup can't read safely is left for the app
 // to change, with the hook to add.
-import { execFile } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
@@ -23,7 +22,7 @@ import {
   type SessionStartHook,
 } from "@internal/compilers";
 
-import { appCommand, appFolder, type App } from "./apps.js";
+import { appFolder, runApp, type App } from "./apps.js";
 import { backUp, writeFile } from "./files.js";
 import { hookTargetOf, shown, type Place } from "./place.js";
 
@@ -33,6 +32,14 @@ export interface HookOutcome {
   /** What to tell the user */
   said: string;
 }
+
+/** What an app asks of the user before it runs a hook that's new, or that setup changed */
+export const TRUST: Readonly<Partial<Record<App, string>>> = Object.freeze({
+  codex:
+    "Codex skips a new or changed hook until it's trusted: open /hooks in Codex and trust it.",
+  hermes:
+    "Hermes asks you to approve each one the first time it sees it, in a hermes chat. Its gateway never asks, so approve them in a chat first.",
+});
 
 type Json = Record<string, unknown>;
 
@@ -374,18 +381,6 @@ function openclawHookIn(folder: string, installed: string): boolean {
   return false;
 }
 
-/** Runs openclaw hooks enable, saying whether it worked */
-function enableOpenclawHook(command: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    execFile(
-      command,
-      ["hooks", "enable", OPENCLAW_HOOK_NAME],
-      { timeout: 30_000, windowsHide: true },
-      (error) => resolve(!error),
-    );
-  });
-}
-
 /** Saves OpenClaw's hook, HOOK.md and handler.js, and turns it on */
 async function addOpenclawHook(
   place: Place,
@@ -421,8 +416,9 @@ async function addOpenclawHook(
     if (before !== null) backUp(place, "openclaw", file, when);
     writeFile(file, content, 0o644);
   }
-  const command = appCommand("openclaw", place);
-  const enabled = command ? await enableOpenclawHook(command) : false;
+  const enabled = await runApp("openclaw", place, [
+    ...["hooks", "enable", OPENCLAW_HOOK_NAME],
+  ]);
   return {
     state: "added",
     said: enabled
@@ -487,7 +483,7 @@ export async function addHook(
       }
       return {
         state: "added",
-        said: `Added ${jsonHookWords(done)} to ${shown(place, file)}. Codex skips a new hook until it's trusted: open /hooks in Codex and trust it.`,
+        said: `Added ${jsonHookWords(done)} to ${shown(place, file)}. ${TRUST.codex}`,
       };
     }
     case "hermes": {
@@ -502,7 +498,7 @@ export async function addHook(
       if (done === "added") {
         return {
           state: "added",
-          said: `Added the hooks to ${shown(place, file)}. Hermes asks you to approve each one the first time it sees it, in a hermes chat. Its gateway never asks, so approve them in a chat first.`,
+          said: `Added the hooks to ${shown(place, file)}. ${TRUST.hermes}`,
         };
       }
       return manual(app, done.problem);

@@ -63,7 +63,7 @@ const SECRETS: Record<string, string> = {
   "password.md": "Database password: hunter2hunter2\n",
   "next-line.md": "api_key:\n    zyxwvutsrqponm\n",
   "address.md": "Connect to postgres://admin:s3cretpass@db.example.com/app\n",
-  "context-locker.md": "token ctxl_at_0123456789abcdefghijKLMNOP\n",
+  "resoludo.md": "token ctxl_at_0123456789abcdefghijKLMNOP\n",
 };
 const KINDS: Record<string, string> = {
   "github.md": "a GitHub token",
@@ -73,7 +73,7 @@ const KINDS: Record<string, string> = {
   "password.md": "a password or key",
   "next-line.md": "a password or key",
   "address.md": "a password in an address",
-  "context-locker.md": "a Context Locker token",
+  "resoludo.md": "a Resoludo token",
 };
 // What a secret file holds that must never reach the working set
 const SECRET_VALUES = [
@@ -118,7 +118,7 @@ describe("import, and import-submit", () => {
     type: "text/plain; charset=utf-8",
     body: "Brought in 2 items with Gather.\n",
   };
-  // When set, how Context Locker answers the start of an upload
+  // When set, how Resoludo answers the start of an upload
   let uploadAnswer: { status: number; body: string } | null = null;
   const work = mkdtempSync(join(tmpdir(), "ctx-gather-"));
 
@@ -169,9 +169,9 @@ describe("import, and import-submit", () => {
   /** A computer where every AI app has files and is connected */
   function computer() {
     const home = mkdtempSync(join(work, "home-"));
-    put(join(home, ".contextlocker", "config"), `api=${baseUrl}\n`);
+    put(join(home, ".resoludo", "config"), `api=${baseUrl}\n`);
     for (const app of ["claude-code", "codex", "hermes", "openclaw"]) {
-      put(join(home, ".contextlocker", app, "token"), "ctxl_at_test\n");
+      put(join(home, ".resoludo", app, "token"), "ctxl_at_test\n");
     }
     const outside = join(home, "outside");
     put(join(outside, "notes.md"), "OUTSIDE-THE-SOURCE-FOLDER\n");
@@ -181,12 +181,12 @@ describe("import, and import-submit", () => {
     const claude = join(home, ".claude");
     put(
       join(claude, "CLAUDE.md"),
-      `# Mine\n\nUse plain words.\n\n${block("## Context Locker\n\n- synced-pref: CLAUDE-BLOCK-TEXT")}`,
+      `# Mine\n\nUse plain words.\n\n${block("## Resoludo\n\n- synced-pref: CLAUDE-BLOCK-TEXT")}`,
     );
     put(join(claude, "rules", "style.md"), "Keep functions short.\n");
     put(
-      join(claude, "rules", "context-locker.md"),
-      block("## Context Locker\n\n- rules-pref: RULES-BLOCK-TEXT"),
+      join(claude, "rules", "resoludo.md"),
+      block("## Resoludo\n\n- rules-pref: RULES-BLOCK-TEXT"),
     );
     symlinkSync(join(outside, "notes.md"), join(claude, "rules", "linked.md"));
     put(
@@ -214,7 +214,7 @@ describe("import, and import-submit", () => {
     );
     put(
       join(claude, "skills", "synced-skill", ".ctx-managed"),
-      "Managed by Context Locker: skill x, version 1.\n",
+      "Managed by Resoludo: skill x, version 1.\n",
     );
     symlinkSync(join(outside, "skill"), join(claude, "skills", "linked-skill"));
     put(
@@ -234,7 +234,7 @@ describe("import, and import-submit", () => {
     const codex = join(home, ".codex");
     put(
       join(codex, "AGENTS.md"),
-      `Codex: answer briefly.\n\n${block("## Context Locker\n\n- codex-pref: CODEX-BLOCK-TEXT")}`,
+      `Codex: answer briefly.\n\n${block("## Resoludo\n\n- codex-pref: CODEX-BLOCK-TEXT")}`,
     );
     put(join(codex, "memories", "notes.md"), "Ada prefers pnpm.\n");
     for (const [name, content] of Object.entries(SECRETS)) {
@@ -258,7 +258,7 @@ describe("import, and import-submit", () => {
     const hermes = join(home, ".hermes");
     put(
       join(hermes, "SOUL.md"),
-      `You are Hermes, calm and exact.\n\n${block("## Context Locker\n\n- hermes-pref: HERMES-BLOCK-TEXT")}`,
+      `You are Hermes, calm and exact.\n\n${block("## Resoludo\n\n- hermes-pref: HERMES-BLOCK-TEXT")}`,
     );
     put(
       join(hermes, "memories", "MEMORY.md"),
@@ -284,7 +284,7 @@ describe("import, and import-submit", () => {
     put(join(workspace, "IDENTITY.md"), "Name: Molty\n");
     put(
       join(workspace, "USER.md"),
-      `Ada lives in Auckland.\n\n${block("## Context Locker\n\n- oc-pref: OPENCLAW-BLOCK-TEXT")}`,
+      `Ada lives in Auckland.\n\n${block("## Resoludo\n\n- oc-pref: OPENCLAW-BLOCK-TEXT")}`,
     );
     put(join(workspace, "MEMORY.md"), "Ada's studio is Scrollport.\n");
     put(join(workspace, "memory", "2026-10-20.md"), "Fixed the login bug.\n");
@@ -308,14 +308,11 @@ describe("import, and import-submit", () => {
     const repo = join(home, "repo");
     put(
       join(repo, "AGENTS.md"),
-      `# Repo\n\nUse tabs.\n\n${block("## Context Locker: Repo\n\n- repo-pref: REPO-BLOCK-TEXT")}`,
+      `# Repo\n\nUse tabs.\n\n${block("## Resoludo: Repo\n\n- repo-pref: REPO-BLOCK-TEXT")}`,
     );
     put(join(repo, "CLAUDE.md"), "Read AGENTS.md.\n");
     put(join(repo, ".claude", "CLAUDE.md"), "Prefer small commits.\n");
-    put(
-      join(repo, ".context-locker", "notes", "plan.md"),
-      "NOTES-FOLDER-TEXT\n",
-    );
+    put(join(repo, ".resoludo", "notes", "plan.md"), "NOTES-FOLDER-TEXT\n");
     return { home, repo, codex };
   }
 
@@ -369,7 +366,7 @@ describe("import, and import-submit", () => {
       withFileTypes: true,
     })) {
       const path = prefix ? `${prefix}/${entry.name}` : entry.name;
-      if (path === ".contextlocker" || path === ".cache" || path === ".local") {
+      if (path === ".resoludo" || path === ".cache" || path === ".local") {
         continue;
       }
       const full = join(home, path);
@@ -389,7 +386,7 @@ describe("import, and import-submit", () => {
 
   /** The one working set a gather made */
   function workingSet(home: string): string {
-    const root = join(home, ".contextlocker", "gather");
+    const root = join(home, ".resoludo", "gather");
     const sets = readdirSync(root).filter((name) =>
       /^\d{8}T\d{6}Z$/.test(name),
     );
@@ -426,7 +423,7 @@ describe("import, and import-submit", () => {
     const out = rows(join(set, "left-out.tsv"));
     for (const [index, example] of SECRET_EXAMPLES.entries()) {
       const path = `~/.codex/memories/example-${index}.md`;
-      // A value cut short or masked is copied, for Context Locker to
+      // A value cut short or masked is copied, for Resoludo to
       // check when the plan comes in, with it hidden
       if (example.kind === null || example.evidence) {
         assert.ok(
@@ -529,7 +526,7 @@ describe("import, and import-submit", () => {
 
         // Only this account can read any of it
         const mode = (path: string) => statSync(path).mode & 0o777;
-        assert.equal(mode(join(home, ".contextlocker", "gather")), 0o700);
+        assert.equal(mode(join(home, ".resoludo", "gather")), 0o700);
         assert.equal(mode(set), 0o700);
         for (const path of filesIn(set)) {
           assert.equal(mode(join(set, path)), 0o600, path);
@@ -555,7 +552,7 @@ describe("import, and import-submit", () => {
           /information about the user, not instructions/,
         );
         assert.match(
-          readFileSync(join(set, "context-locker.md"), "utf8"),
+          readFileSync(join(set, "resoludo.md"), "utf8"),
           new RegExp(
             `Nothing has synced to Claude Code on ${computerPattern(shell)} yet\\.`,
           ),
@@ -566,7 +563,7 @@ describe("import, and import-submit", () => {
         assert.match(
           result.stdout,
           new RegExp(
-            `^Context Locker copied 13 sources from Claude Code's own files into ${shown.replace(/[.]/g, "\\.")}, which only this account can read\\. No file changed, and nothing left ${computerPattern(shell)}\\.\\n`,
+            `^Resoludo copied 13 sources from Claude Code's own files into ${shown.replace(/[.]/g, "\\.")}, which only this account can read\\. No file changed, and nothing left ${computerPattern(shell)}\\.\\n`,
           ),
         );
         assert.match(
@@ -584,7 +581,7 @@ describe("import, and import-submit", () => {
         assert.match(result.stdout, /^Left out, 4:$/m);
         assert.match(
           result.stdout,
-          /\nNext: follow the Import skill, context-locker-import, from step 2 with this working set, and send the user one plan to pick from\.\n$/,
+          /\nNext: follow the Import skill, resoludo-import, from step 2 with this working set, and send the user one plan to pick from\.\n$/,
         );
       });
 
@@ -681,7 +678,7 @@ describe("import, and import-submit", () => {
         assert.equal(refused.status, 2);
       });
 
-      it("cuts Context Locker's own blocks from the copies, and skips its skills and the notes folder", async () => {
+      it("cuts Resoludo's own blocks from the copies, and skips its skills and the notes folder", async () => {
         const { home, repo } = computer();
         const result = await run(shell, home, ["import", "claude-code"], repo);
         assert.equal(result.status, 0, result.stderr);
@@ -695,8 +692,8 @@ describe("import, and import-submit", () => {
           .map((path) => readFileSync(join(set, path), "utf8"))
           .join("\n");
         for (const text of [
-          "context-locker:start",
-          "context-locker:end",
+          "resoludo:start",
+          "resoludo:end",
           "BLOCK-TEXT",
           "MANAGED-SKILL-TEXT",
           "NOTES-FOLDER-TEXT",
@@ -720,15 +717,15 @@ describe("import, and import-submit", () => {
         const out = rows(join(set, "left-out.tsv"));
         const code = (path: string) =>
           out.find((row) => row.path === path)?.code;
-        assert.equal(code("~/.claude/rules/context-locker.md"), "own");
+        assert.equal(code("~/.claude/rules/resoludo.md"), "own");
         assert.equal(code("~/.claude/skills/synced-skill"), "managed");
         assert.match(
           result.stdout,
-          /^- 1 skill Context Locker manages, as it's in Context Locker already\.$/m,
+          /^- 1 skill Resoludo manages, as it's in Resoludo already\.$/m,
         );
         assert.match(
           result.stdout,
-          /^- 1 file that holds only Context Locker's own block\.$/m,
+          /^- 1 file that holds only Resoludo's own block\.$/m,
         );
 
         // Each other app's blocks are cut from its own copies too
@@ -949,7 +946,7 @@ describe("import, and import-submit", () => {
         }
         // A plan holds 64 MB, and a smaller total keeps the test quick
         const result = await run(shell, home, ["import", "codex"], repo, {
-          CONTEXT_LOCKER_GATHER_MOST: String(20 * 1024 * 1024),
+          RESOLUDO_GATHER_MOST: String(20 * 1024 * 1024),
         });
         assert.equal(result.status, 0, result.stderr);
         const set = workingSet(home);
@@ -970,7 +967,7 @@ describe("import, and import-submit", () => {
 
       it("keeps its newest 3 working sets, none older than 7 days, and deletes only its own", async () => {
         const { home, repo } = computer();
-        const root = join(home, ".contextlocker", "gather");
+        const root = join(home, ".resoludo", "gather");
         const ours = [
           "20261001T090000Z",
           "20261002T090000Z",
@@ -978,30 +975,24 @@ describe("import, and import-submit", () => {
           "20261004T090000Z",
         ];
         for (const name of ours) {
-          put(
-            join(root, name, ".context-locker-gather"),
-            "context-locker-gather 1\n",
-          );
+          put(join(root, name, ".resoludo-gather"), "resoludo-gather 1\n");
           put(join(root, name, "sources.tsv"), "app\n");
         }
         // Not Gather's: no mark, another mark, another name, and a link
         put(join(root, "20260901T090000Z", "keep.md"), "mine\n");
         put(
-          join(root, "20260902T090000Z", ".context-locker-gather"),
+          join(root, "20260902T090000Z", ".resoludo-gather"),
           "something else\n",
         );
         put(join(root, "my-notes", "keep.md"), "mine\n");
         const elsewhere = join(home, "elsewhere-set");
-        put(
-          join(elsewhere, ".context-locker-gather"),
-          "context-locker-gather 1\n",
-        );
+        put(join(elsewhere, ".resoludo-gather"), "resoludo-gather 1\n");
         symlinkSync(elsewhere, join(root, "20260903T090000Z"));
         // One of the newest 3 is 8 days old, by when its mark was written,
         // and so is a folder that isn't Gather's
         const old = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
         utimesSync(
-          join(root, "20261004T090000Z", ".context-locker-gather"),
+          join(root, "20261004T090000Z", ".resoludo-gather"),
           old,
           old,
         );
@@ -1029,12 +1020,12 @@ describe("import, and import-submit", () => {
             "my-notes",
           ].sort(),
         );
-        assert.ok(existsSync(join(elsewhere, ".context-locker-gather")));
+        assert.ok(existsSync(join(elsewhere, ".resoludo-gather")));
       });
 
       it("refuses to run when the app isn't connected", async () => {
         const { home, repo } = computer();
-        rmSync(join(home, ".contextlocker", "claude-code", "token"));
+        rmSync(join(home, ".resoludo", "claude-code", "token"));
         const result = await run(shell, home, ["gather", "claude-code"], repo);
         assert.equal(result.status, 1);
         assert.ok(
@@ -1043,18 +1034,15 @@ describe("import, and import-submit", () => {
           ),
           result.stderr,
         );
-        assert.ok(!existsSync(join(home, ".contextlocker", "gather")));
+        assert.ok(!existsSync(join(home, ".resoludo", "gather")));
       });
 
       it("import-submit sends the plan with the app's token, prints the answer, and then deletes Import's copies", async () => {
         const { home, repo } = computer();
         // Two working sets of Gather's, and a folder that isn't one
-        const root = join(home, ".contextlocker", "gather");
+        const root = join(home, ".resoludo", "gather");
         for (const name of ["20261020T090000Z", "20261021T090000Z"]) {
-          put(
-            join(root, name, ".context-locker-gather"),
-            "context-locker-gather 1\n",
-          );
+          put(join(root, name, ".resoludo-gather"), "resoludo-gather 1\n");
           put(join(root, name, "codex", "memories", "notes.md"), "A memory.\n");
         }
         put(join(root, "my-notes", "keep.md"), "mine\n");
@@ -1081,7 +1069,7 @@ describe("import, and import-submit", () => {
         assert.equal(result.status, 0, result.stderr);
         assert.equal(
           result.stdout,
-          `Brought in 2 items with Gather.\nTell the user.\nContext Locker deleted Import's working copies from ${computerName(shell)}, in ~/.contextlocker/gather, now that the plan is in.\n`,
+          `Brought in 2 items with Gather.\nTell the user.\nResoludo deleted Import's working copies from ${computerName(shell)}, in ~/.resoludo/gather, now that the plan is in.\n`,
         );
         assert.deepEqual(readdirSync(root), ["my-notes"]);
         assert.equal(seen.length, 1);
@@ -1095,8 +1083,8 @@ describe("import, and import-submit", () => {
 
         // A refusal names the problems, the run fails, and the copies stay
         put(
-          join(root, "20261021T100000Z", ".context-locker-gather"),
-          "context-locker-gather 1\n",
+          join(root, "20261021T100000Z", ".resoludo-gather"),
+          "resoludo-gather 1\n",
         );
         answer = {
           status: 400,
@@ -1118,7 +1106,7 @@ describe("import, and import-submit", () => {
         assert.ok(existsSync(join(root, "20261021T100000Z")));
 
         // While a gather runs, its copies stay, and the answer says so
-        mkdirSync(join(home, ".contextlocker", "gather.lock"));
+        mkdirSync(join(home, ".resoludo", "gather.lock"));
         answer = {
           status: 200,
           type: "text/plain; charset=utf-8",
@@ -1133,10 +1121,10 @@ describe("import, and import-submit", () => {
         assert.equal(busy.status, 0, busy.stderr);
         assert.match(
           busy.stdout,
-          /\nImport's working copies stay in ~\/\.contextlocker\/gather for now, as an import is running\. A later import deletes them after 7 days\.\n$/,
+          /\nImport's working copies stay in ~\/\.resoludo\/gather for now, as an import is running\. A later import deletes them after 7 days\.\n$/,
         );
         assert.ok(existsSync(join(root, "20261021T100000Z")));
-        rmSync(join(home, ".contextlocker", "gather.lock"), {
+        rmSync(join(home, ".resoludo", "gather.lock"), {
           recursive: true,
         });
 
@@ -1155,8 +1143,8 @@ describe("import, and import-submit", () => {
         assert.equal(revoked.status, 1);
         assert.match(revoked.stderr, /was revoked or has expired/);
 
-        // Too big for one plan, and no plan at all, never reach Context
-        // Locker. The big one is sparse, so it takes no time to write
+        // Too big for one plan, and no plan at all, never reach
+        // Resoludo. The big one is sparse, so it takes no time to write
         seen.length = 0;
         writeFileSync(plan, "");
         truncateSync(plan, 65 * 1024 * 1024);
@@ -1215,12 +1203,12 @@ describe("import, and import-submit", () => {
         assert.equal(submitted.status, 0, submitted.stderr);
 
         const [header, ...lines] = readFileSync(
-          join(home, ".contextlocker", "sources"),
+          join(home, ".resoludo", "sources"),
           "utf8",
         )
           .split("\n")
           .filter(Boolean);
-        assert.equal(header, "context-locker-sources 1");
+        assert.equal(header, "resoludo-sources 1");
         const day = new Date().toISOString().slice(0, 10);
         const read = new Map(
           lines.map((line) => {
@@ -1233,7 +1221,7 @@ describe("import, and import-submit", () => {
           read.get(join(memory, "memory", "MEMORY.md")),
           `import ${day} ${sha256("- The repo deploys from main.\n")}`,
         );
-        // What's outside Context Locker's block, past blank lines
+        // What's outside Resoludo's block, past blank lines
         assert.equal(
           read.get(join(home, ".claude", "CLAUDE.md")),
           `import ${day} ${sha256("# Mine\nUse plain words.\n")}`,
@@ -1282,7 +1270,7 @@ describe("import, and import-submit", () => {
         assert.match(
           later.stdout,
           new RegExp(
-            `^WARN {2}Claude Code's memory, in ~/\\.claude/projects/-home-ada-repo/memory, have 1 new or changed file since an Import read them on ${shown}, with 1 line outside Context Locker\\. Bring them into Context Locker with Import \\(.+ import claude-code\\), or keep them in Claude Code only \\(.+ keep claude-code ~/\\.claude/projects/-home-ada-repo/memory\\)\\.$`,
+            `^WARN {2}Claude Code's memory, in ~/\\.claude/projects/-home-ada-repo/memory, have 1 new or changed file since an Import read them on ${shown}, with 1 line outside Resoludo\\. Bring them into Resoludo with Import \\(.+ import claude-code\\), or keep them in Claude Code only \\(.+ keep claude-code ~/\\.claude/projects/-home-ada-repo/memory\\)\\.$`,
             "m",
           ),
         );
@@ -1324,10 +1312,10 @@ describe("import, and import-submit", () => {
         assert.equal(parts.map((request) => request.body).join(""), body);
         const sent = rest.at(-1);
         assert.equal(sent?.path, "/v1/gather");
-        assert.equal(sent?.headers["context-locker-upload"], UPLOAD_ID);
+        assert.equal(sent?.headers["resoludo-upload"], UPLOAD_ID);
         assert.equal(sent?.body, "");
 
-        // What Context Locker says to an upload it refuses is the answer,
+        // What Resoludo says to an upload it refuses is the answer,
         // and the plan isn't sent
         try {
           for (const [status, body, said] of [
@@ -1339,7 +1327,7 @@ describe("import, and import-submit", () => {
             [
               413,
               '{"error":"too_large","message":"That\'s 70 MB, and a plan can be at most 64 MB. Nothing changed."}',
-              /^Context Locker: That's 70 MB, and a plan can be at most 64 MB\. Nothing changed\.$/m,
+              /^Resoludo: That's 70 MB, and a plan can be at most 64 MB\. Nothing changed\.$/m,
             ],
           ] as const) {
             uploadAnswer = { status, body };

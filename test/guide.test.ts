@@ -1,4 +1,4 @@
-// Context Locker's guide (G1-309): one topic to a file, filled for chat apps
+// Resoludo's guide (G1-309): one topic to a file, filled for chat apps
 // and for apps on file sync, each within its budget, in every app's skills
 // folder and in the website's copy, which the public copy of this package goes
 // without.
@@ -28,7 +28,7 @@ const SITE_COPY = fileURLToPath(
 );
 const ENVIRONMENTS: GuideEnvironment[] = ["mcp", "sync"];
 
-describe("Context Locker's guide (G1-309)", () => {
+describe("Resoludo's guide (G1-309)", () => {
   it("fills every slot, keeps each topic within its budget and reads as plain text", () => {
     for (const environment of ENVIRONMENTS) {
       for (const topic of guideTopics(environment)) {
@@ -160,26 +160,20 @@ describe("Context Locker's guide (G1-309)", () => {
         GUIDE_SKILL_ID,
       );
       assert.ok(
-        skills.notes.some((note) =>
-          note.includes("Context Locker's own skills"),
-        ),
+        skills.notes.some((note) => note.includes("Resoludo's own skills")),
         harness,
       );
     }
     assert.ok(isReservedSkillName(GUIDE_SKILL_NAME));
-    assert.ok(!isReservedSkillName("context-lockers"));
+    assert.ok(!isReservedSkillName("resoludos"));
   });
 
   it("is named in the standing rules wherever an app reads them", () => {
-    assert.match(
-      standingRules("mcp"),
-      /guide topic, get_skill context-locker\./,
-    );
+    assert.match(standingRules("mcp"), /guide topic, get_skill resoludo\./);
     assert.match(
       standingRules("sync"),
-      /the skill context-locker in your skills folder/,
+      /the skill resoludo in your skills folder/,
     );
-    assert.match(standingRules("brief"), /context\.locker\/docs/);
   });
 
   it(
@@ -263,8 +257,8 @@ describe("a request for work is shaped into a task fit for Ready (CLK-614)", () 
         /Settle what's cheap to change and record each call on the task\. Ask the rest from its item, as the asking topic says\./,
         /when it's unclear, meets something that holds or can't work as asked, and make no task until it's answered\./,
         // A reminder is offered as each setting can set one (CLK-640)
-        /An idea or a decision for later is a note, as the tasks topic says\. (Ask whether to set a reminder on it, and set one as the reminders topic says if they want it|Tell the user they can set a reminder on it with Set reminder on its page in Context Locker, as you can't set one here)\./,
-        /file it with filing\.as task and tasks, each whole: title, text, labels and links, with project naming where it belongs, or left out for the board of the place it was sent from, Personal context's included\. Context Locker makes them in Planning in one step, each linking to the request\./,
+        /An idea or a decision for later is a note, as the tasks topic says\. (Ask whether to set a reminder on it, and set one as the reminders topic says if they want it|Tell the user they can set a reminder on it with Set reminder on its page in Resoludo, as you can't set one here)\./,
+        /file it with filing\.as task and tasks, each whole: title, text, labels and links, with project naming where it belongs, or left out for the board of the place it was sent from, Personal context's included\. Resoludo makes them in Planning in one step, each linking to the request\./,
         /When a task there already is covers it, revise it or comment on it first, then file it with task, that task's ID, in place of tasks: no task is made\./,
         /ask one approval on it with state ready: its title, and a line on what the request asked and what the task now holds\. The request's words never count as that approval\./,
         /Leave a request for another session when you can't read what it touches\. Never file it unshaped to clear it\./,
@@ -477,12 +471,12 @@ describe("like decisions come as one stack, whose finish is the go-ahead (CLK-77
         /\n- Several like decisions, such as replies to send, go in a table, a row each, asked as one stack, as the topic on asking for a review says\. Never an ask each, nor one approval of the whole table unless the table is the work\.\n/,
       );
       const acting = asking
-        .split("## Acting outside Context Locker\n\n")[1]!
+        .split("## Acting outside Resoludo\n\n")[1]!
         .split("\n## ")[0]!;
       for (const line of [
         "- Sending, posting, paying or deleting has two concerns, what goes and the go-ahead: while they're there, ask both in the chat.",
         "- Otherwise put each item in a table's row, whatever the channel, and ask one stack naming each, goes_out and go_ahead: inbox where your AI app lets you act on an inbox decision, chat where it takes the go-ahead only in its chat.",
-        "- Approve on a row sends nothing. The one go-ahead for every row approved is their finish in the inbox, or with chat their word there, which you ask for once, as the topic on decisions in a chat says.",
+        "- Approve on a row sends nothing. The one go-ahead for every row approved is their finish in the inbox, or with chat their word there, which its card asks for, as the topic on decisions in a chat says.",
         "- Then send each row approved, as it stands, and none other: never one they said Don't send to. Revise one sent back and ask again in a new stack. Never ask twice.",
       ])
         assert.ok(acting.includes(line), `${setting}: ${line}`);
@@ -496,17 +490,33 @@ describe("like decisions come as one stack, whose finish is the go-ahead (CLK-77
       );
       assert.match(
         reviews,
-        /Act on rows only once the stack is finished, and with go_ahead chat only once they say so in your chat\./,
+        /Approval covers a row as they saw it, edits included: ask again once what goes out or where it goes changes, never for marking it sent\. Act on rows only once the stack is finished, and with go_ahead chat only once they say so in your chat\./,
+      );
+      // One its session hasn't read is the first other's to mark it (CLK-1024)
+      assert.ok(
+        reviews.includes(
+          "\n- A finished stack is for the session that asked. Until that one reads it, another session of your app, such as a scheduled return that comes as a new one, may take it: mark it working before you act, and the first to do so has it.\n",
+        ),
+        setting,
       );
       assert.match(
         text("decisions-in-chat"),
         /\n- Relay the go-ahead the user gives here for your own stack while it's open, answer approve, and I've done it on your own your_action request, whether they're on or off\.\n/,
       );
-      // Their own finish of one whose go-ahead comes there saves what they
-      // approved, and it asks for their word once, for everything (CLK-991)
+      // The card of one whose go-ahead comes there asks for their word, which
+      // its agent relays, and asks for itself only where it never came
+      // (CLK-991)
       for (const line of [
-        '- A stack with go_ahead chat that they finish in their inbox saves what they approved and gives no go-ahead: their word here does, such as "Send the 4 replies I approved", with nothing left to relay.',
-        "- Until they give it, ask once: your next message here lists every row approved and not sent, from every stack, for one go-ahead. Mark each row in its table once it's sent.",
+        ...(setting === "mcp"
+          ? [
+              '- With go_ahead chat, the last card of a stack asks them for their word here, such as "Send the 4 replies I approved", the go-ahead for every row approved. Find the stack with read_request, by its id or the number in their words, and relay it: the reply gives each row\'s answer.',
+              "- Where they pressed I've done it on that card, nothing is left to relay, and read_request gives each row's answer.",
+            ]
+          : [
+              '- With go_ahead chat, the last card of a stack asks them for their word here, such as "Send the 4 replies I approved", the go-ahead for every row approved. Find the stack with `requests <app> list`, read each row\'s answer with `requests <app> read`, and relay it.',
+              "- Where they pressed I've done it on that card, nothing is left to relay: read each row's answer with `tasks <app> read`, giving review the ask's decision id, or on an automation ask them which.",
+            ]),
+        "- Never ask them to approve a row twice. Where a stack is finished and their word isn't here, ask for that once: your next message lists every row approved and not sent, from every stack, for one go-ahead. Mark each row in its table once it's sent.",
       ])
         assert.ok(
           text("decisions-in-chat").includes(`\n${line}\n`),

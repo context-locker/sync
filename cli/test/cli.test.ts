@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join, sep } from "node:path";
 import { after, describe, it } from "node:test";
 
-import { appList, namesOf, selectApp } from "../src/apps.js";
+import { appFolder, appList, namesOf, selectApp } from "../src/apps.js";
 import { main, parse } from "../src/cli.js";
-import { apiOf, placeFrom, shown } from "../src/place.js";
+import { apiOf, ownPath, placeFrom, shown } from "../src/place.js";
 import { importNext } from "../src/setup.js";
 
 const work = mkdtempSync(join(tmpdir(), "ctx-cli-unit-"));
@@ -73,7 +73,7 @@ describe("the command line", () => {
   it("shows help and the version", async () => {
     const lines: string[] = [];
     assert.equal(await main([], (line) => lines.push(line)), 0);
-    assert.match(lines.join("\n"), /npx context-locker setup \[options\]/);
+    assert.match(lines.join("\n"), /npx resoludo setup \[options\]/);
     assert.match(lines.join("\n"), /claude-code, codex, hermes or openclaw/);
     lines.length = 0;
     assert.equal(await main(["--version"], (line) => lines.push(line)), 0);
@@ -97,26 +97,21 @@ describe("finding the apps", () => {
     assert.equal(appList(), "claude-code, codex, hermes or openclaw");
   });
 
-  it("finds Context Locker's folder and API as the sync scripts do", () => {
+  it("finds Resoludo's folder and API as the sync scripts do", () => {
     const home = mkdtempSync(join(work, "home-"));
     const place = placeFrom({ HOME: home }, "linux");
-    assert.equal(place.clHome, join(home, ".contextlocker"));
+    assert.equal(place.clHome, join(home, ".resoludo"));
     assert.equal(place.usualHome, true);
-    assert.equal(apiOf(place), "https://api.context.locker");
+    assert.equal(apiOf(place), "https://api.resoludo.com");
     mkdirSync(place.clHome);
     writeFileSync(join(place.clHome, "config"), "api=http://localhost:4000/\n");
     assert.equal(apiOf(place), "http://localhost:4000");
     assert.equal(
-      apiOf(
-        placeFrom(
-          { HOME: home, CONTEXT_LOCKER_API: "https://x.test" },
-          "linux",
-        ),
-      ),
+      apiOf(placeFrom({ HOME: home, RESOLUDO_API: "https://x.test" }, "linux")),
       "https://x.test",
     );
     const elsewhere = placeFrom(
-      { HOME: home, CONTEXT_LOCKER_HOME: join(work, "locker") },
+      { HOME: home, RESOLUDO_HOME: join(work, "locker") },
       "linux",
     );
     assert.equal(elsewhere.usualHome, false);
@@ -125,6 +120,28 @@ describe("finding the apps", () => {
       "~/.claude/settings.json",
     );
     assert.equal(shown(place, "/etc/hosts"), "/etc/hosts");
+  });
+
+  it("takes the programs a project brings off the PATH, wherever npx puts them", () => {
+    const own = [join(work, "bin"), join(work, "node_modules", "tool", "bin")];
+    const brought = join("node_modules", ".bin");
+    assert.equal(
+      ownPath(
+        [join(work, brought), own[0], brought, own[1], `${brought}${sep}`].join(
+          delimiter,
+        ),
+      ),
+      own.join(delimiter),
+    );
+  });
+
+  it("finds Hermes's folder as the sync scripts do, in the app data on Windows", () => {
+    const hermes = (env: NodeJS.ProcessEnv, platform: NodeJS.Platform) =>
+      appFolder("hermes", placeFrom(env, platform));
+    assert.equal(hermes({ HOME: work }, "darwin"), join(work, ".hermes"));
+    const data = { LOCALAPPDATA: work };
+    assert.equal(hermes(data, "win32"), join(work, "hermes"));
+    assert.equal(hermes({ ...data, HERMES_HOME: "h" }, "win32"), "h");
   });
 });
 
@@ -171,11 +188,11 @@ describe("setup's last line on importing", () => {
   it("says how to import the app's own files, unless the user ticked Bring in, as the session start says it (G1-89, G1-206, G1-277)", () => {
     assert.match(
       importNext(false),
-      /^To bring in what your agent already knows from its own files, ask it to follow Context Locker's Import skill, context-locker-import\./,
+      /^To bring in what your agent already knows from its own files, ask it to follow Resoludo's Import skill, resoludo-import\./,
     );
     assert.equal(
       importNext(true),
-      "Next, the user asked for what you already know, from your own files, to come into Context Locker. Do it in this session, before other work or once the step in hand is done: follow the skill context-locker-import, which asks the user nothing, and tell them in a line that it's on its way.",
+      "Next, the user asked for what you already know, from your own files, to come into Resoludo. Do it in this session, before other work or once the step in hand is done: follow the skill resoludo-import, which asks the user nothing, and tell them in a line that it's on its way.",
     );
   });
 });

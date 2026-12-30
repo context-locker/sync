@@ -41,7 +41,7 @@ const playbook = (count: number) =>
 
 const block = (preferences: PreferenceInput[], budget: number) =>
   renderBlock({
-    title: "## Context Locker",
+    title: "## Resoludo",
     intro: "Your preferences.",
     preferences,
     budget,
@@ -61,8 +61,8 @@ describe("a preference's first sentence (G1-336)", () => {
       ],
       ["Never force-push!", "Never force-push!", ""],
       [
-        "Read context.locker first. Then work.",
-        "Read context.locker first.",
+        "Read resoludo.com first. Then work.",
+        "Read resoludo.com first.",
         " Then work.",
       ],
       [

@@ -28,6 +28,11 @@ export {
 } from "./compile.js";
 export type { PlaybookSize } from "./compile.js";
 export {
+  FIRST_NAMED_SCRIPT,
+  earlierTarget,
+  underEarlierName,
+} from "./earlier-name.js";
+export {
   IMPORT_PLAN_EXAMPLE,
   IMPORT_SKILL_DESCRIPTION,
   IMPORT_NOW,
@@ -36,7 +41,6 @@ export {
   IMPORT_SKILL_MODEL,
   IMPORT_SKILL_NAME,
   IMPORT_SKILL_VERSION,
-  LEGACY_IMPORT_SKILL_NAME,
   RESERVED_SKILL_PREFIX,
   importSkill,
   importSkillFiles,
@@ -196,6 +200,7 @@ export type {
 export {
   CHAT_QUIET_MINUTES,
   CONNECTION_SLOTS,
+  IDLE_REPLY,
   MEMORY_HOME_WORDS,
   REGARDLESS_RULES,
   RULE_FILLS,

@@ -3,7 +3,7 @@
 // another persistent agent is a new entry rather than new code. Once the
 // person brings them in, each file there maps onto one note in its
 // connection's memory, in the app's own format, both ways. A file that also
-// holds Context Locker's block has one owner, the sync: its note holds the
+// holds Resoludo's block has one owner, the sync: its note holds the
 // text outside the block, and the sync builds the file from that and the
 // block, as Hermes's SOUL.md and OpenClaw's workspace AGENTS.md do. Each
 // app's places are in its entry in DEVICE_APPS; the sync scripts hold the

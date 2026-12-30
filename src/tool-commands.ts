@@ -42,7 +42,7 @@ export const TOOL_COMMANDS: Readonly<Record<string, ToolCommand>> =
     fix_list: { command: "fix" },
     mark_fix: { command: "fix --done|--skip|--working|--waiting" },
     remind: {
-      none: "The user sets reminders in Context Locker.",
+      none: "The user sets reminders in Resoludo.",
     },
     message: { command: "message" },
     record_skill_source: { command: "skills source" },

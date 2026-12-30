@@ -1,10 +1,10 @@
 // How the sync scripts take the newest one (G1-112, CLK-531): a sync does it
 // once its own work is done, asking nobody, and the update command does it by
-// hand. Each takes it from where setup publishes it, only when Context Locker
-// says this one can, and only when it matches the SHA-256 Context Locker gives
+// hand. Each takes it from where setup publishes it, only when Resoludo
+// says this one can, and only when it matches the SHA-256 Resoludo gives
 // for it, is the version named and starts here, keeping the old one beside it
 // and changing nothing else. One a sync can't take is said once, and the
-// doctor names it. These run the real scripts against a fake Context Locker
+// doctor names it. These run the real scripts against a fake Resoludo
 // that also plays the website.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
@@ -70,7 +70,7 @@ interface Answer {
   body: Buffer | string;
 }
 
-/** A fake Context Locker, which also serves setup's files as the website does */
+/** A fake Resoludo, which also serves setup's files as the website does */
 class Fake {
   /** What GET /v1/sync/script answers */
   script: Answer = { status: 200, body: `script ${SYNC_SCRIPT_VERSION}\n` };
@@ -158,18 +158,18 @@ describe("the sync scripts' update command", () => {
     shell === "pwsh" ? "sync.ps1" : "sync.sh";
   const runLine = (shell: string) =>
     shell === "pwsh"
-      ? "pwsh -NoProfile -File ~/.contextlocker/sync.ps1"
-      : "sh ~/.contextlocker/sync.sh";
+      ? "pwsh -NoProfile -File ~/.resoludo/sync.ps1"
+      : "sh ~/.resoludo/sync.sh";
   const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
   /**
    * A computer with Codex connected, and this script saved where setup puts
-   * it, owner-only, with the website at Context Locker's own address
+   * it, owner-only, with the website at Resoludo's own address
    */
   function computer(shell: string) {
     fake = new Fake();
     const home = mkdtempSync(join(work, "home-"));
-    const clHome = join(home, ".contextlocker");
+    const clHome = join(home, ".resoludo");
     mkdirSync(join(clHome, "codex"), { recursive: true });
     writeFileSync(join(clHome, "config"), `api=${baseUrl}\nsite=${baseUrl}\n`);
     writeFileSync(join(clHome, "codex", "token"), "ctxl_at_test\n", {
@@ -182,7 +182,7 @@ describe("the sync scripts' update command", () => {
     return { home, clHome, installed };
   }
 
-  /** Publishes a script on the fake website, and has Context Locker name it */
+  /** Publishes a script on the fake website, and has Resoludo name it */
   function publish(shell: string, bytes: Buffer, hash = sha256(bytes)) {
     fake.site.set(`/setup/v${SETUP}/${scriptName(shell)}`, {
       status: 200,
@@ -290,7 +290,7 @@ describe("the sync scripts' update command", () => {
         assert.equal(synced.status, 0, synced.stdout + synced.stderr);
         assert.ok(
           synced.stdout.includes(
-            `Context Locker: version ${NEXT} of the sync script is out, but this computer's stays at version ${SYNC_SCRIPT_VERSION}, as ${baseUrl}/setup/v${SETUP}/${scriptName(shell)} answered 404. It keeps working. Tell the user why, or offer to set Context Locker up again for them: once they say yes, download the newest steps with \`curl -fsSL https://context.locker/setup/SKILL.md\` and follow them.\n`,
+            `Resoludo: version ${NEXT} of the sync script is out, but this computer's stays at version ${SYNC_SCRIPT_VERSION}, as ${baseUrl}/setup/v${SETUP}/${scriptName(shell)} answered 404. It keeps working. Tell the user why, or offer to set Resoludo up again for them: once they say yes, download the newest steps with \`curl -fsSL https://resoludo.com/setup/SKILL.md\` and follow them.\n`,
           ),
           synced.stdout,
         );
@@ -318,7 +318,7 @@ describe("the sync scripts' update command", () => {
         assert.equal(setUp.status, 0, setUp.stdout + setUp.stderr);
         assert.ok(
           setUp.stdout.includes(
-            "Context Locker: a newer version of its sync script is out. When it suits the user, offer to set Context Locker up again for them: once they say yes, download the newest steps with `curl -fsSL https://context.locker/setup/SKILL.md` and follow them. The one installed keeps working until then.\n",
+            "Resoludo: a newer version of its sync script is out. When it suits the user, offer to set Resoludo up again for them: once they say yes, download the newest steps with `curl -fsSL https://resoludo.com/setup/SKILL.md` and follow them. The one installed keeps working until then.\n",
           ),
           setUp.stdout,
         );
@@ -336,7 +336,7 @@ describe("the sync scripts' update command", () => {
         assert.equal(updated.status, 0, updated.stdout + updated.stderr);
         assert.equal(
           updated.stdout,
-          `Context Locker: the sync script is now version ${NEXT}, from ${baseUrl}/setup/v${SETUP}/${scriptName(shell)}. Version ${SYNC_SCRIPT_VERSION} is kept at ${machine.installed}.previous, and nothing else changed.\n`,
+          `Resoludo: the sync script is now version ${NEXT}, from ${baseUrl}/setup/v${SETUP}/${scriptName(shell)}. Version ${SYNC_SCRIPT_VERSION} is kept at ${machine.installed}.previous, and nothing else changed.\n`,
         );
         assert.equal(updated.stderr, "");
         assert.deepEqual(readFileSync(machine.installed), next);
@@ -359,7 +359,7 @@ describe("the sync scripts' update command", () => {
         assert.equal(again.status, 0, again.stdout + again.stderr);
         assert.equal(
           again.stdout,
-          `Context Locker: the sync script is up to date, at version ${NEXT}.\n`,
+          `Resoludo: the sync script is up to date, at version ${NEXT}.\n`,
         );
         assert.deepEqual(readFileSync(`${machine.installed}.previous`), old);
       });
@@ -392,7 +392,7 @@ describe("the sync scripts' update command", () => {
           {
             why: "a different file",
             set: () => publish(shell, next, sha256("something else")),
-            says: /doesn't match the SHA-256 Context Locker gives for version \d+, so the sync script stays as it is\./,
+            says: /doesn't match the SHA-256 Resoludo gives for version \d+, so the sync script stays as it is\./,
           },
           {
             why: "another version",
@@ -428,7 +428,7 @@ describe("the sync scripts' update command", () => {
             set: () => {
               fake.script = { status: 200, body: `script ${NEXT}\n` };
             },
-            says: /version \d+ of the sync script needs more than the script, such as a new hook, so update can't take it\. Offer to set Context Locker up again for the user: once they say yes, download the newest steps with `curl -fsSL https:\/\/context\.locker\/setup\/SKILL\.md` and follow them\./,
+            says: /version \d+ of the sync script needs more than the script, such as a new hook, so update can't take it\. Offer to set Resoludo up again for the user: once they say yes, download the newest steps with `curl -fsSL https:\/\/resoludo\.com\/setup\/SKILL\.md` and follow them\./,
           },
           {
             why: "a connection that's gone",
@@ -479,11 +479,11 @@ describe("the sync scripts' update command", () => {
         assert.equal(mismatch.status, 1);
         assert.ok(
           mismatch.stderr.includes(
-            `Context Locker: the sync script at ${other.installed} is version ${NEXT}, and this one is version ${SYNC_SCRIPT_VERSION}. Run the one there: ${runLine(shell)} update codex`,
+            `Resoludo: the sync script at ${other.installed} is version ${NEXT}, and this one is version ${SYNC_SCRIPT_VERSION}. Run the one there: ${runLine(shell)} update codex`,
           ),
           mismatch.stderr,
         );
-        // None of them asks Context Locker or the website anything
+        // None of them asks Resoludo or the website anything
         assert.deepEqual(fake.requests, []);
 
         // A link, as a dotfiles setup might make
@@ -497,7 +497,7 @@ describe("the sync scripts' update command", () => {
         assert.equal(link.status, 1);
         assert.match(
           link.stderr,
-          /is a link, so update leaves it as it is\. Set Context Locker up again from https:\/\/context\.locker\/setup instead\./,
+          /is a link, so update leaves it as it is\. Set Resoludo up again from https:\/\/resoludo\.com\/setup instead\./,
         );
         assert.deepEqual(
           readFileSync(target),

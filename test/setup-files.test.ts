@@ -1,5 +1,5 @@
 // The website serves pinned copies of the setup steps and the sync scripts at
-// context.locker/setup/<version>/. A published version never changes, the
+// resoludo.com/setup/<version>/. A published version never changes, the
 // newest one matches the scripts here, and every version names the hashes of
 // its own files. The public copy of this package has the versions beside it, and
 // no website.
@@ -106,17 +106,19 @@ describe("the published setup files", () => {
     it(`name the hashes of their own scripts in ${version}`, () => {
       const dir = `${SITE}setup/${version}/`;
       const skill = readFileSync(`${dir}SKILL.md`, "utf8");
+      // One from before the name is as it came out (CLK-1026)
+      const site = skill.includes("https://resoludo.com/")
+        ? "resoludo.com"
+        : "context.locker";
       assert.match(
         skill,
-        /^---\nname: context-locker-setup\ndescription: .+\n---\n/,
+        /^---\nname: [a-z]+(?:-locker)?-setup\ndescription: .+\n---\n/,
       );
       assert.ok(
         skill.includes(`This is version ${version.slice(1)} of these steps,`),
         "the steps say which version they are",
       );
-      assert.ok(
-        skill.includes(`https://context.locker/setup/${version}/sync.sh`),
-      );
+      assert.ok(skill.includes(`https://${site}/setup/${version}/sync.sh`));
       assert.ok(
         skill.includes(`\`${sha256(`${dir}sync.sh`)}\``),
         "sync.sh's hash",

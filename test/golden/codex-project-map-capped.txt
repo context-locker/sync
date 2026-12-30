@@ -1,9 +1,9 @@
 == block {project}/AGENTS.md
 items: c0000000-0000-4000-8000-000000000001@1, c0000000-0000-4000-8000-000000000002@1, c0000000-0000-4000-8000-000000000003@1, c0000000-0000-4000-8000-000000000004@1, c0000000-0000-4000-8000-000000000005@1, c0000000-0000-4000-8000-000000000006@1, c0000000-0000-4000-8000-000000000007@1, c0000000-0000-4000-8000-000000000008@1, c0000000-0000-4000-8000-000000000009@1, c0000000-0000-4000-8000-000000000010@1, 66666666-6666-4666-8666-666666666666@1
-<!-- context-locker:start v1 -->
-## Context Locker: Docs site
+<!-- resoludo:start v1 -->
+## Resoludo: Docs site
 
-Preferences for this project, kept in sync by Context Locker and edited here as your own are. Where one has the same name as a general preference, it replaces that one here.
+Preferences for this project, kept in sync by Resoludo and edited here as your own are. Where one has the same name as a general preference, it replaces that one here.
 
 ### Start here
 
@@ -18,14 +18,14 @@ Preferences for this project, kept in sync by Context Locker and edited here as 
 - [Guide 9](https://docs.example.com/guides/section/section/section/section/section/section/section/section/section/section/section/section/section/section/section/section/section/section/section/section/9) (onboarding): Guide 9, for one part of the work.
 - [Guide 10](https://docs.example.com/guides/section/section/section/section/section/section/section/section/section/section/section/section/section/section/section/section/section/section/section/section/10) (onboarding): Guide 10, for one part of the work.
 
-2 more Start here entries didn't fit here. They're in Context Locker.
+2 more Start here entries didn't fit here. They're in Resoludo.
 
 Read the Start here descriptions above now, and open an entry only when the work needs it. When the work needs more of the map, run the sync script's `map <app>`.
 
 ### Preferences
 
 - short-sentences: Steps in the docs may use longer sentences when they need to.
-<!-- context-locker:end -->
+<!-- resoludo:end -->
 
 == notes
 - 2 Start here entries didn't fit in {project}/AGENTS.md: Guide 11, Guide 12.

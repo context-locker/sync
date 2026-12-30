@@ -1,4 +1,4 @@
-// Writing files as the sync scripts do: Context Locker's own only this account
+// Writing files as the sync scripts do: Resoludo's own only this account
 // can read, each in one step so a file is never half written, a symlinked
 // file kept a symlink, and a copy of any file of the user's in the backups
 // before it changes.
@@ -26,7 +26,11 @@ export function privateFolder(path: string): void {
  * file that's a symlink, such as a dotfiles setup's, is written through, so it
  * stays a symlink. A new file gets the mode given; one that's there keeps its own.
  */
-export function writeFile(path: string, content: string, mode = 0o600): void {
+export function writeFile(
+  path: string,
+  content: string | Uint8Array,
+  mode = 0o600,
+): void {
   let existing: ReturnType<typeof lstatSync> | null = null;
   try {
     existing = lstatSync(path);
@@ -60,7 +64,7 @@ export function stamp(date = new Date()): string {
 }
 
 /**
- * Copies a file of the user's into Context Locker's backups before it
+ * Copies a file of the user's into Resoludo's backups before it
  * changes, as the sync scripts do: backups/<time>/<app>/<name>
  */
 export function backUp(

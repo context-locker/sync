@@ -1,14 +1,17 @@
-// Managed blocks: the part of a file Context Locker owns, between two marker
+// Managed blocks: the part of a file Resoludo owns, between two marker
 // lines. Nothing outside the markers is ever changed. The sync scripts find
 // and splice blocks with the same rules as these functions.
 
-export const BLOCK_START = "<!-- context-locker:start v1 -->";
-export const BLOCK_END = "<!-- context-locker:end -->";
+export const BLOCK_START = "<!-- resoludo:start v1 -->";
+export const BLOCK_END = "<!-- resoludo:end -->";
 
 // A marker is a whole line. Later versions of the start marker still count,
-// and trailing spaces or a carriage return are allowed.
-const START_LINE = /^<!-- context-locker:start(?: v[0-9]+)? -->[ \t\r]*$/;
-const END_LINE = /^<!-- context-locker:end -->[ \t\r]*$/;
+// and trailing spaces or a carriage return are allowed. One under Resoludo's
+// earlier name counts too, as a device not moved over yet still writes it, and
+// an edit made there may wait in an inbox (CLK-1026).
+const START_LINE =
+  /^<!-- (?:resoludo|context-locker):start(?: v[0-9]+)? -->[ \t\r]*$/;
+const END_LINE = /^<!-- (?:resoludo|context-locker):end -->[ \t\r]*$/;
 
 export function isMarkerLine(line: string): boolean {
   return START_LINE.test(line) || END_LINE.test(line);
@@ -68,7 +71,7 @@ export function extractBlock(fileText: string): string | null {
 export class BrokenBlockError extends Error {
   constructor() {
     super(
-      "The Context Locker markers in this file don't pair up, so it was left as it is.",
+      "The Resoludo markers in this file don't pair up, so it was left as it is.",
     );
     this.name = "BrokenBlockError";
   }

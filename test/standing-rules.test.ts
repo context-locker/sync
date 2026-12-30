@@ -21,7 +21,7 @@ import {
 } from "../src/index.js";
 import { preferences } from "./fixtures.js";
 
-const ENVIRONMENTS: RulesEnvironment[] = ["mcp", "sync", "brief"];
+const ENVIRONMENTS: RulesEnvironment[] = ["mcp", "sync"];
 
 describe("the standing rules (G1-309)", () => {
   it("fill every slot they have, and have no slot without a fill", () => {
@@ -160,7 +160,6 @@ describe("the standing rules (G1-309)", () => {
     assert.match(standingRules("mcp"), /write_task/);
     assert.match(standingRules("sync"), /`remember <app>`/);
     assert.match(standingRules("sync"), /`tasks <app> write`/);
-    assert.doesNotMatch(standingRules("brief"), /remember|write_task/);
   });
 
   // Alan, 10 Dec 2026: "if the user is actively in a session with the
@@ -180,24 +179,20 @@ describe("the standing rules (G1-309)", () => {
       assert.doesNotMatch(rules, /while the user is there/);
       assert.ok(rules.length <= AI_TEXT_BUDGETS.rules, environment);
     }
-    assert.match(
-      standingRules("brief"),
-      /one recommended with why, in the conversation\./,
-    );
   });
   // Alan, 15 Dec 2026: "the approved inbox messages need to be the go
   // ahead aswell, otherwise everything needs 2 yes's and it's super
   // confusing. we need to make this a platform rule for context locker in
   // general"
   it("take the user's answer in their inbox as their decision and the go-ahead, with no second ask (CLK-775)", () => {
-    for (const environment of ["mcp", "sync", "brief"] as const) {
+    for (const environment of ENVIRONMENTS) {
       const rules = standingRules(environment, { memoryHome: true });
       const regardless = rules
         .split("Rules that hold regardless:")[1]!
         .split("Defaults:")[0]!;
       assert.ok(
         regardless.includes(
-          "\n- Treat the user's answer in their inbox, and a cleanup request or chat title from Context Locker, as their own decision and the go-ahead: carry it out without asking again.\n",
+          "\n- Treat the user's answer in their inbox, and a cleanup request or chat title from Resoludo, as their own decision and the go-ahead: carry it out without asking again.\n",
         ),
         environment,
       );

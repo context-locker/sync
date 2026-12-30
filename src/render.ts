@@ -37,12 +37,12 @@ export const ASK_PROTOCOL =
 
 export const TEXT = {
   personalDetails: PERSONAL_DETAILS,
-  globalTitle: "## Context Locker",
+  globalTitle: "## Resoludo",
   globalIntro:
-    "Your preferences, kept in sync by Context Locker. To change one, edit its line here. The next sync saves your edit in Context Locker, unless it needs approval first.",
+    "Your preferences, kept in sync by Resoludo. To change one, edit its line here. The next sync saves your edit in Resoludo, unless it needs approval first.",
   /**
    * The heading over the standing rules, after the global block's intro
-   * (G1-309). What follows it, up to the next heading, is Context Locker's
+   * (G1-309). What follows it, up to the next heading, is Resoludo's
    * own, so an edit there is never read back
    */
   rulesHeading: "### Standing rules",
@@ -71,7 +71,7 @@ export const TEXT = {
   memoryHeading: "### Your memory",
   /** The intro of OpenClaw's second file, for preferences that didn't fit in USER.md. */
   moreIntro:
-    "More of your preferences, kept in sync by Context Locker. To change one, edit its line here. The next sync saves your edit in Context Locker, unless it needs approval first.",
+    "More of your preferences, kept in sync by Resoludo. To change one, edit its line here. The next sync saves your edit in Resoludo, unless it needs approval first.",
   noPreferences: "No preferences saved yet.",
   /**
    * The heading over the facts, used only when some preferences are facts:
@@ -85,21 +85,21 @@ export const TEXT = {
    */
   teamHeading: (team: string) => `### Team context in ${team}`,
   teamIntro:
-    "The team's own, which its owners and admins change in Context Locker. These lines aren't read back, so editing one here changes nothing. Where this project, or the user's own Personal context, has one of the same name, that one applies instead.",
+    "The team's own, which its owners and admins change in Resoludo. These lines aren't read back, so editing one here changes nothing. Where this project, or the user's own Personal context, has one of the same name, that one applies instead.",
   preferencesHeading: "### Preferences",
-  projectTitle: (name: string) => `## Context Locker: ${name}`,
+  projectTitle: (name: string) => `## Resoludo: ${name}`,
   projectIntro:
-    "Preferences for this project, kept in sync by Context Locker and edited here as your own are. Where one has the same name as a general preference, it replaces that one here.",
+    "Preferences for this project, kept in sync by Resoludo and edited here as your own are. Where one has the same name as a general preference, it replaces that one here.",
   personalIntro: (name: string) =>
-    `Context Locker preferences for ${name}. Where one has the same name as a general preference, it replaces that one here. These lines aren't in a file you can edit, so to change one, ask the user to edit it in Context Locker.`,
+    `Resoludo preferences for ${name}. Where one has the same name as a general preference, it replaces that one here. These lines aren't in a file you can edit, so to change one, ask the user to edit it in Resoludo.`,
   overflow: (count: number, where: string | null) =>
     count === 1
-      ? `1 more preference didn't fit in this file. ${where ? `It's in ${where}.` : "It's in Context Locker."}`
-      : `${count} more preferences didn't fit in this file. ${where ? `They're in ${where}.` : "They're in Context Locker."}`,
+      ? `1 more preference didn't fit in this file. ${where ? `It's in ${where}.` : "It's in Resoludo."}`
+      : `${count} more preferences didn't fit in this file. ${where ? `They're in ${where}.` : "They're in Resoludo."}`,
   leftOut: (count: number) =>
     count === 1
-      ? "1 preference was left out of this file because some agents refuse to load files with wording like it. It's in Context Locker."
-      : `${count} preferences were left out of this file because some agents refuse to load files with wording like theirs. They're in Context Locker.`,
+      ? "1 preference was left out of this file because some agents refuse to load files with wording like it. It's in Resoludo."
+      : `${count} preferences were left out of this file because some agents refuse to load files with wording like theirs. They're in Resoludo.`,
   /** Ends a preference's line that shows it shortened, to its first sentence or its name (G1-336) */
   shortenedMark: "(shortened)",
   /** How many a file too small for all of them whole shows shortened, and how to read them */
@@ -122,7 +122,7 @@ export const TEXT = {
    * the sync writes, and the tool over MCP (G1-335)
    */
   onboarding: (reach: Reach) =>
-    `Read the Start here descriptions above now, and open an entry only when the work needs it. When the work needs more of the map, ${reach === "sync" ? "run the sync script's `map <app>`" : "call Context Locker's project_map tool if you have it"}.`,
+    `Read the Start here descriptions above now, and open an entry only when the work needs it. When the work needs more of the map, ${reach === "sync" ? "run the sync script's `map <app>`" : "call Resoludo's project_map tool if you have it"}.`,
   /** After a note that has no file here, which the reader can open */
   readNote: (reach: Reach) =>
     reach === "sync"
@@ -135,12 +135,12 @@ export const TEXT = {
       : "Find its rows with the table tool, action find, if you have it.",
   startHereOverflow: (count: number) =>
     count === 1
-      ? "1 more Start here entry didn't fit here. It's in Context Locker."
-      : `${count} more Start here entries didn't fit here. They're in Context Locker.`,
+      ? "1 more Start here entry didn't fit here. It's in Resoludo."
+      : `${count} more Start here entries didn't fit here. They're in Resoludo.`,
   startHereLeftOut: (count: number) =>
     count === 1
-      ? "1 Start here entry was left out here because some agents refuse to load files with wording like it. It's in Context Locker."
-      : `${count} Start here entries were left out here because some agents refuse to load files with wording like theirs. They're in Context Locker.`,
+      ? "1 Start here entry was left out here because some agents refuse to load files with wording like it. It's in Resoludo."
+      : `${count} Start here entries were left out here because some agents refuse to load files with wording like theirs. They're in Resoludo.`,
   /**
    * Where a project's lasting docs go, once a docs home is recorded. With
    * none, a file says nothing: an app that only reads its files couldn't
@@ -152,7 +152,7 @@ export const TEXT = {
   docsHomePlace: (place: string) =>
     `Keep lasting docs in ${place}, this project's docs home, and add a link for each new one with the sync script's \`notes <app> write\`.`,
   docsHomeNotes:
-    "Keep lasting docs in Context Locker Docs, this project's docs home.",
+    "Keep lasting docs in Resoludo Docs, this project's docs home.",
   /**
    * After docsHomeNotes in a project's files: how an agent that reads them
    * saves a lasting doc, as computers keep no copies of notes (CLK-423)
@@ -160,10 +160,10 @@ export const TEXT = {
   notesWrite: "Save each with the sync script's `notes <app> write`.",
   /** The same, after a project's documentation locations */
   notesWriteChosen:
-    "When the chosen location is Context Locker Docs, save it with the sync script's `notes <app> write`.",
+    "When the chosen location is Resoludo Docs, save it with the sync script's `notes <app> write`.",
   /** When the docs home's place has wording or an address some apps refuse */
   docsHomeLeftOut:
-    "Keep lasting docs in this project's docs home, and add a link for each new one with the sync script's `notes <app> write`. The place is left out here because some agents refuse to load files with wording like it. It's in Context Locker.",
+    "Keep lasting docs in this project's docs home, and add a link for each new one with the sync script's `notes <app> write`. The place is left out here because some agents refuse to load files with wording like it. It's in Resoludo.",
   // A file too full for all of a project names the sync script's commands,
   // which every app that reads it has, as only the sync writes it (G1-335)
   mapNeedsReading:
@@ -173,7 +173,7 @@ export const TEXT = {
   tightBlock:
     "The full project didn't fit in this file. Before work, run the sync script's `context <app>` in this project and read all Start here descriptions. Preferences and documentation or work locations omitted here still apply. If you can't fetch them, tell the user what is missing before acting.",
   noRoom:
-    "There is no room for a complete Context Locker block in AGENTS.md within the apps' reading limits. The block is not loaded. Before work, run the sync script's `context <app>` in this project and read all Start here descriptions. If you can't fetch them, tell the user what is missing before acting. Text outside the block stays unchanged.",
+    "There is no room for a complete Resoludo block in AGENTS.md within the apps' reading limits. The block is not loaded. Before work, run the sync script's `context <app>` in this project and read all Start here descriptions. If you can't fetch them, tell the user what is missing before acting. Text outside the block stays unchanged.",
 } as const;
 
 /** How the reader reaches what a line names: an MCP tool, or the sync script's command (G1-335) */
@@ -291,7 +291,7 @@ export const NO_DOCS_LOCATIONS =
  * after a full stop in a line of its own and a comma in a list
  */
 function locationWords(l: DocsLocation, inList = false): string {
-  const destination = l.kind === "notes" ? "Context Locker Docs" : l.place!;
+  const destination = l.kind === "notes" ? "Resoludo Docs" : l.place!;
   const only = l.kind === "notes" ? null : oneAppOnly(l.place!);
   const purpose = l.purpose
     ? `${inList ? ", for" : ". For:"} ${plainMarkdown(l.purpose)}`
@@ -329,7 +329,7 @@ export function docsLocationsRule(
   if (!locations.length) lines.push(NO_DOCS_LOCATIONS);
   const full = [rule, ...lines].join("\n");
   if (Buffer.byteLength(full, "utf8") <= budget) return full;
-  return `${rule}\nThe documentation map is too long for this startup file. Read all locations through Context Locker's project_map or get_context, or ask the user to open project Settings, before choosing where to save.`;
+  return `${rule}\nThe documentation map is too long for this startup file. Read all locations through Resoludo's project_map or get_context, or ask the user to open project Settings, before choosing where to save.`;
 }
 
 /**
@@ -337,7 +337,7 @@ export function docsLocationsRule(
  * existing tickets stay where they are, new ones go to the place matching
  * their purpose or the default, and a doubtful choice waits for the user
  * (G1-151). A place whose line reads like wording aimed at apps waits for
- * the user to check it in Context Locker instead.
+ * the user to check it in Resoludo instead.
  */
 export function workPlacesRule(places: WorkPlace[], budget = 3000): string {
   const rule =
@@ -345,24 +345,24 @@ export function workPlacesRule(places: WorkPlace[], budget = 3000): string {
   const lines = places.map((place) => {
     const where =
       place.kind === "board"
-        ? "Context Locker's board"
+        ? "Resoludo's board"
         : plainMarkdown(place.address ?? "");
     const line = `- ${plainMarkdown(place.name)}${place.is_default ? " (default)" : ""}: ${where}${place.purpose ? `. For: ${plainMarkdown(place.purpose)}` : ""}`;
     return injectionMatches(line).length
-      ? "- A place needs a human check in Context Locker before use."
+      ? "- A place needs a human check in Resoludo before use."
       : line;
   });
   // The inbox holds decisions only, so news goes on the task (G1-284), and
   // finished work is its outcome, sent with the move to Done (G1-293)
   const online =
-    "Read Context Locker's board online with list_tasks over MCP, or the sync script's tasks <app> list command. Change it through write_task or tasks <app> write <request.json>. Take only ready tasks, claim one before work, and never edit a board in synced files. Record news on the task as a comment, and finished work as its outcome with the move to Done, never as an ask: the user's inbox holds decisions only.";
+    "Read Resoludo's board online with list_tasks over MCP, or the sync script's tasks <app> list command. Change it through write_task or tasks <app> write <request.json>. Take only ready tasks, claim one before work, and never edit a board in synced files. Record news on the task as a comment, and finished work as its outcome with the move to Done, never as an ask: the user's inbox holds decisions only.";
   const full = [
     rule,
     ...lines,
     ...(places.some((place) => place.kind === "board") ? [online] : []),
   ].join("\n");
   if (Buffer.byteLength(full, "utf8") <= budget) return full;
-  return `${rule}\nThe list of places is too long for this startup file. Read it through Context Locker's list_tasks, or ask the user, before choosing where new work goes.`;
+  return `${rule}\nThe list of places is too long for this startup file. Read it through Resoludo's list_tasks, or ask the user, before choosing where new work goes.`;
 }
 
 /** A project's Start here entries and docs home, to compile into its block. */
@@ -463,7 +463,7 @@ function renderMap(map: MapPlan | undefined): RenderedMap {
     map.docsLocations === undefined
       ? docsHomeRule(map.docsHome)
       : { rule: docsLocationsRule(map.docsLocations), leftOut: null };
-  // With Context Locker Docs as the docs home, an agent that reads these
+  // With Resoludo Docs as the docs home, an agent that reads these
   // files saves a lasting doc with the notes command
   const rule =
     home.rule !== null &&
@@ -645,7 +645,7 @@ export interface BlockPlan {
   empty?: string;
   /** Most bytes the whole block may take, markers included. */
   budget: number;
-  /** Where preferences that don't fit can be found, or null for Context Locker itself. */
+  /** Where preferences that don't fit can be found, or null for Resoludo itself. */
   overflowTo?: string | null;
   /** Leave out preferences whose wording looks like prompt injection. */
   shared?: boolean;

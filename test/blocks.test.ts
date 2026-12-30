@@ -24,7 +24,7 @@ describe("finding a managed block", () => {
 
   it("allows trailing spaces, a carriage return and a later version", () => {
     assert.deepEqual(
-      findBlock(["<!-- context-locker:start v2 -->  ", "x", `${BLOCK_END}\r`]),
+      findBlock(["<!-- resoludo:start v2 -->  ", "x", `${BLOCK_END}\r`]),
       { found: true, start: 0, end: 2 },
     );
   });

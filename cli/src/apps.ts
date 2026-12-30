@@ -1,4 +1,5 @@
 // The supported apps, their configuration paths and invoking session markers.
+import { exec, execFile } from "node:child_process";
 import { statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -48,7 +49,13 @@ export function appFolder(app: App, place: Place): string {
     case "codex":
       return place.env.CODEX_HOME || join(place.home, ".codex");
     case "hermes":
-      return place.env.HERMES_HOME || join(place.home, ".hermes");
+      if (place.env.HERMES_HOME) return place.env.HERMES_HOME;
+      return place.windows
+        ? join(
+            place.env.LOCALAPPDATA || join(place.home, "AppData", "Local"),
+            "hermes",
+          )
+        : join(place.home, ".hermes");
     case "openclaw":
       return join(place.home, ".openclaw");
   }
@@ -77,9 +84,21 @@ function onPath(command: string, place: Place): string | null {
   return null;
 }
 
-/** Whether an app's command is on the PATH, such as openclaw for turning its hook on */
-export function appCommand(app: App, place: Place): string | null {
-  return onPath(COMMANDS[app], place);
+/** Runs an app's own command, each argument a plain word, saying whether it's here and worked */
+export function runApp(
+  app: App,
+  place: Place,
+  args: string[],
+): Promise<boolean> {
+  const command = onPath(COMMANDS[app], place);
+  return new Promise((resolve) => {
+    if (!command) return resolve(false);
+    const options = { timeout: 30_000, windowsHide: true };
+    const done = (error: Error | null) => resolve(!error);
+    // npm's commands on Windows are batch files, which run only in a shell
+    if (place.windows) exec(`"${command}" ${args.join(" ")}`, options, done);
+    else execFile(command, args, options, done);
+  });
 }
 
 /**

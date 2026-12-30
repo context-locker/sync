@@ -1,7 +1,7 @@
 // The sync scripts and what an earlier script left in a project's notes
 // folder (CLK-423): a computer keeps no copies of notes, so a project's sync
 // takes out each copy still as a sync wrote it, and the README, after a copy
-// goes in the backups, and names every file that holds what Context Locker
+// goes in the backups, and names every file that holds what Resoludo
 // doesn't have. These run the real scripts against a fake API.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
@@ -52,7 +52,7 @@ const SHELLS = ["dash", "bash", "pwsh"].filter(
 );
 const HAVE_GIT = spawnSync("sh", ["-c", "command -v git"]).status === 0;
 
-const NOTES = ".context-locker/notes";
+const NOTES = ".resoludo/notes";
 const TARGET = `{project}/${NOTES}`;
 
 /** A note's file as a sync before script 53 wrote it */
@@ -79,9 +79,9 @@ function noteFile(name: string, version: number, everywhere = false) {
 
 /** The README a sync before script 53 wrote */
 const README =
-  "# Notes from Context Locker\n\nThis folder holds the notes for Docs site from Context Locker.\n";
+  "# Notes from Resoludo\n\nThis folder holds the notes for Docs site from Resoludo.\n";
 
-/** A fake Context Locker that sends a project's manifest, and no notes */
+/** A fake Resoludo that sends a project's manifest, and no notes */
 class FakeLocker {
   requests: string[] = [];
   /** Sent in place of the project's manifest, with these blobs */
@@ -166,16 +166,16 @@ describe("what an earlier script left in a project's notes folder", () => {
   function computer(options: { git?: boolean } = {}) {
     fake = new FakeLocker();
     const home = mkdtempSync(join(work, "home-"));
-    mkdirSync(join(home, ".contextlocker", "claude-code"), { recursive: true });
-    writeFileSync(join(home, ".contextlocker", "config"), `api=${baseUrl}\n`);
+    mkdirSync(join(home, ".resoludo", "claude-code"), { recursive: true });
+    writeFileSync(join(home, ".resoludo", "config"), `api=${baseUrl}\n`);
     writeFileSync(
-      join(home, ".contextlocker", "claude-code", "token"),
+      join(home, ".resoludo", "claude-code", "token"),
       "ctxl_at_test\n",
     );
     const repo = join(home, "repo");
     mkdirSync(repo);
     writeFileSync(
-      join(repo, ".contextlocker.json"),
+      join(repo, ".resoludo.json"),
       JSON.stringify({ workspace: WORKSPACE, project: PROJECT.id }),
     );
     if (options.git) {
@@ -208,8 +208,8 @@ describe("what an earlier script left in a project's notes folder", () => {
       writeFileSync(
         join(notes, ".ctx-managed"),
         [
-          `context-locker-notes 1 ${PROJECT.id}`,
-          "# What Context Locker last wrote in this folder.",
+          `resoludo-notes 1 ${PROJECT.id}`,
+          "# What Resoludo last wrote in this folder.",
           `wrote file ${sha256(README)} ${TARGET}/README.md - -`,
           `wrote note ${sha256(plan.text)} ${TARGET}/release-plan.md ${plan.id} 3`,
           `wrote note ${sha256(voice.text)} ${TARGET}/everywhere/writing-voice.md ${voice.id} 1`,
@@ -279,12 +279,7 @@ describe("what an earlier script left in a project's notes folder", () => {
     return readdirSync(join(dir, prefix), { withFileTypes: true })
       .flatMap((entry) => {
         const path = prefix ? `${prefix}/${entry.name}` : entry.name;
-        if (
-          path === ".contextlocker" ||
-          path === ".cache" ||
-          path === ".git" ||
-          path.endsWith("/.git")
-        ) {
+        if (path === ".cache" || path === ".git" || path.endsWith("/.git")) {
           return [];
         }
         return entry.isDirectory() && !entry.isSymbolicLink()
@@ -297,29 +292,29 @@ describe("what an earlier script left in a project's notes folder", () => {
   const read = (path: string) => readFileSync(path, "utf8");
 
   const backups = (home: string): string[] => {
-    const root = join(home, ".contextlocker", "backups");
+    const root = join(home, ".resoludo", "backups");
     return existsSync(root) ? files(root) : [];
   };
 
   /** The line that names what's left, in the session start and the warnings */
   const NAMED =
-    /4 files in \S+\/\.context-locker\/notes hold what Context Locker doesn't have, and no sync reads them: My idea\.md, decision\.md, decision\.md\.conflict, new-idea\.md\. Save what's needed with `[^`]+ notes claude-code write`, then delete each\./;
+    /4 files in \S+\/\.resoludo\/notes hold what Resoludo doesn't have, and no sync reads them: My idea\.md, decision\.md, decision\.md\.conflict, new-idea\.md\. Save what's needed with `[^`]+ notes claude-code write`, then delete each\./;
 
   for (const shell of SHELLS) {
     describe(`in ${shell}`, () => {
-      it("takes out the copies still as a sync wrote them and the README, once, and names the files that hold what Context Locker doesn't have", async () => {
+      it("takes out the copies still as a sync wrote them and the README, once, and names the files that hold what Resoludo doesn't have", async () => {
         const machine = computer({ git: HAVE_GIT });
         oldFolder(machine.notes);
 
         const first = await run(shell, machine);
         assert.equal(first.status, 0, first.stderr);
         assert.deepEqual(files(machine.repo), [
-          ".context-locker/notes/My idea.md",
-          ".context-locker/notes/decision.md",
-          ".context-locker/notes/decision.md.conflict",
-          ".context-locker/notes/new-idea.md",
-          ".context-locker/project-generation",
-          ".contextlocker.json",
+          ".resoludo.json",
+          ".resoludo/notes/My idea.md",
+          ".resoludo/notes/decision.md",
+          ".resoludo/notes/decision.md.conflict",
+          ".resoludo/notes/new-idea.md",
+          ".resoludo/project-generation",
         ]);
         // Each copy that went is in the backups
         for (const name of [
@@ -329,7 +324,7 @@ describe("what an earlier script left in a project's notes folder", () => {
         ]) {
           assert.ok(
             backups(machine.home).some((path) =>
-              path.endsWith(`project-.context-locker-notes-${name}`),
+              path.endsWith(`project-.resoludo-notes-${name}`),
             ),
             name,
           );
@@ -341,11 +336,11 @@ describe("what an earlier script left in a project's notes folder", () => {
         assert.match(first.stderr, NAMED);
         // Nothing went up or came down for notes
         assert.ok(!fake.requests.some((r) => r.includes("/v1/sync/notes")));
-        // .context-locker/ stays out of git, as the project's generation is there
+        // .resoludo/ stays out of git, as the project's generation is there
         if (HAVE_GIT) {
           assert.match(
             read(join(machine.repo, ".git", "info", "exclude")),
-            /^\.context-locker\/$/m,
+            /^\.resoludo\/$/m,
           );
         }
 
@@ -370,10 +365,10 @@ describe("what an earlier script left in a project's notes folder", () => {
         const third = await run(shell, machine);
         assert.equal(third.status, 0, third.stderr);
         assert.equal(third.stderr, "");
-        assert.doesNotMatch(third.stdout, /what Context Locker doesn't have/);
+        assert.doesNotMatch(third.stdout, /what Resoludo doesn't have/);
         assert.deepEqual(files(machine.repo), [
-          ".context-locker/project-generation",
-          ".contextlocker.json",
+          ".resoludo.json",
+          ".resoludo/project-generation",
         ]);
       });
 
@@ -392,7 +387,7 @@ describe("what an earlier script left in a project's notes folder", () => {
         ]);
         assert.match(
           sessionStart(result.stdout),
-          /6 files in \S+\/\.context-locker\/notes hold what Context Locker doesn't have, and no sync reads them: My idea\.md, decision\.md, decision\.md\.conflict, everywhere\/writing-voice\.md, new-idea\.md and 1 more\./,
+          /6 files in \S+\/\.resoludo\/notes hold what Resoludo doesn't have, and no sync reads them: My idea\.md, decision\.md, decision\.md\.conflict, everywhere\/writing-voice\.md, new-idea\.md and 1 more\./,
         );
       });
 
@@ -406,7 +401,7 @@ describe("what an earlier script left in a project's notes folder", () => {
         const doctor = await run(shell, machine, ["doctor", "claude-code"]);
         assert.match(
           doctor.stdout,
-          /WARN {2}\S+\/\.context-locker\/notes holds 3 copies of notes that the next sync in this project takes out\. Read notes with `[^`]+ notes claude-code read`\./,
+          /WARN {2}\S+\/\.resoludo\/notes holds 3 copies of notes that the next sync in this project takes out\. Read notes with `[^`]+ notes claude-code read`\./,
         );
         assert.match(doctor.stdout, new RegExp(`WARN {2}${NAMED.source}`));
 
@@ -414,7 +409,7 @@ describe("what an earlier script left in a project's notes folder", () => {
         assert.equal(listed.status, 0, listed.stdout + listed.stderr);
         assert.match(
           listed.stdout,
-          /takes out:\n(- .*\n)*- 3 copies of notes in \S+\/\.context-locker\/notes\n/,
+          /takes out:\n(- .*\n)*- 3 copies of notes in \S+\/\.resoludo\/notes\n/,
         );
         assert.match(
           listed.stdout,
@@ -459,7 +454,7 @@ describe("what an earlier script left in a project's notes folder", () => {
         const older = await run(shell, machine);
         assert.equal(older.status, 0, older.stderr);
         assert.equal(older.stderr, "");
-        assert.deepEqual(files(machine.repo), [".contextlocker.json"]);
+        assert.deepEqual(files(machine.repo), [".resoludo.json"]);
 
         // What a sync left behind a link stays as it is
         const linked = computer();
@@ -470,7 +465,7 @@ describe("what an earlier script left in a project's notes folder", () => {
         const elsewhere = join(linked.home, "elsewhere");
         oldFolder(join(elsewhere, "notes"));
         const before = files(elsewhere);
-        symlinkSync(elsewhere, join(linked.repo, ".context-locker"));
+        symlinkSync(elsewhere, join(linked.repo, ".resoludo"));
         const result = await run(shell, linked);
         assert.equal(result.status, 0, result.stderr);
         assert.deepEqual(files(elsewhere), before);

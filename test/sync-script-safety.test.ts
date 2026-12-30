@@ -85,12 +85,9 @@ describe("the sync script's checks", () => {
 
   function home(harness: string) {
     const dir = mkdtempSync(join(work, `${harness}-`));
-    mkdirSync(join(dir, ".contextlocker", harness), { recursive: true });
-    writeFileSync(join(dir, ".contextlocker", "config"), `api=${baseUrl}\n`);
-    writeFileSync(
-      join(dir, ".contextlocker", harness, "token"),
-      "ctxl_at_test\n",
-    );
+    mkdirSync(join(dir, ".resoludo", harness), { recursive: true });
+    writeFileSync(join(dir, ".resoludo", "config"), `api=${baseUrl}\n`);
+    writeFileSync(join(dir, ".resoludo", harness, "token"), "ctxl_at_test\n");
     return dir;
   }
 
@@ -123,13 +120,13 @@ describe("the sync script's checks", () => {
       (entry) => {
         const path = prefix ? `${prefix}/${entry.name}` : entry.name;
         // The script's own state, and PowerShell's cache
-        if (path === ".contextlocker" || path === ".cache") return [];
+        if (path === ".resoludo" || path === ".cache") return [];
         return entry.isDirectory() ? files(dir, path) : [path];
       },
     );
   }
 
-  const block = `${BLOCK_START}\n## Context Locker\n${BLOCK_END}\n`;
+  const block = `${BLOCK_START}\n## Resoludo\n${BLOCK_END}\n`;
 
   for (const shell of SHELLS) {
     describe(`in ${shell}`, () => {
@@ -138,7 +135,7 @@ describe("the sync script's checks", () => {
         fake.manifest = [
           MANIFEST_HEADER,
           `workspace ${WORKSPACE}`,
-          `block ${hash} {claude}/rules/context-locker.md`,
+          `block ${hash} {claude}/rules/resoludo.md`,
           `block ${hash} {codex}/../escaped.md`,
           `block ${hash} {project}/AGENTS.md`,
           `block ${hash} {nowhere}/AGENTS.md`,
@@ -167,15 +164,15 @@ describe("the sync script's checks", () => {
         fake.manifest = [
           MANIFEST_HEADER,
           `workspace ${WORKSPACE}`,
-          `block ${hash} {claude}/rules/context-locker.md`,
-          `block ${hash} {project}/.claude/rules/context-locker.md`,
+          `block ${hash} {claude}/rules/resoludo.md`,
+          `block ${hash} {project}/.claude/rules/resoludo.md`,
           "",
         ].join("\n");
         fake.projectManifest = [
           MANIFEST_HEADER,
           `workspace ${WORKSPACE}`,
           `block ${hash} {claude}/rules/other.md`,
-          `block ${hash} {project}/.claude/rules/context-locker.md`,
+          `block ${hash} {project}/.claude/rules/resoludo.md`,
           "",
         ].join("\n");
         fake.archive = writeTar([{ path: hash, bytes: Buffer.from(block) }], 0);
@@ -185,7 +182,7 @@ describe("the sync script's checks", () => {
         const repo = join(dir, "repo");
         mkdirSync(repo);
         writeFileSync(
-          join(repo, ".contextlocker.json"),
+          join(repo, ".resoludo.json"),
           JSON.stringify({ workspace: WORKSPACE, project: projectId }),
         );
         symlinkSync(elsewhere, join(repo, ".claude"));
@@ -195,9 +192,9 @@ describe("the sync script's checks", () => {
         assert.equal(result.status, 0);
         // The link itself is listed; nothing went through it
         assert.deepEqual(files(dir), [
-          ".claude/rules/context-locker.md",
+          ".claude/rules/resoludo.md",
           "repo/.claude",
-          "repo/.contextlocker.json",
+          "repo/.resoludo.json",
         ]);
         assert.deepEqual(readdirSync(elsewhere), []);
         assert.match(result.stderr, /links in a project aren't followed/);
@@ -247,7 +244,7 @@ describe("the sync script's checks", () => {
           [
             {
               path: hash,
-              bytes: Buffer.from(block.replace("Context", "Other")),
+              bytes: Buffer.from(block.replace("Resoludo", "Other")),
             },
           ],
           0,
@@ -265,7 +262,7 @@ describe("the sync script's checks", () => {
       });
 
       it("asks for an update when the manifest is a newer version", async () => {
-        fake.manifest = `context-locker-sync 2\nworkspace ${WORKSPACE}\n`;
+        fake.manifest = `resoludo-sync 2\nworkspace ${WORKSPACE}\n`;
         const dir = home("codex");
         const result = await run(shell, dir, "codex");
         assert.equal(result.status, 0);

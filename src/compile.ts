@@ -3,11 +3,7 @@
 // app needs, and the sync script writes them.
 import { DEVICE_APPS, byApp, type DeviceApp } from "./device-apps.js";
 import { GUIDE_SKILL_NAME, guideSkill } from "./guide.js";
-import {
-  IMPORT_SKILL_NAME,
-  LEGACY_IMPORT_SKILL_NAME,
-  importSkill,
-} from "./import-skill.js";
+import { IMPORT_SKILL_NAME, importSkill } from "./import-skill.js";
 import { standingRules } from "./standing-rules.js";
 import {
   preferenceLine,
@@ -175,19 +171,17 @@ const byName = (a: { name: string }, b: { name: string }) =>
   a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
 
 /**
- * The global sync's skills: the user's own, and Context Locker's Import
- * skill, which every app gets. A skill of the user's with the Import
- * skill's name, or the name it had before G1-206, is left out, and named.
+ * The global sync's skills: the user's own, and Resoludo's own two, which
+ * every app gets. A skill of the user's with the name of either is left out,
+ * and named.
  */
 function globalSkills(
   harness: CompiledHarness,
   skillList: SkillInput[],
 ): { skills: SkillInput[]; notes: string[] } {
-  // Context Locker's own skills: Import, and the guide (G1-309)
+  // Resoludo's own skills: Import, and the guide (G1-309)
   const ours = (skill: SkillInput) =>
-    skill.name === IMPORT_SKILL_NAME ||
-    skill.name === LEGACY_IMPORT_SKILL_NAME ||
-    skill.name === GUIDE_SKILL_NAME;
+    skill.name === IMPORT_SKILL_NAME || skill.name === GUIDE_SKILL_NAME;
   return {
     skills: [
       ...skillList.filter((skill) => !ours(skill)),
@@ -198,7 +192,7 @@ function globalSkills(
       .filter(ours)
       .map(
         (skill) =>
-          `Your skill ${skill.name} has the name of one of Context Locker's own skills, so it was left out of ${NAMES[harness]}'s files.`,
+          `Your skill ${skill.name} has the name of one of Resoludo's own skills, so it was left out of ${NAMES[harness]}'s files.`,
       ),
   };
 }
@@ -337,7 +331,7 @@ function compileProject(
         map.startHere.length > 0
       ) {
         notes.push(
-          `Hermes gets ${project.name}'s preferences only in repos linked with a .contextlocker.json.`,
+          `Hermes gets ${project.name}'s preferences only in repos linked with a .resoludo.json.`,
         );
       }
       return { outputs, notes };
@@ -361,7 +355,7 @@ function compileProject(
     }
     if (skillList.length > 0) {
       notes.push(
-        `${project.name}'s own skills load only in repos linked with a .contextlocker.json: ${skillList.map((s) => s.name).join(", ")}.`,
+        `${project.name}'s own skills load only in repos linked with a .resoludo.json: ${skillList.map((s) => s.name).join(", ")}.`,
       );
     }
     return { outputs, notes, room };
@@ -413,7 +407,7 @@ function compileProject(
       outputs.push(...skills(targets.projectSkills, skillList));
     } else {
       notes.push(
-        `Context Locker doesn't write project skills for ${NAMES[harness]} yet, so these stay out: ${skillList.map((s) => s.name).join(", ")}.`,
+        `Resoludo doesn't write project skills for ${NAMES[harness]} yet, so these stay out: ${skillList.map((s) => s.name).join(", ")}.`,
       );
     }
   }

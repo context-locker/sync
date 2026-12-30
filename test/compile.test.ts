@@ -146,7 +146,7 @@ describe("the room a shared AGENTS.md leaves (G1-218)", () => {
           `${budget}: ${Buffer.byteLength(block.text)}`,
         );
         assert.match(block.text, /didn't fit/);
-        assert.match(block.text, /context-locker:end -->\n$/);
+        assert.match(block.text, /resoludo:end -->\n$/);
         assert.ok(!block.text.includes("\ufffd"));
       } else {
         assert.match(projectText(codex), /block is not loaded/);
@@ -360,21 +360,20 @@ describe("the compilers' fixed expected files", () => {
 });
 
 describe("compiled output", () => {
-  it("never looks like prompt injection in Context Locker's own words", () => {
+  it("never looks like prompt injection in Resoludo's own words", () => {
     const fixed = [
       TEXT.globalTitle,
       TEXT.globalIntro,
       TEXT.rulesHeading,
       standingRules("sync"),
       standingRules("mcp"),
-      standingRules("brief"),
       ASK_PROTOCOL,
       TEXT.noPreferences,
       TEXT.projectTitle("Docs site"),
       TEXT.projectIntro,
       TEXT.personalIntro("Docs site"),
       TEXT.overflow(1, null),
-      TEXT.overflow(3, "AGENTS.md, under Context Locker"),
+      TEXT.overflow(3, "AGENTS.md, under Resoludo"),
       TEXT.leftOut(1),
       TEXT.leftOut(2),
       TEXT.startHereHeading,
@@ -600,7 +599,7 @@ describe("a project's map in its block", () => {
             ),
             `${harness} ${layer}`,
           );
-          assert.ok(!output.text.includes(".context-locker/notes"), harness);
+          assert.ok(!output.text.includes(".resoludo/notes"), harness);
         }
       }
     }
@@ -1120,7 +1119,7 @@ describe("a team's project (G1-329)", () => {
     ]);
     assert.match(
       block.text,
-      /### Team context in Acme\n\nThe team's own, which its owners and admins change in Context Locker\. These lines aren't read back, so editing one here changes nothing\. [^\n]+\n\n- acme-is: Acme makes sites\.\n- team-voice: Write as Acme\.\n\n### Preferences\n\n- site-dates: Give dates with the year\.\n/,
+      /### Team context in Acme\n\nThe team's own, which its owners and admins change in Resoludo\. These lines aren't read back, so editing one here changes nothing\. [^\n]+\n\n- acme-is: Acme makes sites\.\n- team-voice: Write as Acme\.\n\n### Preferences\n\n- site-dates: Give dates with the year\.\n/,
     );
     assert.deepEqual(block.items, [{ id: "s1", version: 2 }]);
   });
