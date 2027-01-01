@@ -202,7 +202,7 @@ set -u
 UMASK_WAS=$(umask)
 umask 077
 
-SCRIPT_VERSION=73
+SCRIPT_VERSION=74
 # A newer script is started with version before it takes this one's place,
 # to show it runs here: it says its version and does nothing else (CLK-531)
 if [ "${1:-}" = version ]; then
@@ -5058,8 +5058,21 @@ daily_job_plan() {
   esac
 }
 
+# Each name the computer gives itself, on a line of its own, as an app's own
+# tools may name it by any: its name, its local host name and its host name
+computer_names() {
+  {
+    if have scutil; then
+      scutil --get ComputerName 2>/dev/null
+      scutil --get LocalHostName 2>/dev/null
+    fi
+    hostname 2>/dev/null || uname -n 2>/dev/null
+  } | clean_lines | sed 's/^ *//; s/ *$//' | cut -c 1-120 | awk 'NF && !seen[$0]++' | head -n 3
+}
+
 # What this app has set up to run the sync, as Resoludo's report has
-# it: its hooks' events, once its hooks are in place, and its daily job
+# it: its hooks' events, once its hooks are in place, its daily job, and the
+# computer's names
 schedule_report() {
   sr_events=
   case $HARNESS in
@@ -5086,6 +5099,7 @@ schedule_report() {
       fi
       ;;
   esac
+  computer_names | sed 's/^/name /'
 }
 
 # Tells Resoludo how this app runs the sync, so its connection's page

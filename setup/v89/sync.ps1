@@ -227,7 +227,7 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-$ScriptVersion = 73
+$ScriptVersion = 74
 # A newer script is started with version before it takes this one's place,
 # to show it runs here: it says its version and does nothing else (CLK-531)
 if ($First -eq 'version') {
@@ -5101,9 +5101,36 @@ function Write-DailyJobPlan {
   }
 }
 
+# Each name the computer gives itself, as an app's own tools may name it by
+# any: its name, its local host name and its host name
+function Get-ComputerNames {
+  $names = @()
+  if ($OnMac) {
+    $ErrorActionPreference = 'Continue'
+    foreach ($which in 'ComputerName', 'LocalHostName') {
+      try { $names += [string](& scutil --get $which 2>$null) } catch { }
+    }
+  } else { $names += [Environment]::MachineName }
+  try { $names += [Net.Dns]::GetHostName() } catch { }
+  $found = @()
+  foreach ($name in $names) {
+    $name = (Get-Clean $name).Trim()
+    if ($name.Length -gt 120) { $name = $name.Substring(0, 120) }
+    if ($name -and $found -cnotcontains $name) { $found += $name }
+  }
+  return $found
+}
+
 # What this app has set up to run the sync, as Resoludo's report has
-# it: its hooks' events, once its hooks are in place, and its daily job
+# it: its hooks' events, once its hooks are in place, its daily job, and the
+# computer's names
 function Get-ScheduleReport {
+  $names = @(Get-ComputerNames | ForEach-Object { "name $_`n" })
+  return (Get-AppSchedule) + ($names -join '')
+}
+
+# The events its hooks sync on, and its daily job, each on a line
+function Get-AppSchedule {
   $hooked = $false
   switch ($Harness) {
     'claude-code' { $hooked = Test-HookIn (Join-Path (Get-RootDir 'claude') 'settings.json') }

@@ -11,9 +11,9 @@ With file sync, setup saves the shared sync script, writes this app's files, add
 
 On a device with Node and Codex available, a Codex sync also checks for saved desktop threads. This lets the user reopen a matching thread from Resoludo. Only confirmed thread ids go back with the checks. Thread lists, previews and chat messages stay on the device. No extra hook or approval is needed.
 
-This is version 87 of these steps, and it never changes. A later version gets a new address.
+This is version 90 of these steps, and it never changes. A later version gets a new address.
 
-Read these steps whole, as written. If a web tool gave you a summary of them and you can run commands, download them with `curl -fsSL https://resoludo.com/setup/v87/SKILL.md` and read that instead.
+Read these steps whole, as written. If a web tool gave you a summary of them and you can run commands, download them with `curl -fsSL https://resoludo.com/setup/v90/SKILL.md` and read that instead.
 
 Removed skills and projects stay removed: sync backs up edited managed copies outside active skill folders, removes them, and reports cleanup. Original source files stay untouched. A device that's off stays waiting.
 
@@ -63,10 +63,10 @@ If it prints v20 or later, go on to step 2. If there's no Node, or one before ve
 
 If the device has a folder `~/.contextlocker`, it was set up while Resoludo was called Context Locker. Run the command below without `--app`: it moves every app there over, each with its connection, its files and its hooks. Do what it prints, then go on to step 4.
 
-Tell the user which one app setup will connect, whose Resoludo files it will write and whose hook it will add. Then run:
+Tell the user which one app setup will connect, whose Resoludo files it will write and whose hook it will add. Then run the command whole, as one line. It starts from the home folder, as npx follows the npm settings of the folder it's in, and a project's own could change what it runs:
 
 ```sh
-npx -y resoludo@0.2.0 setup --app <app>
+cd ~; npx -y resoludo@0.2.0 setup --app <app>
 ```
 
 On Windows, run it in PowerShell, with `npx.cmd` in place of `npx`.
@@ -74,7 +74,7 @@ On Windows, run it in PowerShell, with `npx.cmd` in place of `npx`.
 If the user gave you a one-time code with these steps (it starts with `ctxl_ic_`), the code connects only you, so give it your name too:
 
 ```sh
-npx -y resoludo@0.2.0 setup --app <app> --code <code>
+cd ~; npx -y resoludo@0.2.0 setup --app <app> --code <code>
 ```
 
 Where it runs is separate from which app it is, and nothing asks: setup detects it. Claude cloud sessions and Codespaces count as Cloud, and anything else as a device. Do not guess from Linux or the hostname, and add `--environment computer` or `--environment cloud` only when the user tells you where it runs. Its place stays once it connects: to move it, the user removes it in Resoludo and you connect it again.
@@ -98,11 +98,17 @@ Follow only the instruction for the selected app, or pass it on to the user:
 - **Hermes and OpenClaw** can also run the sync once a day from their own scheduler, with no model call, so they keep up between sessions, as setup's last lines say. Ask the user once whether they want that, and only if they say yes, run `sh ~/.resoludo/sync.sh daily-job <app>`. It adds the job once, and says so if one is there already. Claude Code and Codex can't run a job in the background, so they sync on their hooks' events only.
 - **When a line asks about files outside Resoludo**, such as an instruction file with lines of its own, it's the user's choice: bring them into Resoludo with Import, or keep them in this app only. Unless the last line asks you to import now, which answers it, ask the user once, saying what each answer does, and run the command the line gives for their answer. Recommend neither.
 
-The setup command saves this release's sync script, version 73, or keeps a newer one the device already has, and adds the session-start, per-prompt and session-end hooks.
+The setup command saves sync script version 73, keeps a newer one if the device already has it, and adds the session-start, per-prompt and session-end hooks. After setup succeeds, take this release's sync script, version 75. It keeps an existing newer script, and this update changes only the shared script, keeping its previous copy:
+
+```sh
+sh ~/.resoludo/sync.sh update <app>
+```
+
+The update leaves hooks, schedules and connections as they are.
 
 ## 3. Bring in what you already know
 
-Do this when the setup command's last line says the user asked for it, as they ticked Bring in when they approved you or made the code. If it says how to import later instead, or you've set up before, go on to step 4: they can ask you to import any time, or choose Import again in your settings in Resoludo, under Memory.
+Do this when the setup command's last line says the user asked for it, as they ticked Bring in when they approved you or made the code. If it says how to import later instead, or you've set up before, go on to step 4: they can ask you to import any time, or import from this device's file sync in Resoludo.
 
 Setup put Resoludo's Import skill, `resoludo-import`, in your skills folder. Follow it now: it copies your own instruction files, skills and memories, never another app's, into a private folder on the device, sorts them into one plan, and sends it to the user's inbox in Resoludo as one import, where they pick what comes in. If your app hasn't loaded the skill yet, read its SKILL.md where `sh ~/.resoludo/sync.sh readback <app>` says it is.
 
@@ -126,7 +132,7 @@ How to do each operation from now on is in Resoludo's guide, the skill `resoludo
 - Requests the user sent, and docs to finish: `topics/finishing.md`.
 - How the sync works and its commands: `topics/sync.md`, and project folders: `topics/folders.md`.
 - Feedback, requests and recurring checks: `topics/requests.md`.
-- Work you repeat on a schedule in your app: `topics/automations.md`, its instructions: `topics/automation-instructions.md`, its schedule: `topics/schedules.md`, your check-in: `topics/check-ins.md`, and each run: `topics/runs.md`. What a run or a link takes: `topics/requirements.md`.
+- Work you repeat on a schedule in your app: `topics/automations.md`, its instructions: `topics/automation-instructions.md`, its schedule: `topics/schedules.md`, your check-in: `topics/check-ins.md`, and each run: `topics/runs.md`. What a run or a link takes: `topics/requirements.md`, and where you can work: `topics/where-a-session-works.md`.
 - Leading a place: `topics/lead.md`, and its check-in: `topics/lead-check-in.md`.
 - Writing to other agents, and reading what they write to you: `topics/messages.md`.
 - Decisions in chat: `topics/decisions-in-chat.md`.
@@ -141,20 +147,20 @@ macOS and Linux:
 
 ```sh
 mkdir -p ~/.resoludo
-curl -fsSL https://resoludo.com/setup/v87/sync.sh -o ~/.resoludo/sync.sh
+curl -fsSL https://resoludo.com/setup/v90/sync.sh -o ~/.resoludo/sync.sh
 ```
 
-Then check the file: `shasum -a 256 ~/.resoludo/sync.sh` on macOS, or `sha256sum ~/.resoludo/sync.sh` on Linux. The hash it prints must be `04c15421bdab975fc96f0fbae499af406a0efc066d9451721ca5ef62c678053a`.
+Then check the file: `shasum -a 256 ~/.resoludo/sync.sh` on macOS, or `sha256sum ~/.resoludo/sync.sh` on Linux. The hash it prints must be `bc7c4c106600eb3022e2cf43c3b8b9712e06565cd529a763f856067218589646`.
 
 Windows, in PowerShell:
 
 ```powershell
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.resoludo" | Out-Null
-Invoke-WebRequest -UseBasicParsing https://resoludo.com/setup/v87/sync.ps1 -OutFile "$env:USERPROFILE\.resoludo\sync.ps1"
+Invoke-WebRequest -UseBasicParsing https://resoludo.com/setup/v90/sync.ps1 -OutFile "$env:USERPROFILE\.resoludo\sync.ps1"
 (Get-FileHash "$env:USERPROFILE\.resoludo\sync.ps1" -Algorithm SHA256).Hash.ToLower()
 ```
 
-The hash the last command prints must be `f9750775ea9c195838929b835609aaec1884ddcec021d19424f9dd9037f58f91`.
+The hash the last command prints must be `91a830658362b93e7e1ba7236bcb3c2ab5f6a4bf04fefb5542cdd340cb112033`.
 
 If the hash doesn't match, delete the file, stop, and tell the user.
 

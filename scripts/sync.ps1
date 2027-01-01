@@ -227,7 +227,7 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-$ScriptVersion = 74
+$ScriptVersion = 75
 # A newer script is started with version before it takes this one's place,
 # to show it runs here: it says its version and does nothing else (CLK-531)
 if ($First -eq 'version') {
@@ -1929,6 +1929,18 @@ function Write-WholeFile([string]$Path, [byte[]]$Bytes) {
   } else {
     [IO.File]::Move($tmp, $Path)
   }
+}
+
+# Keeps this computer's ID in the folder Resoludo's own files are in, which git
+# leaves out, so a chat that reads it can say which of the user's devices it
+# works on (RES-1043). It's a label and no sign-in, and a folder copied from
+# another computer gets this one's.
+function Set-FolderLabel {
+  $id = Get-MachineId -Saved
+  if (-not $id -or -not (Test-InsideProject '{project}/.resoludo/device')) { return }
+  $path = Join-Path $Script:ProjectRoot '.resoludo/device'
+  if ((Test-Path -LiteralPath $path -PathType Leaf) -and (Read-Text $path).Trim() -ceq $id) { return }
+  Write-Into $path "$id`n"
 }
 
 # Adds .resoludo/ to the repo's own exclude file, once, the first time
@@ -3701,6 +3713,7 @@ function Sync-Scope([string]$Query, [string]$State) {
         [void](New-Item -ItemType Directory -Path (Split-Path -Parent $generationPath) -Force)
         if (-not (Test-Path -LiteralPath $generationPath -PathType Leaf) -or (Read-Text $generationPath).Trim() -cne "$generation") { Add-GitExclude }
         Write-Into $generationPath "$generation`n"
+        Set-FolderLabel
         Set-FolderLink $Script:ProjectId $Script:ProjectRoot
       }
     }

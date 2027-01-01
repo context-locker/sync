@@ -435,6 +435,48 @@ describe("what an earlier script left in a project's notes folder", () => {
         );
       });
 
+      it("keeps this computer's ID in the folder, out of git and with no sign-in, and puts right one a copied folder brought", async () => {
+        const machine = computer({ git: HAVE_GIT });
+        const mine = randomUUID().replaceAll("-", "");
+        const other = randomUUID().replaceAll("-", "");
+        const label = join(machine.repo, ".resoludo", "device");
+        writeFileSync(join(machine.home, ".resoludo", "machine-id"), mine);
+        const first = await run(shell, machine);
+        assert.equal(first.status, 0, first.stderr);
+        assert.equal(read(label), `${mine}\n`);
+        assert.deepEqual(files(machine.repo), [
+          ".resoludo.json",
+          ".resoludo/device",
+          ".resoludo/project-generation",
+        ]);
+        const token = read(
+          join(machine.home, ".resoludo", "claude-code", "token"),
+        ).trim();
+        for (const path of files(machine.repo))
+          assert.ok(!read(join(machine.repo, path)).includes(token), path);
+        if (HAVE_GIT) {
+          const ignored = spawnSync(
+            "git",
+            ["check-ignore", ".resoludo/device"],
+            { cwd: machine.repo, encoding: "utf8" },
+          );
+          assert.equal(ignored.stdout.trim(), ".resoludo/device");
+        }
+        writeFileSync(label, `${other}\n`);
+        const second = await run(shell, machine);
+        assert.equal(second.status, 0, second.stderr);
+        assert.equal(read(label), `${mine}\n`);
+
+        // One behind a link stays as it is
+        const elsewhere = join(machine.home, "elsewhere");
+        writeFileSync(elsewhere, `${other}\n`);
+        rmSync(label);
+        symlinkSync(elsewhere, label);
+        const third = await run(shell, machine);
+        assert.equal(third.status, 0, third.stderr);
+        assert.equal(read(elsewhere), `${other}\n`);
+      });
+
       it("writes no note, whatever an older manifest lists, and follows no link", async () => {
         const machine = computer();
         const text = '---\ntitle: "x"\n---\n\nx\n';
