@@ -30,16 +30,16 @@ const versions = readdirSync(`${SITE}setup`)
   .filter((name) => /^v\d+$/.test(name))
   .sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
 
+const newestSteps = () =>
+  readFileSync(`${SITE}setup/${versions.at(-1)}/SKILL.md`, "utf8");
+
 describe("the published setup files", () => {
   it("include at least one version", () => {
     assert.ok(versions.length > 0);
   });
 
   it("ask apps to speak to the user in plain words, in the newest version (G1-257)", () => {
-    const skill = readFileSync(
-      `${SITE}setup/${versions.at(-1)}/SKILL.md`,
-      "utf8",
-    );
+    const skill = newestSteps();
     const rules = skill.split("## Ground rules")[1]?.split("\n## ")[0] ?? "";
     assert.match(
       rules,
@@ -48,10 +48,7 @@ describe("the published setup files", () => {
   });
 
   it("leave how to do each step after setup to the guide, in the newest version (G1-309)", () => {
-    const skill = readFileSync(
-      `${SITE}setup/${versions.at(-1)}/SKILL.md`,
-      "utf8",
-    );
+    const skill = newestSteps();
     const after = skill.split("\n## After setup\n")[1]?.split("\n## ")[0] ?? "";
     for (const topic of guideTopics("sync")) {
       if (
@@ -76,11 +73,16 @@ describe("the published setup files", () => {
     assert.ok(!skill.includes(ASK_PROTOCOL));
   });
 
+  // npx follows the npm settings of the folder it's in, a repo's own included
+  it("start setup from the home folder, in the newest version (CLK-1039)", () => {
+    const commands = newestSteps().match(/^.*npx(?:\.cmd)? -y .*$/gm) ?? [];
+    assert.ok(commands.length > 0);
+    for (const command of commands)
+      assert.match(command, /^cd ~; npx -y resoludo@[\d.]+ setup /);
+  });
+
   it("name the script they publish in the newest version (G1-281)", () => {
-    const skill = readFileSync(
-      `${SITE}setup/${versions.at(-1)}/SKILL.md`,
-      "utf8",
-    );
+    const skill = newestSteps();
     const named = [
       ...skill.matchAll(/this release's sync script, version (\d+)/g),
     ].map(([, version]) => Number(version));

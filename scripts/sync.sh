@@ -202,7 +202,7 @@ set -u
 UMASK_WAS=$(umask)
 umask 077
 
-SCRIPT_VERSION=74
+SCRIPT_VERSION=75
 # A newer script is started with version before it takes this one's place,
 # to show it runs here: it says its version and does nothing else (CLK-531)
 if [ "${1:-}" = version ]; then
@@ -1912,6 +1912,17 @@ keep_out_of_git() {
   warn "couldn't add .resoludo/ to $kg_file. To keep it out of git, add it yourself."
 }
 
+# Keeps this computer's ID in the folder Resoludo's own files are in, which git
+# leaves out, so a chat that reads it can say which of the user's devices it
+# works on (RES-1043). It's a label and no sign-in, and a folder copied from
+# another computer gets this one's.
+label_folder() {
+  lf_id=$(machine_id saved)
+  [ -n "$lf_id" ] && inside_project '{project}/.resoludo/device' || return 0
+  lf_file=$PROJECT_ROOT/.resoludo/device
+  [ "$(cat "$lf_file" 2>/dev/null)" = "$lf_id" ] || printf '%s\n' "$lf_id" >"$lf_file"
+}
+
 # The notes folder as a sync left it: what goes, in $TMP/notes-gone, each
 # file still as a sync wrote it and the README a sync wrote, and what stays
 # and is named, in $TMP/notes-named. With "take", it takes out what goes,
@@ -3618,6 +3629,7 @@ sync_scope() {
       if is_number "$pr_current" && [ "$pr_current" -gt "$pr_generation" ]; then return 1; fi
       [ "$pr_current" = "$pr_generation" ] || keep_out_of_git
       printf '%s\n' "$pr_generation" >"$PROJECT_ROOT/.resoludo/project-generation"
+      label_folder
     fi
   fi
 
